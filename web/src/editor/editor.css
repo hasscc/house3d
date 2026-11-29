@@ -587,3 +587,8 @@ html.ios.mode-editor body { background: var(--bg); }
 .p-compass .needle { fill: #ff6b5a; }
 .p-compass-n { fill: #ff6b5a; font-size: 0.26px; font-weight: 700; text-anchor: middle; }
 .led-readout { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 8px; color: #1a1206; font-size: 12px; font-weight: 600; }
+
+/* house3d: the rotate handle of a selected lamp / piece of furniture */
+.p-rot-stem { stroke: #6aa6ff; stroke-width: 1.5px; vector-effect: non-scaling-stroke; stroke-dasharray: 4 3; pointer-events: none; }
+.p-handle.rot { fill: #fff; stroke: #6aa6ff; stroke-width: 2.5px; }
+.p-handle.rot, .grab.rot { cursor: grab; }

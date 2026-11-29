@@ -1112,6 +1112,11 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       const cfg = store.lightCfg.get(hit.id);
       const s = state.lights[hit.id];
       name = cfg.name; status = lightStatus(cfg, s); on = s.on; color = css(lightColor(s, tmp));
+    } else if (hit.kind === 'group') { // house3d: a group's floor zone
+      const g = groupsById.get(hit.id);
+      if (!g) { hideTooltip(); return; }
+      const n = g.members.filter((m) => state.lights[m]?.on).length;
+      name = g.name; status = `${n}/${g.members.length} on · hold for controls`; on = n > 0; color = g.color || '#7fb0ff';
     } else {
       const cfg = store.acCfg.get(hit.id);
       const s = state.acs[hit.id];

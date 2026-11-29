@@ -119,7 +119,7 @@ async function boot() {
       onHold: (target) => holdTarget(target),
     });
     function holdTarget(target) {
-        if (target.kind === 'ac') { panel.openSheet(target); return; }
+        if (target.kind === 'ac' || target.kind === 'group') { panel.openSheet({ kind: target.kind, id: target.id }); return; } // house3d: a zone = its group's sheet
         const cfg = store.lightCfg.get(target.id);
         if (cfg.dumb || (cfg.plate && !isLinked(cfg))) { handlePick(target); return; } // nothing to adjust: show its switch
         panel.openSheet({ kind: 'light', id: target.id });

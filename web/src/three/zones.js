@@ -146,7 +146,10 @@ export function buildZones(config, groups, level) {
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.set(minX + (W * RES) / 2, 0.008 + (groups.length - gi) * 0.002, minZ + (H * RES) / 2);
     mesh.renderOrder = 2 + groups.length - gi;
-    mesh.userData = { kind: 'zone', id: g.id, level: 0, goal: 0 };
+    // house3d: which texels are inside the zone (as drawn), so a pick hits the zone, not its whole plane
+    const inside = new Uint8Array(W * H);
+    for (let p = 0; p < W * H; p++) inside[p] = soft[p] > 0.45 ? 1 : 0;
+    mesh.userData = { kind: 'zone', id: g.id, level: 0, goal: 0, mask: inside, W, H };
     group.add(mesh);
     meshes.set(g.id, mesh);
   });

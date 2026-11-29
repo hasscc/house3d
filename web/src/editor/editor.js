@@ -159,7 +159,7 @@ export async function bootEditor(root) {
   nameInput.addEventListener('input', () => { snapshot('name'); doc.name = nameInput.value; touch({ inspector: sel.kind === 'home' }); });
   const status = h('div.status');
   const saveBtn = h('button.btn.primary', { onclick: save }, icon('check', 15, 2.4), 'Save & apply');
-  const hint = h('div.hint', 'Tap to select · drag what is selected · two fingers on it turn it · pinch to zoom');
+  const hint = h('div.hint', 'Tap to select · drag what is selected · drag its round handle to turn it · pinch to zoom');
   const levelBar = h('div.levels', { role: 'tablist', 'aria-label': 'Floors' });
   // An empty floor says how to start it.
   const emptyCard = h('div.empty-card');
@@ -1061,6 +1061,22 @@ export async function bootEditor(root) {
       }
     }
 
+    // house3d: a rotate handle on a selected lamp or piece of furniture, in front of it along the way it
+    // faces (+z turned by rot): drag it round with one finger or the mouse to turn the item. On a touch
+    // screen this is the easy way to turn things (two fingers twisting also works).
+    const rk = (sel.kind === 'furniture' || sel.kind === 'light') && doc[KEYS[sel.kind]][sel.index];
+    if (rk && Array.isArray(rk.pos) && here(sel.kind, rk)) {
+      const fp = sel.kind === 'furniture' ? footprint(rk) : [0.3, 0.3];
+      const dist = Math.max(fp[0], fp[1]) / 2 + pixels(big ? 34 : 24);
+      const t = ((rk.rot || 0) * Math.PI) / 180;
+      const hx = rk.pos[0] + dist * Math.sin(t);
+      const hz = rk.pos[1] + dist * Math.cos(t);
+      const attrs = { 'data-kind': 'rothandle', 'data-target': sel.kind, 'data-index': sel.index };
+      kids.push(sv('line', { x1: rk.pos[0], y1: rk.pos[1], x2: hx, y2: hz, class: 'p-rot-stem' }),
+        sv('circle', { cx: hx, cy: hz, r: reach, class: 'hit grab rot', ...attrs }),
+        sv('circle', { cx: hx, cy: hz, r: r * 1.15, class: 'p-handle rot', ...attrs }));
+    }
+
     // Lines something being dragged has snapped to.
     for (const g of drag?.guides || []) {
       kids.push(g.axis === 'x'
@@ -1171,6 +1187,15 @@ export async function bootEditor(root) {
     const el = ev.target.closest('[data-kind]');
     const kind = el?.dataset.kind;
     plan.setPointerCapture(ev.pointerId);
+      // house3d: the rotate handle (one finger or the mouse): turns the item around its centre
+      if (kind === 'rothandle') {
+        const target = el.dataset.target;
+        const index = Number(el.dataset.index);
+        const item = doc[KEYS[target]][index];
+        const [px, pz] = planPoint(ev);
+        drag = { kind: 'rotate', target, index, moved: false, rot0: item.rot || 0, a0: Math.atan2(pz - item.pos[1], px - item.pos[0]) };
+        return;
+      }
     // house3d: the right button turns furniture, lamps and devices around their centre.
     if (ev.button === 2 && (kind === 'furniture' || kind === 'light')) {
       const index = Number(el.dataset.index);
@@ -2280,6 +2305,17 @@ export async function bootEditor(root) {
       const room = sel.kind === 'room' && doc.rooms[sel.index];
       const [px, pz] = planPoint(ev);
       const inRoom = room && px >= room.rect[0] && px <= room.rect[0] + room.rect[2] && pz >= room.rect[1] && pz <= room.rect[1] + room.rect[3];
+      // house3d: the rotate handle (one finger or the mouse): turns the item around its centre
+      if (kind === 'rothandle') {
+        const target = el.dataset.target;
+        const index = Number(el.dataset.index);
+        const item = doc[KEYS[target]][index];
+        const [px, pz] = planPoint(ev);
+        drag = { kind: 'rotate', target, index, moved: false, rot0: item.rot || 0, a0: Math.atan2(pz - item.pos[1], px - item.pos[0]) };
+        if (!view) view = fitBox();
+        gesture = { type: 'drag' };
+        return;
+      }
       const handle = kind === 'resize' || kind === 'oend';
       if (handle || (kind && kind !== 'none' && isSel(kind, index)) || (inRoom && kind !== 'light' && kind !== 'ac')) {
         const what = handle || isSel(kind, index) ? [kind, index] : ['room', sel.index];

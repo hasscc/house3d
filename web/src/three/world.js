@@ -686,15 +686,29 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
   let hovered = null;
   let drag = null;
 
-  function pick(ev) {
+  // house3d: `zones`: an HA group's floor zone under the pointer counts too (hover, press and hold),
+  // as { kind: 'group', id, x, y }; the smallest group wins where zones overlap (it is drawn on top).
+  function pick(ev, { zones = false } = {}) {
     const r = canvas.getBoundingClientRect();
     ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
     const hits = raycaster.intersectObjects(hitTargets, false);
-    if (!hits.length) return null;
-    // Devices win over the floor they stand on.
+    // Devices win over the floor they stand on, and over zones.
     const device = hits.find((h) => h.object.userData.kind !== 'room');
-    return (device || hits[0]).object.userData;
+    if (device) return device.object.userData;
+    if (zones) {
+      const mine = [...zoneMeshes].filter(([k]) => k.startsWith(`${level.id}|`)).map(([, m]) => m);
+      let best = null;
+      for (const h of raycaster.intersectObjects(mine, false)) {
+        const d = h.object.userData;
+        if (!d.mask || !h.uv) continue;
+        const x = Math.min(d.W - 1, Math.floor(h.uv.x * d.W));
+        const y = Math.min(d.H - 1, Math.floor((1 - h.uv.y) * d.H));
+        if (d.mask[x + y * d.W] && (!best || h.object.renderOrder > best.renderOrder)) best = h.object;
+      }
+      if (best) return { kind: 'group', id: best.userData.id, x: ev.clientX - r.left, y: ev.clientY - r.top };
+    }
+    return hits.length ? hits[0].object.userData : null;
   }
 
   // house3d: every device under or close to a touch, nearest first. Several = ask which one.
@@ -732,14 +746,21 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
     return { x: (v.x * 0.5 + 0.5) * width, y: (-v.y * 0.5 + 0.5) * height };
   }
 
+  // house3d: a hovered zone brightens like a hovered group chip does
+  function zoneGlow(id, on) {
+    for (const [k, m] of zoneMeshes) if (k.endsWith(`|${id}`)) m.userData.goal = on ? 1 : ZONE_IDLE;
+  }
+
   function setHover(t) {
     const same = hovered?.kind === t?.kind && hovered?.id === t?.id;
     if (same) return;
     const prev = unitOf(hovered);
     if (prev) prev.hoverGoal = 0;
+    if (hovered?.kind === 'group') zoneGlow(hovered.id, false); // house3d
     hovered = t && t.kind !== 'room' ? t : null;
     const next = unitOf(hovered);
     if (next) next.hoverGoal = 1;
+    if (hovered?.kind === 'group') zoneGlow(hovered.id, true);
     canvas.style.cursor = hovered ? 'pointer' : drag?.moved ? 'grabbing' : 'grab';
     onHover(hovered ? { ...hovered, ...screenAnchor(hovered) } : null);
     wake();
@@ -806,7 +827,7 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
     if (fingers.size > 2) return;
     drag = { x: ev.clientX, y: ev.clientY, az: rig.goal.az, el: rig.goal.el, moved: false };
     // house3d: pressing and holding a lamp or a device opens its controls instead of switching it
-    const under = onHold ? pick(ev) : null;
+    const under = onHold ? pick(ev, { zones: true }) : null; // house3d: a group's zone too
     const many = onAmbiguous ? candidates(ev) : [];
     if ((under && under.kind !== 'room') || many.length > 1) {
       const d = drag;
@@ -839,7 +860,7 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
       }
       return;
     }
-    setHover(pick(ev));
+    setHover(pick(ev, { zones: true }));
   });
   const release = (ev) => {
     fingers.delete(ev.pointerId);
