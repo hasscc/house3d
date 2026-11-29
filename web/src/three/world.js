@@ -11,6 +11,7 @@ import { makeClimateUnit } from './ac.js';
 import { buildZones } from './zones.js';
 import { createPresence } from './presence.js';
 import { batchStatic } from './batch.js';
+import { isSharedMaterial } from './kit.js';
 import { LiteBloom } from './glow.js';
 import { applyShaderPatches, shaderPatchesApplied, fastShaderState } from './shaderpatch.js';
 import { gfx } from '../prefs.js';
@@ -26,16 +27,23 @@ const ZOOM_MAX = 1.2;
 const PAN_MARGIN = 1;      // metres the view's centre may go past the edge of the floor
 const PAN_TILT_MIN = 0.35; // keeps a two-finger drag sane when looking almost along the floor
 
-export function createWorld(canvas, config, store, { onHover, onPick, onHold = null, onAmbiguous = null, onLevel = () => {}, onView = () => {}, level: firstLevel, background = STAGE_BG }) {
+export function createWorld(canvas, config, store, { onHover, onPick, onHold = null, onAmbiguous = null, onLevel = () => {}, onView = () => {}, level: firstLevel, background = STAGE_BG, renderer: shared = null, graphics = null }) {
   // house3d: graphics settings for this device (prefs.js: from its GPU, changeable in the Display
   // panel). Antialias (MSAA on the canvas, cheap on tiled mobile GPUs) is fixed at creation.
-  const G = gfx();
+  // house3d: `graphics` overrides this device's settings for one world (the editor's preview).
+  const G = { ...gfx(), ...graphics };
   // house3d: low power: cheaper light/shadow shaders (three/shaderpatch.js). Global to the page
   // and fixed once programs exist, so changing it needs a reload.
   // lightCull: same image, every preset. fastShaders: one-tap lamp shadows, low power only.
   applyShaderPatches({ lightCull: Boolean(G.lightCull), oneTapLampShadows: Boolean(G.fastShaders) });
   const shadersAtBoot = shaderPatchesApplied();
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: G.antialias, alpha: false, powerPreference: 'high-performance' });
+  // house3d: `renderer` is a previous world's on the same canvas (the editor rebuilds its preview
+  // on every edit): its GL context and compiled shader programs are reused, so a rebuild does not
+  // recompile every shader (the bulk of a rebuild on a phone). See dispose({ keepRenderer }).
+  const renderer = shared || new THREE.WebGLRenderer({ canvas, antialias: G.antialias, alpha: false, powerPreference: 'high-performance' });
+  // Every canvas listener goes when the world does (a reused canvas must not keep the old one alive).
+  const listening = new AbortController();
+  const listen = (type, fn, opts = {}) => canvas.addEventListener(type, fn, { ...opts, signal: listening.signal });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, G.pixelRatio));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -352,6 +360,16 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
   // tone-maps and converts to sRGB itself, straight onto the canvas. Built only when wanted.
   let target = null;
   let composer = null;
+  // EffectComposer.dispose() frees only its own two targets, not its passes': the bloom pass kept
+  // 11 render targets alive in the same GL context every time the composer went.
+  function dropComposer() {
+    if (!composer) return;
+    for (const pass of composer.passes) pass.dispose?.();
+    composer.dispose();
+    target?.dispose();
+    composer = null;
+    target = null;
+  }
   function ensureComposer() {
     if (composer) return;
     target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
@@ -460,7 +478,7 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
     glBad++;
     if (glBad === 2) {
       console.warn(`[house3d] GL error ${err} on every frame: freeing and rebuilding the shadow maps`);
-      if (G.glowLite && composer) { composer.dispose(); target?.dispose(); composer = null; target = null; }
+      if (G.glowLite && composer) dropComposer();
       rebuildShadowMaps();
     } else if (glBad === 4 && G.lampShadows) {
       glFault = `lamp shadows off for this session (GL error ${err})`;
@@ -774,7 +792,7 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
   }
   const movePinch = () => zoomTo(pinch.zoom * pinch.spread / spread(), pinch.spot, between());
 
-  canvas.addEventListener('pointerdown', (ev) => {
+  listen('pointerdown', (ev) => {
     canvas.setPointerCapture(ev.pointerId);
     fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     const mouseMoves = ev.pointerType === 'mouse' && (ev.button === 1 || ev.button === 2 || ev.shiftKey);
@@ -802,7 +820,7 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
       }, 450);
     }
   });
-  canvas.addEventListener('pointermove', (ev) => {
+  listen('pointermove', (ev) => {
     if (fingers.has(ev.pointerId)) fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     if (pinch) {
       if (fingers.size >= pinch.fingers) movePinch();
@@ -846,19 +864,19 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
     onPick(t);
     wake();
   };
-  canvas.addEventListener('pointerup', release);
-  canvas.addEventListener('pointercancel', (ev) => {
+  listen('pointerup', release);
+  listen('pointercancel', (ev) => {
     fingers.delete(ev.pointerId);
     if (!fingers.size) { pinch = null; canvas.style.cursor = 'grab'; }
     else if (pinch && fingers.size >= 2) startPinch();
     if (drag) clearTimeout(drag.hold);
     drag = null;
   });
-  canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
-  canvas.addEventListener('pointerleave', () => { if (!drag) setHover(null); });
+  listen('contextmenu', (ev) => ev.preventDefault());
+  listen('pointerleave', () => { if (!drag) setHover(null); });
   // Two fingers on a trackpad move the model. A mouse wheel, which clicks by whole notches,
   // zooms, and so does ⌘ / Ctrl with either. One burst of scrolling is all one or the other.
-  canvas.addEventListener('wheel', (ev) => {
+  listen('wheel', (ev) => {
     ev.preventDefault();
     const held = ev.ctrlKey || ev.metaKey;
     const notch = ev.deltaMode === 1 || (ev.deltaX === 0 && ev.wheelDeltaY !== 0 && ev.wheelDeltaY % 120 === 0);
@@ -879,18 +897,18 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
     wake();
   }, { passive: false });
   // A pinch on a trackpad (Safari's and WKWebView's own events; a finger pinch never gets here).
-  canvas.addEventListener('gesturestart', (ev) => {
+  listen('gesturestart', (ev) => {
     if (fingers.size) return;
     ev.preventDefault();
     const m = offCentre(ev.clientX, ev.clientY);
     magnify = { zoom: rig.zoom, spot: spotAt(m), m };
   });
-  canvas.addEventListener('gesturechange', (ev) => {
+  listen('gesturechange', (ev) => {
     if (!magnify) return;
     ev.preventDefault();
     zoomTo(magnify.zoom / ev.scale, magnify.spot, magnify.m);
   });
-  canvas.addEventListener('gestureend', () => { magnify = null; });
+  listen('gestureend', () => { magnify = null; });
   canvas.style.cursor = 'grab';
 
   /* ---------- loop ---------- */
@@ -1062,7 +1080,7 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
       if (('glow' in patch || 'glowLite' in patch) && G.glow) { if (G.glowLite) ensureBloom(); else ensureComposer(); }
       if ('glowSamples' in patch && bloom) { bloom.dispose(); bloom = null; }
       // the lean glow never needs UnrealBloom's buffers (tens of MB of GPU memory): free them
-      if (G.glowLite && composer) { composer.dispose(); target?.dispose(); composer = null; target = null; }
+      if (G.glowLite && composer) dropComposer();
       if ('shadowMix' in patch && G.shadowMix !== false) sun.castShadow = G.sunShadows;
       if ('lampShadows' in patch || 'lampShadowCap' in patch || 'lightBudget' in patch || 'shadowMix' in patch) {
         litKey = '';
@@ -1220,17 +1238,38 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
       else if (raf) { cancelAnimationFrame(raf); raf = 0; }
     },
 
-    dispose() {
+    // keepRenderer: the renderer goes on to a new world (see `renderer` above), so this frees what
+    // the scene holds on the GPU instead of dropping the whole context. Call it after the new world
+    // has drawn once: the programs both share then stay compiled.
+    renderer,
+    dispose({ keepRenderer = false } = {}) {
       unsubscribe();
+      listening.abort();
       running = false;
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
-      composer?.dispose();
+      dropComposer();
       target?.dispose();
       bloom?.dispose();
       for (const b of batches) b.dispose();
-      renderer.dispose();
-      renderer.forceContextLoss();
+      if (!keepRenderer) {
+        renderer.dispose();
+        renderer.forceContextLoss();
+        return;
+      }
+      const done = new Set();
+      const free = (x) => { if (x && !done.has(x)) { done.add(x); x.dispose(); } };
+      scene.traverse((o) => {
+        free(o.geometry);
+        for (const m of [].concat(o.material || [])) {
+          if (isSharedMaterial(m)) continue; // kit.js's cache, used by the next world too
+          for (const v of Object.values(m)) if (v?.isTexture && !v.userData.shared) free(v);
+          free(m);
+        }
+        if (o.isLight && o.shadow?.map) o.shadow.dispose();
+      });
+      if (scene.environment?.isTexture) free(scene.environment);
+      if (scene.background?.isTexture) free(scene.background);
     },
 
     // Jump every running animation to its end state (used by tests and screenshots).

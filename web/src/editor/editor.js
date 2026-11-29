@@ -222,8 +222,35 @@ export async function bootEditor(root) {
     touch();
   }
 
+  // house3d perf: while a drag is in progress only the plan follows the pointer, at most once a
+  // frame. The list, the inspector, validation and the 3D preview catch up when it ends (endDrag):
+  // rebuilding all of them on every pointer move cost ~11 ms a move on a desktop, ~100 on a phone.
+  // Typing in the inspector (or moving one of its sliders) is treated the same way: the plan follows
+  // at once, the list, validation and the preview after a short pause (flushTyping).
+  let liveFrame = 0;
+  let liveDirty = false;
+  let typingTimer = 0;
+  const livePlan = () => { if (!liveFrame) liveFrame = requestAnimationFrame(() => { liveFrame = 0; renderPlan(); }); };
+  function flushTyping() {
+    if (!typingTimer) return;
+    clearTimeout(typingTimer);
+    typingTimer = 0;
+    renderSidebar();
+    validate();
+    schedulePreview();
+  }
   function touch({ inspector: redrawInspector = true } = {}) {
     dirty = true;
+    if (drag) { liveDirty = true; livePlan(); return; }
+    if (!redrawInspector) {
+      livePlan();
+      clearTimeout(typingTimer);
+      typingTimer = setTimeout(() => { typingTimer = -1; flushTyping(); }, 200);
+      return;
+    }
+    if (liveFrame) { cancelAnimationFrame(liveFrame); liveFrame = 0; }
+    clearTimeout(typingTimer);
+    typingTimer = 0;
     renderSidebar();
     renderPlan();
     if (redrawInspector) renderInspector();
@@ -235,7 +262,7 @@ export async function bootEditor(root) {
     // Something on another floor (picked in the list or a scene's rules): that floor comes up.
     const item = next.index != null ? doc[KEYS[next.kind]]?.[next.index] : null;
     const on = item && levelOf(next.kind, item);
-    if (on && on !== level) { level = on; view = null; world?.setLevel(level); }
+    if (on && on !== level) { level = on; view = null; world?.setLevel(level); wakePreview(); }
     sel = next;
     lastSnapshotKey = null;
     renderSidebar();
@@ -293,7 +320,7 @@ export async function bootEditor(root) {
     renderSidebar();
     renderPlan();
     renderInspector();
-    world?.setLevel(level);
+    world?.setLevel(level); wakePreview();
     haptic('tick');
   }
 
@@ -418,7 +445,10 @@ export async function bootEditor(root) {
         onclick: () => { if (l.id === level) select({ kind: 'level', id: l.id }); else setLevel(l.id); },
       }, l.name, h('span.n', levelRooms(l.id).length))),
       h('button.level-add', { title: 'Add a floor', 'aria-label': 'Add a floor', onclick: () => addLevel() }, icon('plus', 14, 2.4), isPhone ? null : 'Floor'));
-    levelBar.querySelector('.active')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    if (renderLevels.shown !== level) { // a forced layout on every render otherwise
+      renderLevels.shown = level;
+      levelBar.querySelector('.active')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    }
 
     const empty = !levelRooms().length;
     emptyCard.hidden = !empty;
@@ -545,27 +575,62 @@ export async function bootEditor(root) {
       state.lights[l.id] = { on: previewLights, brightness: 0.85, temp: 3200, color: l.color || null };
       if (hasFixedColour(l)) Object.assign(state.lights[l.id], ledState(l)); // house3d: its LED colour
     }
-    for (const a of cfg.acs) state.acs[a.id] = { on: previewLights, mode: 'cool', fan: 'auto', swing: 'swing', sleep: false, target: 23 };
+    // house3d perf: off even with "Lights on": a running AC animates its airflow every frame, so the
+    // preview redrew ~136 draw calls 60 times a second for as long as the editor was open.
+    for (const a of cfg.acs) state.acs[a.id] = { on: false, mode: 'cool', fan: 'auto', swing: 'swing', sleep: false, target: 23 };
     return { state, on: () => () => {} };
   }
 
+  // house3d perf: the preview stops drawing once it has settled. With "Lights on" a fan or a washer
+  // drum spins, and the whole house was redrawn 60 times a second for as long as the editor was
+  // open. Pointing at it (orbit, zoom, pick), a resize or a floor change wakes it again.
+  const NAP_AFTER = 2500;
+  let previewNap = 0;
+  function wakePreview() {
+    if (!world) return;
+    world.setRunning(true);
+    clearTimeout(previewNap);
+    previewNap = setTimeout(() => world?.setRunning(false), NAP_AFTER);
+  }
+
   let previewTimer = 0;
-  function schedulePreview(delay = 350) {
+  function schedulePreview(delay = 600) {
     clearTimeout(previewTimer);
     previewTimer = setTimeout(buildPreview, delay);
+  }
+
+  // house3d perf: one canvas for the editor's life. Each rebuild hands the previous world's renderer
+  // (GL context, compiled shaders) to the next, which draws once before the old one is freed: no
+  // shader recompiles, the bulk of a rebuild on a phone. No batching either: the preview is rebuilt
+  // on every edit and merging its meshes cost half of each rebuild, while it rarely draws (it naps).
+  let previewCanvas = null;
+  function previewSurface() {
+    if (previewCanvas) return previewCanvas;
+    previewCanvas = h('canvas');
+    previewHost.replaceChildren(previewCanvas);
+    for (const type of ['pointerdown', 'pointermove', 'wheel']) previewCanvas.addEventListener(type, wakePreview, { passive: true });
+    new ResizeObserver(() => { if (world) { world.resize(); wakePreview(); } }).observe(previewCanvas);
+    return previewCanvas;
+  }
+  function dropPreview(content = null) {
+    world?.dispose();
+    world = null;
+    previewCanvas = null;
+    previewHost.replaceChildren(...(content ? [content] : []));
   }
 
   function buildPreview() {
     previewToggle.replaceChildren(icon(previewLights ? 'bright' : 'moon', 14), previewLights ? 'Lights on' : 'Lights off');
     if (!valid) return;
-    if (isPhone && !phone.show3D) { world?.dispose(); world = null; previewHost.replaceChildren(); return; }
-    world?.dispose();
-    world = null;
-    const canvas = h('canvas');
-    previewHost.replaceChildren(canvas);
+    if (isPhone && !phone.show3D) { dropPreview(); return; }
+    const old = world;
+    old?.setRunning(false);
+    const canvas = previewSurface();
     try {
       world = createWorld(canvas, valid, previewStore(valid), {
         level,
+        renderer: old?.renderer,
+        graphics: { batch: false },
         onHover() {},
         onPick(t) {
           if (!t) return;
@@ -574,11 +639,12 @@ export async function bootEditor(root) {
         },
       });
       world.setInsets(isPhone ? 20 : 6, isPhone ? 20 : 6);
-      world.setRunning(true);
-      const w = world;
-      new ResizeObserver(() => { if (world === w) w.resize(); }).observe(canvas);
+      // Animations jump to their end and it draws once (keeping the programs the old world shares
+      // compiled), then it stays still until it is pointed at.
+      world.settle();
+      old?.dispose({ keepRenderer: true });
     } catch (e) {
-      previewHost.replaceChildren(h('div.preview-error', String(e.message || e)));
+      dropPreview(h('div.preview-error', String(e.message || e)));
     }
   }
 
@@ -778,7 +844,7 @@ export async function bootEditor(root) {
     room.level = id;
     level = id;
     view = null;
-    world?.setLevel(id);
+    world?.setLevel(id); wakePreview();
   }
 
   // The middle of the room, or the nearest place around it no other lamp stands on.
@@ -1303,7 +1369,8 @@ export async function bootEditor(root) {
     const guides = drag?.guides?.length;
     drag = null;
     lastSnapshotKey = null;
-    if (guides) renderPlan();
+    if (liveDirty) { liveDirty = false; touch(); } // everything else catches up with the drag now
+    else if (guides) renderPlan();
   };
   const endPointer = (ev) => {
     if (isPhone) return;
@@ -1928,6 +1995,8 @@ export async function bootEditor(root) {
   }
 
   async function save() {
+    flushTyping();
+    validate(); // validation waits for a pause in typing or the end of a drag: never save on a stale one
     if (!valid) return;
     if (!isNative && !canCommand()) {
       download();

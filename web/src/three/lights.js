@@ -484,6 +484,7 @@ function ringMap() {
   g.globalAlpha = 0.35; g.lineWidth = 22;
   g.beginPath(); g.arc(64, 64, 50, 0, Math.PI * 2); g.stroke();
   ringTexture = new THREE.CanvasTexture(c);
+  ringTexture.userData.shared = true; // every world's halos use it: a world's dispose leaves it alone
   return ringTexture;
 }
 

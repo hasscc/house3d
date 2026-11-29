@@ -3,6 +3,9 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const materials = new Map();
+// The cached materials (and their textures) serve every world: a world's dispose leaves them alone.
+const shared = new WeakSet();
+export const isSharedMaterial = (m) => shared.has(m);
 
 export function mat(color, { rough = 0.85, metal = 0, emissive = null, emissiveIntensity = 1, opacity = 1 } = {}) {
   const key = [color, rough, metal, emissive, emissiveIntensity, opacity].join('|');
@@ -11,6 +14,7 @@ export function mat(color, { rough = 0.85, metal = 0, emissive = null, emissiveI
     m = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
     if (emissive) { m.emissive = new THREE.Color(emissive); m.emissiveIntensity = emissiveIntensity; }
     if (opacity < 1) { m.transparent = true; m.opacity = opacity; }
+    shared.add(m);
     materials.set(key, m);
   }
   return m;
@@ -135,6 +139,7 @@ export function floorMaterial(kind) {
       map: FLOORS[name](),
       roughness: name === 'tile' || name === 'stone' ? 0.55 : 0.75,
     }));
+    shared.add(floorMaterials.get(name));
   }
   return floorMaterials.get(name);
 }
