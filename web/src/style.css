@@ -180,13 +180,6 @@ html.native .card { width: auto; height: auto; box-shadow:
 }
 .top > * { pointer-events: auto; }
 .home { flex: 1; min-width: 0; display: flex; align-items: center; gap: 11px; pointer-events: none; }
-.home-badge {
-  width: 34px; height: 34px; border-radius: 11px;
-  display: grid; place-items: center;
-  background: var(--glass-hi);
-  border: 1px solid var(--line);
-  color: #cfe0ff;
-}
 .home-name { font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
 .home-sub { margin-top: 1px; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
 .home-sub b { color: var(--text); font-weight: 600; }
@@ -794,7 +787,6 @@ html.ios .notch { display: none; }
 
 html.ios .top { padding: calc(var(--safe-top) + 6px) 18px 0 20px; }
 html.ios .stage::after { height: calc(var(--safe-top) + 96px); }
-html.ios .home-badge { width: 38px; height: 38px; border-radius: 12px; }
 html.ios .home-name { font-size: 18px; }
 html.ios .home-sub { font-size: 13px; }
 html.ios .round { width: 42px; height: 42px; }
@@ -1123,3 +1115,60 @@ html.lowpower :is(.top, .tooltip, .floors, .view-reset, .panel-toast, .menu, .co
 .remote-body .remote-keys .round { width: 50px; height: 50px; }
 .remote-body .vol-pill .vol-key { width: 48px; height: 48px; }
 .remote-body .dpad-ring { background: rgba(255,255,255,.06); }
+
+/* house3d: pull-up controls in the stacked layout (ui/pullup.js). The grip on top of the controls
+   takes them to the full height, under the header, and back. --pull-top is set while dragged / full. */
+.pull-grip { display: none; }
+html.pullable .panel, html.pullable .sheet {
+  top: var(--pull-top, calc(var(--stage-h) - 34px));
+  padding-top: 36px;
+  transition: opacity 280ms ease, transform 460ms var(--ease), visibility 0s, top 420ms var(--ease),
+    background-color 260ms ease, box-shadow 260ms ease;
+}
+html.pullable .panel.hidden, html.pullable .sheet.hidden {
+  transition: opacity 180ms ease, transform 300ms ease, visibility 0s 300ms, top 420ms var(--ease);
+}
+html.pullable .panel, html.pullable .sheet { border-radius: 22px 22px 0 0; }
+html.pull-up .panel, html.pull-up .sheet {
+  background-color: var(--bg);
+  box-shadow: 0 -10px 28px -6px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.07) inset;
+}
+html.pullable .pull-grip {
+  display: block; position: absolute; z-index: 5; left: 50%; width: 160px; margin-left: -80px; height: 36px;
+  top: var(--pull-top, calc(var(--stage-h) - 34px));
+  touch-action: none; cursor: grab;
+  transition: top 420ms var(--ease);
+}
+html.pullable .pull-grip::before {
+  content: ''; position: absolute; left: 50%; top: 15px; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px;
+  background: rgba(255, 255, 255, 0.3); transition: background 160ms, width 160ms, margin 160ms;
+}
+@media (hover: hover) { html.pullable .pull-grip:hover::before { background: rgba(255, 255, 255, 0.55); } }
+html.pulling .pull-grip::before { background: rgba(255, 255, 255, 0.6); width: 48px; margin-left: -24px; }
+html.pulling .pull-grip { cursor: grabbing; }
+html.pulling .panel, html.pulling .sheet, html.pulling .pull-grip {
+  transition: opacity 280ms ease, transform 460ms var(--ease), visibility 0s, background-color 260ms ease, box-shadow 260ms ease;
+}
+html.pulling, html.pulling * { user-select: none; -webkit-user-select: none; }
+
+/* house3d: the header on a narrow portrait screen: the name and status never run under the round
+   buttons. A name too long for what is left ends in an ellipsis (its full text is the title). */
+.home-text { min-width: 0; }
+.home-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 440px) {
+  html.ios .top {
+    gap: 6px;
+    padding-left: max(16px, calc(var(--safe-left) + 8px), calc(var(--corner-left, 0px) + 6px));
+    padding-right: max(12px, calc(var(--safe-right) + 6px), calc(var(--corner-right, 0px) + 6px));
+  }
+  html.ios .top .round { width: 38px; height: 38px; }
+  html.ios .top .power { width: 44px; height: 44px; }
+}
+@media (max-width: 350px) {
+  html.ios .top { gap: 4px; padding-left: max(12px, calc(var(--safe-left) + 6px)); padding-right: max(10px, calc(var(--safe-right) + 4px)); }
+  html.ios .top .round { width: 34px; height: 34px; }
+  html.ios .top .power { width: 40px; height: 40px; }
+  html.ios .home-name { font-size: 16px; }
+  html.ios .home-sub { font-size: 12px; }
+}
+

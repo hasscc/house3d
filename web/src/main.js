@@ -5,6 +5,7 @@ import { createPanel } from './ui/panel.js';
 import { createAgent } from './agent/tools.js';
 import { h, openMenu } from './ui/dom.js';
 import { phoneLayout, sameLayout } from './ui/layout.js';
+import { createPullUp } from './ui/pullup.js';
 import { icon } from './ui/icons.js';
 import { isNative, isPhone, post, incoming, haptic } from './bridge.js';
 import { publishWidgets, runWidgetAction } from './widgets.js';
@@ -207,6 +208,10 @@ async function boot() {
   let fold = window.__HOUSE_BOOT__?.fold || (fh ? { x: fx, y: fy, width: fw, height: fh } : null);
   let layout = null;
   let wasWide = innerWidth >= 600;
+  // house3d: stacked, the controls pull up to the full height by their grip (ui/pullup.js).
+  const card = panel.canvas.closest('.card');
+  const pull = isPhone ? createPullUp({ root, card, header: card.querySelector('.top'), stage: card.querySelector('.stage'),
+    panel: card.querySelector('.panel'), sheet: card.querySelector('.sheet') }) : null;
   function applyLayout() {
     if (!isPhone) return;
     const next = phoneLayout(innerWidth, innerHeight, fold, layoutPin());
@@ -217,6 +222,7 @@ async function boot() {
     if (sameLayout(layout, next)) return;
     const moved = layout && layout.kind !== next.kind;
     layout = next;
+    pull?.setEnabled(next.kind === 'stack');
     root.classList.toggle('split', next.kind === 'split');
     root.classList.toggle('table', next.kind === 'table');
     for (const [name, px] of [['--split-start', next.start], ['--split-end', next.end]]) {

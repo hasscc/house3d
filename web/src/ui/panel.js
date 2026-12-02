@@ -8,7 +8,7 @@ import { MODE_COLORS } from '../three/ac.js';
 import { AC_SWINGS } from '../store.js';
 import { haptic, isPhone } from '../bridge.js';
 import { isLinked } from '../config.js';
-import { entityState, mediaCall, serviceCall, deviceModel } from '../ha.js';
+import { entityState, mediaCall, serviceCall, deviceModel, getHass } from '../ha.js';
 import { shortLeft, longLeft, spoken } from '../timers.js';
 import { kioskWanted } from '../kiosk.js';
 import { layoutPin, setLayoutPin, gfx, setGfx, resetGfx, GFX_PRESETS, gfxCustomised, applyUiPrefs } from '../prefs.js';
@@ -74,7 +74,9 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
   const canvas = h('canvas', { tabindex: -1 });
   const tooltip = h('div.tooltip');
   const homeSub = h('div.home-sub');
-  const power = h('button.round.power', { title: 'Everything on / off', 'aria-label': 'Toggle everything', onclick: toggleEverything }, icon('power', 21, 2.2));
+  // house3d: the top-right button blanks this screen (it used to switch the whole home off: too much
+  // for one tap). All on / All off stay in the list's head.
+  const screenBtn = h('button.round.screen-btn', { title: 'Screen off, like its timeout (tap to wake)', 'aria-label': 'Screen off', hidden: true, onclick: () => screenOff() }, icon('screenOff', 18, 2));
   const gear = h('button.round', { title: 'Edit the plan and its devices', 'aria-label': 'Edit the plan and its devices', onclick: () => onMenu(gear) }, icon('settings', 17));
   // house3d: photograph a room to update the plan
   const scanBtn = h('button.round', { title: 'Scan a room with photos', 'aria-label': 'Scan a room with photos', onclick: () => onMenu(scanBtn, 'scan') }, icon('camera', 17));
@@ -133,9 +135,8 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     h('div.stage', canvas, floors, viewReset),
     h('div.tint'),
     h('header.top',
-      h('div.home', h('div.home-badge', icon('home', 17)),
-        h('div', h('div.home-name', config.name), homeSub)),
-      aiBadge, fullBtn, layoutBtn, scanBtn, gear, power),
+      h('div.home', h('div.home-text', h('div.home-name', { title: config.name }, config.name), homeSub)), // house3d: no house badge (it did nothing)
+      aiBadge, fullBtn, layoutBtn, scanBtn, gear, screenBtn),
     tooltip, panel, sheet, toastEl, confirmEl, ringEl);
   const card = h('div.card.booting', h('div.notch'), clip);
   root.replaceChildren(card);
@@ -208,15 +209,33 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     for (const l of lamps) if (l.room === ui.room && !l.critical) store.setLight(l.id, { on });
   }
 
-  function toggleEverything() {
-    haptic('heavy');
-    const anyOn = Object.values(state.lights).some((l) => l.on) || Object.values(state.acs).some((a) => a.on);
-    if (anyOn) {
-      store.setAllLights(false);
-      for (const id of Object.keys(state.acs)) if (!store.acCfg.get(id).critical) store.setAC(id, { on: false });
-    } else {
-      store.setAllLights(true);
+  // house3d: screen off = what this browser's screen timeout does. Browser Mod blanks the page when the
+  // browser's screen light goes off (its timeout turns that light off) and wakes it on a tap; the
+  // button just turns that light off now. Shown only where this browser is registered in Browser Mod.
+  let screenLight;
+  let screenLookedAt = 0;
+  function browserScreen() {
+    if (screenLight !== undefined && (screenLight || Date.now() - screenLookedAt < 10000)) return screenLight;
+    screenLookedAt = Date.now();
+    const hass = getHass();
+    let id = null;
+    try { id = window.parent?.browser_mod?.browserID || localStorage.getItem('browser_mod-browser-id'); } catch { /* no access */ }
+    screenLight = null;
+    if (!hass || !id) return screenLight;
+    // Its "<prefix>_browser_id" sensor holds this browser's ID; the screen light shares the prefix.
+    for (const [eid, st] of Object.entries(hass.states)) {
+      if (eid.startsWith('sensor.') && eid.endsWith('_browser_id') && st.state === id) {
+        const light = `light.${eid.slice(7, -'_browser_id'.length)}_screen`;
+        if (hass.states[light]) { screenLight = light; break; }
+      }
     }
+    return screenLight;
+  }
+  function screenOff() {
+    const light = browserScreen();
+    if (!light) { toast('This screen is not set up in Browser Mod'); return; }
+    haptic('medium');
+    serviceCall('light', 'turn_off', {}, light).catch((e) => toast(`Screen off: ${e.message || e}`));
   }
 
   /* ---------- tiles ---------- */
@@ -376,7 +395,10 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
         h('button.pill', { onclick: close }, 'Cancel'),
         h('button.pill.primary', { onclick: () => { close(); run(); } }, on ? 'Turn on' : 'Turn off'))));
     confirmEl.classList.remove('hidden');
-    confirmEl.onclick = (e) => { if (e.target === confirmEl) close(); };
+    // house3d: a tile asks on its pointerup; the click of that same tap lands on the backdrop right
+    // after, and closed the question at once. The backdrop only closes it once it has been up a moment.
+    const opened = performance.now();
+    confirmEl.onclick = (e) => { if (e.target === confirmEl && performance.now() - opened > 450) close(); };
   }
 
   function layoutTiles() {
@@ -1166,8 +1188,8 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
         h('span.live', { style: anyOn ? {} : { background: 'rgba(255,255,255,.25)', boxShadow: 'none' } }),
         h('b', onCount ? `${onCount} of ${lights.length}` : 'No')),
       h('span.hs-label', `lights on${acsOn.length ? ` · AC ${acsOn[0].target}°` : ''}`));
-    power.classList.toggle('on', anyOn);
 
+    screenBtn.hidden = !browserScreen(); // house3d
     for (const [id, b] of sceneButtons) b.classList.toggle('active', store.sceneActive(id));
 
     for (const [id, { b, count }] of roomButtons) {

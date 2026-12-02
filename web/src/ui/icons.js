@@ -9,11 +9,11 @@ import {
   List, Trash2, Scan, Redo2, Map as MapIcon, DoorClosed, Armchair,
   Layers, ChevronsUp, RotateCw, ZoomIn, ZoomOut, SquareSplitHorizontal, CopyPlus, AppWindow, SquareDashed,
   ToggleLeft, Speaker, AudioLines, WashingMachine, Wind as WindIcon, Maximize, Minimize, Lock, Bike,
-  Volume2, VolumeX, Play, Pause, SkipBack, SkipForward, ChevronUp,
+  Volume2, VolumeX, Play, Pause, SkipBack, SkipForward, ChevronUp, MonitorOff,
 } from 'lucide';
 
 const ICONS = {
-  power: Power, sun: Sun, sofa: Sofa, film: Film, moon: Moon, door: DoorOpen,
+  power: Power, screenOff: MonitorOff, sun: Sun, sofa: Sofa, film: Film, moon: Moon, door: DoorOpen,
   ceiling: LampCeiling, pendant: Lamp, spots: Lightbulb, floor: LampFloor, table: LampDesk, strip: Sparkles,
   cool: Snowflake, heat: Flame, dry: Droplets, fan: Fan, auto: RefreshCw, wind: Wind, leaf: Leaf,
   down: ChevronDown, back: ChevronLeft, plus: Plus, minus: Minus, thermo: Thermometer,
