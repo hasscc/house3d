@@ -4,18 +4,62 @@
 // origin), so it borrows the frontend's live `hass` object from the parent window: no token,
 // and state updates arrive through the frontend's own websocket subscription.
 // Ported from core/Sources/HouseCore/HomeAssistantService.swift (reading / calls).
+import { connectRemote, haOrigin } from './ha-remote.js';
 
 const LINK = 'homeassistant';
+const REMOTE_KEY = 'house3d:ha-connection';
+let remote = null;
 
-/** The Home Assistant frontend's `hass`, when this page is framed by it (or handed one). */
+function parentHA() {
+  try {
+    return window.parent !== window && window.parent.document.querySelector('home-assistant');
+  } catch { return null; }
+}
+
+export const isEmbeddedHA = () => Boolean(parentHA());
+export const canConnectStandalone = () => window.parent === window && !window.__HASS__;
+export const standaloneInfo = () => remote?.info;
+
+function savedConnection() {
+  try { return JSON.parse(localStorage.getItem(REMOTE_KEY)); } catch { return null; }
+}
+
+export const savedHAAddress = () => savedConnection()?.origin;
+
+export async function connectStandalone(address, accessToken, remember = true) {
+  if (!canConnectStandalone()) throw new Error('Standalone connection is unavailable in this frame.');
+  const origin = haOrigin(address, location.protocol);
+  const token = accessToken.trim();
+  if (!token) throw new Error('Enter a Home Assistant access token.');
+  const hass = await connectRemote(origin, token);
+  const info = { connected: true, name: 'Home Assistant', url: origin, remembered: true };
+  if (remember) {
+    try { localStorage.setItem(REMOTE_KEY, JSON.stringify({ origin, token })); }
+    catch { info.remembered = false; }
+  }
+  remote?.hass.close();
+  remote = { hass, info };
+  return info;
+}
+
+export async function restoreStandalone() {
+  if (!canConnectStandalone()) return;
+  const saved = savedConnection();
+  if (!saved) return;
+  try { await connectStandalone(saved.origin, saved.token, false); }
+  catch { /* The editor remains available to reconnect or forget the saved credentials. */ }
+}
+
+export function disconnectStandalone() {
+  localStorage.removeItem(REMOTE_KEY);
+  remote?.hass.close();
+  remote = null;
+}
+
+/** The injected demo, the parent HA frontend, or the authenticated standalone adapter. */
 export function getHass() {
   if (window.__HASS__) return window.__HASS__;
-  try {
-    const root = window.parent !== window && window.parent.document.querySelector('home-assistant');
-    return root?.hass || null;
-  } catch {
-    return null; // cross-origin parent: not inside Home Assistant
-  }
+  return parentHA()?.hass || remote?.hass || null;
 }
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));

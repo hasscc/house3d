@@ -1,7 +1,7 @@
 // house3d: bridge to Home Assistant instead of House Control's native shell.
 // The UI behaves like the plain browser build (isNative stays false); the only native call
 // that does anything is 'command', which goes to Home Assistant through ha.js.
-import { command, getHass, listDevices, saveStoredPlan } from './ha.js';
+import { command, getHass, listDevices, saveStoredPlan, standaloneInfo } from './ha.js';
 
 export const isNative = false;
 
@@ -23,7 +23,7 @@ export const incoming = (window.house = window.house || {});
 
 export async function call(type, payload = {}) {
   if (type === 'command') return command(payload);
-  if (type === 'services.info') return { homeassistant: { connected: canCommand(), name: 'This Home Assistant' } };
+  if (type === 'services.info') return { homeassistant: standaloneInfo() || { connected: canCommand(), name: 'This Home Assistant' } };
   if (type === 'devices.all') return { devices: listDevices(), errors: {} };
   if (type === 'savePlan') {
     await saveStoredPlan(payload.config);

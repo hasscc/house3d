@@ -10,7 +10,7 @@ import { h, clamp } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { isNative, isPhone, call, post, haptic, incoming, canCommand } from '../bridge.js';
 import { createConnections } from './connections.js';
-import { getHass } from '../ha.js';
+import { getHass, standaloneInfo } from '../ha.js';
 import { QUALITY, pinnedQuality, pinQuality } from '../three/quality.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -98,6 +98,7 @@ const slug = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 
 export async function bootEditor(root) {
   let doc = structuredClone(await loadRawConfig());
+  const loadedFrom = standaloneInfo();
   for (const key of Object.values(KEYS)) doc[key] ||= [];
 
   // "connections", "service:smartlife|homeassistant|hue|homekit": where the editor opens
@@ -128,7 +129,7 @@ export async function bootEditor(root) {
     toast,
     usedBy: () => links.usedMap(doc),
     // On the iPhone the connection screens are native ones, shown over the editor.
-    onOpen: (service) => (isPhone && service ? post('openConnection', { service })
+    onOpen: (service) => (isNative && isPhone && service ? post('openConnection', { service })
       : select(service ? { kind: 'service', service } : { kind: 'connections' })),
   });
   // house3d: a scan proposal (from the photo pipeline) to review: ?proposal=<job id>, or
@@ -2023,6 +2024,10 @@ export async function bootEditor(root) {
     flushTyping();
     validate(); // validation waits for a pause in typing or the end of a drag: never save on a stale one
     if (!valid) return;
+    if (standaloneInfo() && standaloneInfo() !== loadedFrom) {
+      toast('Reopen the editor to load the connected server’s plan before saving. Export any edits you want to keep.', true);
+      return;
+    }
     if (!isNative && !canCommand()) {
       download();
       toast('Browser preview: the plan was downloaded instead of applied');

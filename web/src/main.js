@@ -9,7 +9,7 @@ import { createPullUp } from './ui/pullup.js';
 import { icon } from './ui/icons.js';
 import { isNative, isPhone, post, incoming, haptic } from './bridge.js';
 import { publishWidgets, runWidgetAction } from './widgets.js';
-import { bindPlan, watch, resync, findGroups, setGroup, watchSun, watchPresence } from './ha.js';
+import { bindPlan, watch, resync, findGroups, setGroup, watchSun, watchPresence, restoreStandalone } from './ha.js';
 import { ZONE_COLORS } from './three/zones.js';
 import { initKiosk, toggleKiosk } from './kiosk.js';
 import { layoutPin, applyUiPrefs } from './prefs.js';
@@ -398,19 +398,24 @@ async function renderShot(config, store, room) {
 }
 
 initWake(); // Browser Mod's black screen: wake it from inside this frame, never act on the wake-up tap
+start();
 
-const mode = window.__HOUSE_BOOT__?.mode || new URLSearchParams(location.search).get('mode') || 'panel';
-if (mode === 'editor') {
-  document.documentElement.classList.add('mode-editor');
-  import('./editor/editor.js').then((m) => m.bootEditor(app)).catch((e) => fatal('Editor failed to start', e));
-} else if (mode === 'scan') {
-  document.documentElement.classList.add('mode-scan');
-  import('./scan/scan.js').then((m) => m.bootScan(app)).catch((e) => fatal('Scan page failed to start', e));
-} else if (mode === 'agent') {
-  import('./agent/console.js').then((m) => m.bootConsole(app)).catch((e) => fatal('AI Access failed to start', e));
-} else if (mode === 'island') {
-  document.documentElement.classList.add('mode-island');
-  import('./island/island.js').then((m) => m.bootIsland(app)).catch((e) => console.error(e));
-} else {
-  boot();
+async function start() {
+  await restoreStandalone();
+  const mode = window.__HOUSE_BOOT__?.mode || new URLSearchParams(location.search).get('mode') || 'panel';
+  if (mode === 'editor') {
+    document.documentElement.classList.add('mode-editor');
+    import('./editor/editor.js').then((m) => m.bootEditor(app)).catch((e) => fatal('Editor failed to start', e));
+  } else if (mode === 'scan') {
+    document.documentElement.classList.add('mode-scan');
+    import('./scan/scan.js').then((m) => m.bootScan(app)).catch((e) => fatal('Scan page failed to start', e));
+  } else if (mode === 'agent') {
+    document.documentElement.classList.add('mode-agent');
+    import('./agent/console.js').then((m) => m.bootConsole(app)).catch((e) => fatal('AI Access failed to start', e));
+  } else if (mode === 'island') {
+    document.documentElement.classList.add('mode-island');
+    import('./island/island.js').then((m) => m.bootIsland(app)).catch((e) => console.error(e));
+  } else {
+    boot();
+  }
 }

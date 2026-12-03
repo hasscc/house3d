@@ -4,9 +4,7 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { isNative, call, canCommand } from '../bridge.js';
-
-// house3d: inside Home Assistant the only platform is the Home Assistant we are framed by.
-const inHA = () => canCommand();
+import { isEmbeddedHA, canConnectStandalone, connectStandalone, disconnectStandalone, savedHAAddress, standaloneInfo } from '../ha.js';
 import { SERVICES, linkOf } from '../config.js';
 
 const ORDER = ['smartlife', 'homeassistant', 'hue', 'homekit'];
@@ -21,7 +19,8 @@ const KIND_TITLES = { light: 'Lights and plugs', ac: 'Air conditioners', sensor:
 export function createConnections({ rerender, toast, usedBy, onOpen }) {
   const boot = window.__HOUSE_BOOT__ || {};
   const state = {
-    info: inHA() ? { homeassistant: { connected: true, name: 'This Home Assistant' } } : boot.services || {},
+    info: standaloneInfo() ? { homeassistant: standaloneInfo() }
+      : canCommand() ? { homeassistant: { connected: true, name: 'This Home Assistant' } } : boot.services || {},
     devices: null,
     errors: {},
     loading: false,
@@ -30,20 +29,18 @@ export function createConnections({ rerender, toast, usedBy, onOpen }) {
     pairing: null,   // { host, until } while waiting for the Hue button
   };
 
-  // The platforms this app offers: the native side lists them (the iPhone's App Store
-  // edition has no Smart Life). A plain browser shows them all.
-  const offered = () => (inHA() ? ['homeassistant'] : isNative && boot.services ? ORDER.filter((id) => id in state.info) : ORDER);
+  const offered = () => !isNative ? ['homeassistant'] : boot.services ? ORDER.filter((id) => id in state.info) : ORDER;
   const connected = (id) => Boolean(state.info[id]?.connected);
   const anyConnected = () => offered().some(connected);
   const devicesOf = (id) => (state.devices || []).filter((d) => d.service === id);
 
   async function refreshInfo() {
-    if (!isNative && !inHA()) return;
+    if (!isNative && !canCommand()) return;
     try { state.info = await call('services.info'); } catch { /* keep what we had */ }
   }
 
   async function load({ quiet = false } = {}) {
-    if ((!isNative && !inHA()) || !anyConnected()) { state.devices = null; rerender(); return; }
+    if (!anyConnected()) { state.devices = null; rerender(); return; }
     state.loading = true;
     if (!quiet) rerender();
     try {
@@ -96,7 +93,7 @@ export function createConnections({ rerender, toast, usedBy, onOpen }) {
         h(`span.svc-status${connected(id) ? '.on' : ''}`, connected(id) ? icon('ok', 13, 2.4) : null, statusText(id)),
         icon('next', 16)))),
       h('p.note', 'Lamps and ACs stay simulated until you link them: pick one on the plan, then choose its device under “Real device”. One home can mix them all.'),
-      isNative || inHA() ? null : h('p.note.bad', 'Open this page from Home Assistant to link real devices (this is the browser preview).'),
+      canConnectStandalone() && !anyConnected() ? h('p.note', 'Choose Home Assistant to connect this browser or home screen app.') : null,
     ];
   }
 
@@ -131,7 +128,13 @@ export function createConnections({ rerender, toast, usedBy, onOpen }) {
 
   async function disconnect(id) {
     try {
-      state.info = await call('service.disconnect', { service: id });
+      if (id === 'homeassistant' && canConnectStandalone()) {
+        disconnectStandalone();
+        state.info = {};
+        ha.error = null;
+      } else {
+        state.info = await call('service.disconnect', { service: id });
+      }
       state.devices = state.devices?.filter((d) => d.service !== id) ?? null;
       toast(`${SERVICES[id].name} disconnected`);
     } catch (e) { toast(e.message, true); }
@@ -151,12 +154,12 @@ export function createConnections({ rerender, toast, usedBy, onOpen }) {
 
   /* ---------- Home Assistant ---------- */
 
-  const ha = { url: '', token: '', error: null, busy: false };
+  const ha = { url: canConnectStandalone() ? savedHAAddress() || location.origin : '', token: '', error: null, busy: false };
 
   function homeAssistant() {
     const info = state.info.homeassistant || {};
-    if (inHA()) {
-      if (!state.devices && !state.loading) setTimeout(() => load(), 0);
+    if (isEmbeddedHA() || (!canConnectStandalone() && canCommand())) {
+      if (anyConnected() && !state.devices && !state.loading) setTimeout(() => load(), 0);
       return [section('Server',
         h('div.device', h('span.dot.on'), h('div', h('b', 'This Home Assistant'), h('span', 'Signed in as you, through the dashboard'))),
         h('div.fields', h('button.btn', { onclick: () => load() }, 'Refresh devices'))),
@@ -167,42 +170,55 @@ export function createConnections({ rerender, toast, usedBy, onOpen }) {
       return [connectedHeader('homeassistant', 'Server', info.name, [info.url, info.version && `version ${info.version}`].filter(Boolean).join(' · ')),
         deviceList('homeassistant')];
     }
-    if (!state.found.homeassistant && !state.scanning.homeassistant) setTimeout(() => scan('homeassistant'), 0);
-    const url = h('input', { type: 'url', spellcheck: 'false', placeholder: 'http://homeassistant.local:8123', value: ha.url });
-    const token = h('input', { type: 'password', autocomplete: 'off', placeholder: 'Long-lived access token', value: ha.token });
-    const ready = () => isNative && !ha.busy && ha.url.trim() && ha.token.trim();
+    const standalone = canConnectStandalone();
+    if (!standalone && !isNative) return [h('p.note', 'Open House 3D directly in your browser to connect, or sign in through the Home Assistant dashboard.')];
+    if (isNative && !state.found.homeassistant && !state.scanning.homeassistant) setTimeout(() => scan('homeassistant'), 0);
+    const url = h('input', { type: 'url', spellcheck: 'false', placeholder: 'https://homeassistant.example.com', value: ha.url, disabled: ha.busy });
+    const token = h('input', { type: 'password', autocomplete: 'off', placeholder: 'Long-lived access token', disabled: ha.busy });
+    token.value = ha.token;
+    const ready = () => !ha.busy && ha.url.trim() && ha.token.trim();
     url.addEventListener('input', () => { ha.url = url.value; button.disabled = !ready(); });
     token.addEventListener('input', () => { ha.token = token.value; button.disabled = !ready(); });
     const connect = async () => {
       ha.busy = true; ha.error = null; rerender();
       try {
-        state.info = await call('homeassistant.connect', { url: ha.url, token: ha.token });
+        if (standalone) {
+          const info = await connectStandalone(ha.url, ha.token);
+          state.info = { homeassistant: info };
+          if (!info.remembered) toast('Browser storage is unavailable. This connection will be lost when you leave.', true);
+        } else {
+          state.info = await call('homeassistant.connect', { url: ha.url, token: ha.token });
+        }
         ha.token = '';
-        toast(`Connected to ${state.info.homeassistant?.name || 'Home Assistant'}`);
+        if (!standalone || state.info.homeassistant.remembered) toast('Connected to Home Assistant');
         await load();
-      } catch (e) { ha.error = e.message; }
+      } catch (e) {
+        ha.token = '';
+        ha.error = e.message;
+      }
       ha.busy = false;
       rerender();
     };
-    const button = h('button.btn.primary.wide', { onclick: connect, disabled: !ready() }, ha.busy ? 'Connecting…' : 'Connect');
+    const button = h('button.btn.primary.wide', { type: 'submit', disabled: !ready() }, ha.busy ? 'Connecting…' : 'Connect');
     const found = state.found.homeassistant || [];
     return [
-      section('On your network',
+      isNative ? section('On your network',
         state.scanning.homeassistant ? h('p.note.busy', icon('spinner', 13), 'Looking for Home Assistant…')
           : found.length ? found.map((s) => h('div.device',
             h('span.dot.on'), h('div', h('b', s.name), h('span', [s.url, s.version && `version ${s.version}`].filter(Boolean).join(' · '))),
             h('button.btn', { onclick: () => { ha.url = s.url; rerender(); } }, ha.url === s.url ? 'Selected' : 'Use')))
             : h('p.note', 'None found by itself. Type its address below.'),
-        state.scanning.homeassistant ? null : h('button.btn.link', { onclick: () => scan('homeassistant') }, icon('radar', 13), 'Look again')),
-      section('Connect',
+        state.scanning.homeassistant ? null : h('button.btn.link', { onclick: () => scan('homeassistant') }, icon('radar', 13), 'Look again')) : null,
+      section('Connect', h('form', { onsubmit: (event) => { event.preventDefault(); if (ready()) connect(); } },
         h('label.field', h('span', 'Address'), url),
         h('label.field', h('span', 'Access token'), token),
         h('ol.steps',
-          h('li', 'In Home Assistant, open your profile (your name at the bottom left) → Security.'),
-          h('li', 'Under “Long-lived access tokens” press Create token, name it “House Control”, copy it here.')),
+          h('li', 'In Home Assistant, open your profile → Security.'),
+          h('li', 'Under “Long-lived access tokens”, create a token and paste it here.')),
         button,
-        ha.error ? h('p.note.bad', ha.error) : null,
-        h('p.note', 'The token stays on this Mac (and goes to the iPhones you paired, over their encrypted link). Lights, switches, climate devices and temperature sensors appear here.')),
+        ha.error ? h('p.note.bad', { role: 'alert' }, ha.error) : null,
+        standalone ? h('p.note', 'Use HTTPS where possible. For a different origin, Home Assistant must allow this site in its CORS configuration. The token is stored unencrypted on this device; disconnect removes the local copy. Revoke it in Home Assistant to invalidate it.') : null,
+        standalone && savedHAAddress() ? h('button.btn', { type: 'button', disabled: ha.busy, onclick: () => disconnect('homeassistant') }, 'Forget saved connection') : null)),
     ];
   }
 
