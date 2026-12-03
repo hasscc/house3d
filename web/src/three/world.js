@@ -74,6 +74,7 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
   let wallsMoved = false; // the lamps' shadow maps are out of date
   const floors = new Map(); // level id -> { group, house }
   const zoneMeshes = new Map(); // house3d: "level|group id" -> zone mesh
+  const zoneLayers = [];
   let sunPlaced = null;
   const ZONE_IDLE = 0.15;
   for (const l of config.levels) {
@@ -1202,8 +1203,11 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
     setGroups(groups) {
       for (const z of zoneMeshes.values()) { z.parent?.remove(z); z.material.map?.dispose(); z.material.dispose(); z.geometry.dispose(); }
       zoneMeshes.clear();
-      for (const l of config.levels) {
+      for (const layer of zoneLayers) layer.removeFromParent();
+      zoneLayers.length = 0;
+      if (groups.length) for (const l of config.levels) {
         const { group, meshes } = buildZones(config, groups, l);
+        zoneLayers.push(group);
         floors.get(l.id).group.add(group);
         for (const [id, m] of meshes) { m.userData.goal = ZONE_IDLE; m.material.opacity = ZONE_IDLE; zoneMeshes.set(`${l.id}|${id}`, m); }
       }

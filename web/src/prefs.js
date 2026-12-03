@@ -3,6 +3,7 @@ import { QUALITY } from './three/quality.js';
 
 const LAYOUT_KEY = 'house3d:layout';
 const GFX_KEY = 'house3d.gfx';
+const GROUPS_KEY = 'house3d:hide-groups';
 
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private mode */ } };
@@ -17,6 +18,14 @@ export function layoutPin() {
 export function setLayoutPin(v) {
   write(LAYOUT_KEY, v === 'split' || v === 'stack' ? v : null);
   window.dispatchEvent(new Event('house3d:layout'));
+}
+
+let groupsShown = read(GROUPS_KEY) !== '1';
+export const showGroups = () => groupsShown;
+export function setShowGroups(on) {
+  groupsShown = on;
+  write(GROUPS_KEY, on ? null : '1');
+  window.dispatchEvent(new Event('house3d:groups'));
 }
 
 // Graphics: what the device starts with (from its GPU) plus what was changed on this device.

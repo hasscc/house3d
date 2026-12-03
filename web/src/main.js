@@ -12,7 +12,7 @@ import { publishWidgets, runWidgetAction } from './widgets.js';
 import { bindPlan, watch, resync, findGroups, setGroup, watchSun, watchPresence, restoreStandalone } from './ha.js';
 import { ZONE_COLORS } from './three/zones.js';
 import { initKiosk, toggleKiosk } from './kiosk.js';
-import { layoutPin, applyUiPrefs } from './prefs.js';
+import { layoutPin, applyUiPrefs, showGroups } from './prefs.js';
 applyUiPrefs(); // house3d: html.lowpower (flat controls over the 3D view) on low-power devices
 import { initWake } from './wake.js';
 import { watchTimers } from './timers.js';
@@ -191,13 +191,17 @@ async function boot() {
 
   // house3d: Home Assistant groups -> rounded floor zones + chips (hover shows, tap switches).
   const groups = findGroups(config).map((g, i) => ({ ...g, color: ZONE_COLORS[i % ZONE_COLORS.length] }));
-  if (groups.length) {
-    world.setGroups(groups);
-    panel.setGroups(groups, {
-      toggle: (g, on) => setGroup(g.id, on).catch((e) => panel.toast(`${g.name}: ${e.message || e}`)),
-      show: (g, on) => world.showGroup(g.id, on),
-    });
-  }
+  const groupHooks = {
+    toggle: (g, on) => setGroup(g.id, on).catch((e) => panel.toast(`${g.name}: ${e.message || e}`)),
+    show: (g, on) => world.showGroup(g.id, on),
+  };
+  const applyGroups = () => {
+    const visible = showGroups() ? groups : [];
+    world.setGroups(visible);
+    panel.setGroups(visible, groupHooks);
+  };
+  applyGroups();
+  window.addEventListener('house3d:groups', applyGroups);
 
   // A phone stacks the stage over the controls; a wide or folded one (iPhone Duo) may put
   // them side by side or break them at the fold (ui/layout.js). The native app reports

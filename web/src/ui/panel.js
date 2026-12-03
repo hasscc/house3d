@@ -11,7 +11,7 @@ import { isLinked } from '../config.js';
 import { entityState, mediaCall, serviceCall, deviceModel, getHass } from '../ha.js';
 import { shortLeft, longLeft, spoken } from '../timers.js';
 import { kioskWanted } from '../kiosk.js';
-import { layoutPin, setLayoutPin, gfx, setGfx, resetGfx, GFX_PRESETS, gfxCustomised, applyUiPrefs } from '../prefs.js';
+import { layoutPin, setLayoutPin, gfx, setGfx, resetGfx, GFX_PRESETS, gfxCustomised, applyUiPrefs, showGroups, setShowGroups } from '../prefs.js';
 import { QUALITY } from '../three/quality.js';
 
 const MODE_LABEL = { cool: 'Cool', heat: 'Heat', dry: 'Dry', fan: 'Fan', auto: 'Auto' };
@@ -432,6 +432,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
   let sheetView = null;
 
   function openSheet(target) {
+    if (target.kind === 'group' && !groupsById.has(target.id)) return;
     ui.sheet = target;
     if (target.kind === 'group') groupHooks?.show(groupsById.get(target.id), true);
     sheetView = target.kind === 'display' ? displaySheet() : target.kind === 'ac' ? acSheet(target.id) : target.kind === 'group' ? groupSheet(target.id)
@@ -601,6 +602,11 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       const b = h('button.disp-toggle', { onclick: () => { haptic('tick'); apply({ [key]: !g()[key] }); } }, h('span.disp-knob'), h('span', h('b', label), note ? h('small', note) : null));
       return { el: b, draw: () => b.classList.toggle('on', Boolean(g()[key])) };
     };
+    const groupsToggle = h('button.disp-toggle', {
+      type: 'button', role: 'switch', 'aria-label': 'Show Home Assistant groups',
+      onclick: () => { haptic('tick'); setShowGroups(!showGroups()); view.update(); },
+    }, h('span.disp-knob', { 'aria-hidden': 'true' }),
+    h('span', h('b', 'Show Home Assistant groups'), h('small', 'Show group controls and their zones on the 3D floor plan')));
     const layout = pills([[null, 'Automatic'], ['split', 'Side by side'], ['stack', 'Stacked']], layoutPin, (v) => { setLayoutPin(v); view.update(); });
     const home = pills([[null, 'Whole home'], ...[...roomButtons.keys()].filter((id) => id !== 'all').map((id) => [id, roomName.get(id)])],
       homeRoom, (v) => { setHomeRoom(v); if (v) goHome(); view.update(); });
@@ -659,6 +665,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       h('div.field-label', h('span', 'Layout')), layout.el,
       h('div.field-label', h('span', 'Room on this device')), home.el,
       h('p.timer-note.disp-note', 'The controls open on it and come back to it after 2 minutes without a touch.'),
+      h('div.disp-toggles', groupsToggle),
       h('div.field-label', h('span', 'Graphics on this device')), preset.el,
       h('div.field-label', h('span', 'Resolution when still (pixels per screen point)')), res.el,
       h('div.field-label', h('span', 'Resolution while moving')), motionRes.el,
@@ -679,6 +686,8 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
         const cur = g();
         layout.draw(); home.draw(); preset.draw(); res.draw(); motionRes.draw(); sharpen.draw(); sunDetail.draw(); shadowCap.draw(); glowSamples.draw();
         for (const t of [...toggles, ...perfToggles]) t.draw();
+        groupsToggle.classList.toggle('on', showGroups());
+        groupsToggle.setAttribute('aria-checked', String(showGroups()));
         sub.replaceChildren(`${QUALITY.gpu || 'GPU unknown'} · started ${QUALITY.low ? 'low power' : 'full'} (${QUALITY.source})`);
         faultNote.hidden = !cur.fault;
         faultNote.textContent = cur.fault ? `Graphics fallback: ${cur.fault}. Refresh to try again.` : '';
@@ -1260,6 +1269,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     /** `ai`: something an AI assistant did (who, what), instead of an error. */
     /** house3d: chips for Home Assistant groups. hooks: { toggle(group, on), show(group, on) } */
     setGroups(groups, hooks) {
+      if (ui.sheet?.kind === 'group' && !groups.some((g) => g.id === ui.sheet.id)) closeSheet();
       groupUpdaters.length = 0;
       groupHooks = hooks;
       groupsById = new Map(groups.map((g) => [g.id, g]));
