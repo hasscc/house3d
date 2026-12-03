@@ -222,7 +222,7 @@ export function normalize(raw) {
     need(roomIds.has(l.room), `Light "${l.id}" refers to unknown room "${l.room}"`);
     need(LIGHT_TYPES.includes(l.type), `Light "${l.id}" has unknown type "${l.type}" (use ${LIGHT_TYPES.join(', ')})`);
     need(isPoint(l.pos), `Light "${l.id}" needs "pos": [x, z]`);
-    if (l.type === 'car') for (const key of ['plugConnected', 'charging']) {
+    if (l.type === 'car') for (const key of ['plugConnected', 'charging', 'powered']) {
       need(l[key] == null || /^binary_sensor\.[a-z0-9_]+$/.test(l[key]), `Car "${l.id}": ${key} must be a binary_sensor entity`);
     }
     return {

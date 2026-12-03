@@ -1099,8 +1099,8 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
       wake(3);
     },
 
-    setCarCharging(id, { connected, charging }) {
-      lights.get(id)?.charging?.set(connected, charging);
+    setCarCharging(id, { connected, charging, powered }) {
+      lights.get(id)?.charging?.set(connected, charging, powered);
       wake();
     },
 

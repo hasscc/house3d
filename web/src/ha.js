@@ -517,13 +517,14 @@ export function watchCarCharging(config, cb, { interval = 500 } = {}) {
     for (const car of cars) {
       const plug = states?.[car.plugConnected]?.state;
       const charge = states?.[car.charging]?.state;
+      const powered = states?.[car.powered]?.state === 'on';
       const connected = plug === 'on';
       const charging = connected && charge === 'on';
       const known = plug === 'off' || (connected && (charge === 'on' || charge === 'off' || !car.charging));
-      const key = (connected ? 1 : 0) | (charging ? 2 : 0) | (known ? 4 : 0);
+      const key = (connected ? 1 : 0) | (charging ? 2 : 0) | (known ? 4 : 0) | (powered ? 8 : 0);
       if (last.get(car.id) === key) continue;
       last.set(car.id, key);
-      cb(car.id, { connected, charging, known });
+      cb(car.id, { connected, charging, known, powered });
     }
   };
   tick();

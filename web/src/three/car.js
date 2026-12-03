@@ -5,7 +5,7 @@ import { at, box, mat } from './kit.js';
 const AXLE = 1.43;
 const WHEEL_R = 0.36;
 const ARCH_R = 0.42;
-const PORT = [0.938, 0.75, -1.87];
+const PORT = [0.969, 0.75, -1.87];
 const POST = [1.74, -2.16];
 
 // Join closed cross-sections in order from rear to front. Each section is wound
@@ -52,32 +52,32 @@ function shellProfile(z, w, top) {
 
 function coachwork(paint, glass, trim) {
   // Dense stations around each wheel arch, sparse across the broad door and hood surfaces.
-  const stations = [[-2.4, 0.68, 0.77], [-2.34, 0.83, 0.86], [-2.21, 0.91, 0.92]];
+  const stations = [[-2.4, 0.82, 1.02], [-2.34, 0.91, 1.08], [-2.21, 0.95, 1.1]];
   for (const axle of [-AXLE, AXLE]) {
-    if (axle > 0) stations.push([0, 0.935, 0.915]);
+    if (axle > 0) stations.push([0, 0.98, 1.08]);
     for (const d of [-0.47, -0.42, -0.38, -0.30, -0.18, 0, 0.18, 0.30, 0.38, 0.42, 0.47]) {
       const z = axle + d;
-      stations.push([z, 0.95 - 0.02 * (d / 0.47) ** 2, axle < 0 ? 0.93 : 0.895 - d * 0.12]);
+      stations.push([z, 0.98 - 0.018 * (d / 0.47) ** 2, axle < 0 ? 1.09 : 1.08 - d * 0.10]);
     }
   }
-  stations.push([2.13, 0.90, 0.786], [2.31, 0.83, 0.744], [2.4, 0.66, 0.67]);
+  stations.push([2.13, 0.96, 1.015], [2.31, 0.92, 0.98], [2.4, 0.84, 0.93]);
   const body = shell(stations, shellProfile, paint);
-  // Dark panoramic canopy with tucked-in shoulders and a narrow central window pillar.
+  // Tall, almost level roof, upright rear hatch and a long three-row window line.
   const canopy = shell([
-    [-1.83, 0.66, 0.92, 0.95], [-1.60, 0.735, 0.91, 1.055],
-    [-1.17, 0.765, 0.91, 1.33], [-0.79, 0.765, 0.91, 1.46],
-    [-0.22, 0.755, 0.90, 1.50], [-0.16, 0.753, 0.90, 1.499],
-    [0.28, 0.741, 0.90, 1.465], [0.56, 0.735, 0.90, 1.38],
-    [0.86, 0.742, 0.895, 1.18], [1.17, 0.755, 0.875, 0.954],
+    [-2.30, 0.81, 1.065, 1.12], [-2.13, 0.86, 1.08, 1.60],
+    [-1.87, 0.865, 1.075, 1.76], [-0.9, 0.87, 1.07, 1.79],
+    [-0.5, 0.87, 1.06, 1.79], [-0.44, 0.87, 1.06, 1.79],
+    [0.38, 0.85, 1.055, 1.77], [0.65, 0.84, 1.05, 1.70],
+    [1.22, 0.83, 1.045, 1.18], [1.4, 0.82, 1.04, 1.10],
   ], (_z, w, base, top) => {
     const h = top - base;
     return [
       [-w, base], [w, base], [w * 0.986, base + h * 0.31],
-      [w * 0.825, base + h * 0.87], [w * 0.64, top - h * 0.018],
-      [0, top], [-w * 0.64, top - h * 0.018], [-w * 0.825, base + h * 0.87],
+      [w * 0.88, base + h * 0.89], [w * 0.76, top - h * 0.018],
+      [0, top], [-w * 0.76, top - h * 0.018], [-w * 0.88, base + h * 0.89],
       [-w * 0.986, base + h * 0.31],
     ];
-  }, [glass, trim], (i, j) => (i >= 4 && i <= 6 && (j === 4 || j === 5)) || (i === 5 && j !== 0));
+  }, [glass, trim], (i, j) => (i >= 2 && i <= 8 && (j === 4 || j === 5)) || (i === 5 && j !== 0));
   return [body, canopy];
 }
 
@@ -206,28 +206,38 @@ export function createCar(cfg = {}) {
   const trim = mat('#282e37', { rough: 0.54 });
   const rubber = mat('#16191e');
   const alloy = mat('#bec8d3', { rough: 0.39, metal: 0.4 });
-  const front = mat('#e2f6ff', { rough: 0.28, emissive: '#b8e2ff', emissiveIntensity: 0.32 });
-  const rear = mat('#ff424f', { rough: 0.32, emissive: '#ed202d', emissiveIntensity: 0.28 });
+  const front = new THREE.MeshStandardMaterial({ color: '#9baab4', roughness: 0.24, emissive: '#e5f7ff', emissiveIntensity: 0 });
+  const rear = new THREE.MeshStandardMaterial({ color: '#691e29', roughness: 0.27, emissive: '#ff233e', emissiveIntensity: 0 });
+  front.userData.live = rear.userData.live = true;
   const parts = [...coachwork(paint, glass, roof), ...wheels(rubber, alloy, trim)];
   parts.push(
-    at(box(1.08, 0.19, 0.16, trim, { r: 0.048 }), 0, 0.264, 2.347),
-    at(box(1.14, 0.19, 0.15, trim, { r: 0.046 }), 0, 0.259, -2.351),
+    at(box(1.52, 0.43, 0.16, trim, { r: 0.065 }), 0, 0.35, 2.352),
+    at(box(1.38, 0.18, 0.15, trim, { r: 0.046 }), 0, 0.31, -2.345),
+    at(box(1.36, 0.25, 0.045, rubber, { r: 0.018 }), 0, 0.58, 2.438),
     tubing(curve([
-      [-0.843, 0.816, -2.31], [-0.71, 0.751, -2.405], [-0.47, 0.741, -2.411],
-      [0.47, 0.741, -2.411], [0.71, 0.751, -2.405], [0.843, 0.816, -2.31],
-    ]), 0.026, rear),
+      [-0.916, 0.90, 2.30], [-0.76, 0.90, 2.421], [-0.46, 0.90, 2.432],
+      [0, 0.90, 2.432], [0.46, 0.90, 2.432], [0.76, 0.90, 2.421], [0.916, 0.90, 2.30],
+    ]), 0.023, front),
+    tubing(curve([
+      [-0.90, 1.01, -2.31], [-0.73, 1.00, -2.405], [-0.44, 0.99, -2.426],
+      [0.44, 0.99, -2.426], [0.73, 1.00, -2.405], [0.90, 1.01, -2.31],
+    ]), 0.022, rear),
     at(box(0.036, 0.132, 0.133, trim, { r: 0.014 }), PORT[0] - 0.017, PORT[1] - 0.066, PORT[2]),
   );
   for (const s of [-1, 1]) {
     parts.push(
-      tubing(curve([
-        [s * 0.43, 0.631, 2.409], [s * 0.64, 0.652, 2.405],
-        [s * 0.76, 0.691, 2.354], [s * 0.846, 0.739, 2.223],
-      ]), 0.027, front, 12),
-      at(box(0.19, 0.074, 0.16, paint, { r: 0.03 }), s * 0.766, 1.008, 0.737),
-      at(box(0.02, 0.025, 0.14, alloy, { r: 0.008 }), s * 0.921, 0.849, -0.38),
-      at(box(0.02, 0.025, 0.14, alloy, { r: 0.008 }), s * 0.924, 0.848, 0.44),
+      at(box(0.21, 0.105, 0.055, front, { r: 0.015 }), s * 0.793, 0.635, 2.396),
+      at(box(0.21, 0.086, 0.18, paint, { r: 0.032 }), s * 0.896, 1.17, 0.87),
+      at(box(0.025, 0.025, 0.14, alloy, { r: 0.008 }), s * 0.976, 0.945, -0.45),
+      at(box(0.025, 0.025, 0.14, alloy, { r: 0.008 }), s * 0.976, 0.945, 0.43),
     );
   }
-  return { parts, glow: [], lights: [], hit: [1.98, 1.52, 4.9, 0.76], charging: createCharging(trim, rubber) };
+  const charging = createCharging(trim, rubber);
+  const setCharging = charging.set;
+  charging.set = (connected, active, powered = false) => {
+    setCharging(connected, active);
+    front.emissiveIntensity = powered ? 2.6 : 0;
+    rear.emissiveIntensity = powered ? 1.7 : 0;
+  };
+  return { parts, glow: [], lights: [], hit: [2.19, 1.8, 4.94, 0.9], charging };
 }
