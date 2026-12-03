@@ -446,6 +446,30 @@ export function watchSun(cb, { interval = 5000 } = {}) {
 /** The live Home Assistant state of an entity, or null. */
 export const entityState = (entity) => getHass()?.states?.[entity] || null;
 
+export function tvPictureSource(entity) {
+  const state = entityState(entity);
+  const picture = state?.attributes?.entity_picture;
+  if (offline(state) || ['off', 'standby'].includes(state.state) || typeof picture !== 'string' || !picture) return null;
+  try {
+    const url = new URL(picture, standaloneInfo()?.url || location.origin);
+    if (['http:', 'https:'].includes(url.protocol) && !url.username && !url.password) return url.href;
+  } catch { /* Invalid picture URL. */ }
+  return null;
+}
+
+export async function loadTVPicture(source, signal) {
+  const url = new URL(source);
+  const origin = standaloneInfo()?.url || location.origin;
+  const hass = getHass();
+  // HA proxy URLs often carry their own image token. Only attach the session
+  // credential to a same-origin API request that needs one.
+  const response = url.origin === origin && url.pathname.startsWith('/api/') && !url.searchParams.has('token') && hass?.fetchWithAuth
+    ? await hass.fetchWithAuth(url.pathname + url.search, { signal, redirect: 'error' })
+    : await fetch(url, { signal, credentials: 'omit' });
+  if (!response.ok) throw new Error(`TV picture: HTTP ${response.status}`);
+  return response.blob();
+}
+
 /** house3d: the HA device model behind an entity ('' if unknown), e.g. to spot IKEA KAJPLATS bulbs. */
 export function deviceModel(entity) {
   const hass = getHass();

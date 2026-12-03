@@ -9,7 +9,7 @@ import { createPullUp } from './ui/pullup.js';
 import { icon } from './ui/icons.js';
 import { isNative, isPhone, post, incoming, haptic } from './bridge.js';
 import { publishWidgets, runWidgetAction } from './widgets.js';
-import { bindPlan, watch, resync, findGroups, setGroup, watchSun, watchPresence, restoreStandalone } from './ha.js';
+import { bindPlan, watch, resync, findGroups, setGroup, watchSun, watchPresence, restoreStandalone, tvPictureSource, loadTVPicture } from './ha.js';
 import { ZONE_COLORS } from './three/zones.js';
 import { initKiosk, toggleKiosk } from './kiosk.js';
 import { layoutPin, applyUiPrefs, showGroups } from './prefs.js';
@@ -106,6 +106,7 @@ async function boot() {
   try {
     world = createWorld(panel.canvas, config, store, {
       level: savedLevel(config),
+      tvPictures: { source: tvPictureSource, load: loadTVPicture },
       onLevel(id) {
         panel.levelShown(id);
         try { localStorage.setItem(levelKey(config), id); } catch { /* private mode */ }

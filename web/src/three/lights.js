@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { box, cyl, mat, at } from './kit.js';
 import { makeTimerBadge } from './timer.js';
+import { createTVPicture } from './tv-picture.js';
 
 const STOPS = [
   [2200, new THREE.Color('#ff9438')],
@@ -516,6 +517,7 @@ export class LightUnit {
       this.model.add(m);
     }
     this.group.add(this.model);
+    if (cfg.type === 'tv') this.screen = f.glow[0];
 
     this.glow = f.glow.map((m) => m.material);
     // house3d: tags for the render batcher (world.js may merge a unit's static meshes): an Object3D
@@ -582,6 +584,15 @@ export class LightUnit {
   }
 
   bump() { this.pulse = 1; }
+
+  setPicture(url, load, redraw) {
+    if (!this.screen) return;
+    if (url && !this.picture) {
+      const width = this.cfg.length ?? 1.25;
+      this.picture = createTVPicture(this.screen, width, width * 0.55, load, redraw);
+    }
+    this.picture?.set(url);
+  }
 
   /** house3d: an auto-off countdown { left, total } (seconds), or null. Returns true if the picture changed. */
   setTimer(t) {

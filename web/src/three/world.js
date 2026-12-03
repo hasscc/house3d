@@ -27,7 +27,7 @@ const ZOOM_MAX = 1.2;
 const PAN_MARGIN = 1;      // metres the view's centre may go past the edge of the floor
 const PAN_TILT_MIN = 0.35; // keeps a two-finger drag sane when looking almost along the floor
 
-export function createWorld(canvas, config, store, { onHover, onPick, onHold = null, onAmbiguous = null, onLevel = () => {}, onView = () => {}, level: firstLevel, background = STAGE_BG, renderer: shared = null, graphics = null }) {
+export function createWorld(canvas, config, store, { onHover, onPick, onHold = null, onAmbiguous = null, onLevel = () => {}, onView = () => {}, level: firstLevel, background = STAGE_BG, renderer: shared = null, graphics = null, tvPictures = null }) {
   // house3d: graphics settings for this device (prefs.js: from its GPU, changeable in the Display
   // panel). Antialias (MSAA on the canvas, cheap on tiled mobile GPUs) is fixed at creation.
   // house3d: `graphics` overrides this device's settings for one world (the editor's preview).
@@ -112,6 +112,7 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
       if (l.userData.canShadow) { l.shadow.autoUpdate = false; lampShadows.push(l.shadow); lampShadowLights.push(l); }
     }
   }
+  const tvs = tvPictures ? [...lights.values()].filter((unit) => unit.screen && unit.cfg.link?.service === 'homeassistant') : [];
 
   // Every shadow-casting lamp costs the shader a texture sampler, and WebGL caps how many
   // one program may use (16 on Apple GPUs — and the moonlight takes one of them too). Past
@@ -941,6 +942,11 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
   let running = false;
   let shadowAz = baseAz; // where the moon was when its shadows were last drawn
 
+  function refreshTVPictures() {
+    if (!running) return;
+    for (const unit of tvs) unit.setPicture(tvPictures.source(unit.cfg.link.id), tvPictures.load, wake);
+  }
+
   function wake(frames = 2) {
     awake = Math.max(awake, frames);
     if (running && !raf) { last = performance.now(); capLast = 0; raf = requestAnimationFrame(frame); }
@@ -1259,7 +1265,7 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
 
     setRunning(on) {
       running = on;
-      if (on) wake(4);
+      if (on) { refreshTVPictures(); wake(4); }
       else if (raf) { cancelAnimationFrame(raf); raf = 0; }
     },
 
@@ -1270,6 +1276,8 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
     dispose({ keepRenderer = false } = {}) {
       unsubscribe();
       listening.abort();
+      clearInterval(pictureTimer);
+      for (const unit of tvs) unit.picture?.dispose();
       running = false;
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
@@ -1323,6 +1331,7 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
   syncAll({ instant: true });
   resize();
   updateRig(0, true);
+  const pictureTimer = tvs.length ? setInterval(refreshTVPictures, 500) : null;
   return world;
 }
 
