@@ -16,11 +16,12 @@ import { layoutPin, applyUiPrefs, showGroups } from './prefs.js';
 applyUiPrefs(); // house3d: html.lowpower (flat controls over the 3D view) on low-power devices
 import { initWake } from './wake.js';
 import { watchTimers } from './timers.js';
+import { t } from './i18n.js';
 
 const DEMO_PLANS = [
-  { id: 'home', name: 'Demo · Apartment' },
-  { id: 'studio', name: 'Demo · Studio' },
-  { id: 'house', name: 'Demo · House on two floors' },
+  { id: 'home', name: () => t('Demo · Apartment') },
+  { id: 'studio', name: () => t('Demo · Studio') },
+  { id: 'house', name: () => t('Demo · House on two floors') },
 ];
 const STAGE_INSETS = [62, 50]; // header above, panel overlap below
 
@@ -58,7 +59,7 @@ function openEditor() {
 function fatal(title, error) {
   console.error(error);
   app.replaceChildren(h('div.fatal', h('h1', title),
-    'The floor plan could not be loaded. Fix the file and reload, or pick another plan from the menu bar icon.',
+    t('The floor plan could not be loaded. Fix the file and reload, or pick another plan from the menu bar icon.'),
     h('code', String(error?.message || error))));
   post('ready', { error: String(error?.message || error) });
 }
@@ -70,7 +71,7 @@ async function boot() {
     raw = await loadRawConfig();
     config = normalize(structuredClone(raw));
   } catch (error) {
-    fatal('Could not open this home', error);
+    fatal(t('Could not open this home'), error);
     return;
   }
 
@@ -95,8 +96,8 @@ async function boot() {
       else if (reason === 'kiosk') {
         const { on, ok } = toggleKiosk();
         panel.setKioskIcon(on);
-        panel.toast(!ok ? 'Could not find Home Assistant’s bars here (open it from the House 3D dashboard)'
-          : on ? 'Full screen on this device · tap again to leave' : 'Full screen off');
+        panel.toast(!ok ? t('Could not find Home Assistant’s bars here (open it from the House 3D dashboard)')
+          : on ? t('Full screen on this device · tap again to leave') : t('Full screen off'));
       }
       else if (reason === 'layout') panel.openSheet({ kind: 'display' }); // layout, graphics, refresh
       else openEditor(); // house3d: the menu button opens the plan editor
@@ -134,14 +135,16 @@ async function boot() {
           if (cfg.dumb) {
             const src = cfg.poweredBy && store.lightCfg.get(cfg.poweredBy);
             if (src) world.highlight(src.id);
-            panel.toast(src ? `${cfg.name} is powered by ${src.name}${isLinked(src) ? '' : ' (a plain switch)'}`
-              : `${cfg.name}: no switch or outlet set for it yet (editor → Powered by)`);
+            panel.toast(!src ? t('{name}: no switch or outlet set for it yet (editor → Powered by)', { name: cfg.name })
+              : isLinked(src) ? t('{name} is powered by {switch}', { name: cfg.name, switch: src.name })
+                : t('{name} is powered by {switch} (a plain switch)', { name: cfg.name, switch: src.name }));
             return;
           }
           if (cfg.plate && !isLinked(cfg)) {
             world.highlight(cfg.id, 2);
             const powers = config.lights.filter((l) => l.poweredBy === cfg.id).map((l) => l.name);
-            panel.toast(`${cfg.name} is a plain switch${powers.length ? ` for ${powers.join(', ')}` : ''}`);
+            panel.toast(powers.length ? t('{name} is a plain switch for {devices}', { name: cfg.name, devices: powers.join(', ') })
+              : t('{name} is a plain switch', { name: cfg.name }));
             for (const l of config.lights) if (l.poweredBy === cfg.id) world.highlight(l.id, 2);
             return;
           }
@@ -156,7 +159,7 @@ async function boot() {
         else if (target.kind === 'room') panel.selectRoom(target.id);
     }
   } catch (error) {
-    fatal('3D view failed to start', error);
+    fatal(t('3D view failed to start'), error);
     return;
   }
 
@@ -326,7 +329,7 @@ async function boot() {
   function planMenu(anchor) {
     const current = window.__HOUSE_BOOT__?.plan ?? (new URLSearchParams(location.search).get('plan') || 'home');
     const items = DEMO_PLANS.map((p) => ({
-      label: p.name,
+      label: p.name(),
       selected: p.id === current,
       icon: p.id === current ? icon('check', 16, 2.4) : null,
       action: () => {
@@ -336,7 +339,7 @@ async function boot() {
     }));
     if (window.__HOUSE_BOOT__?.hasCustomPlan) {
       items.unshift({
-        label: 'My home',
+        label: t('My home'),
         selected: current === 'custom',
         icon: current === 'custom' ? icon('check', 16, 2.4) : null,
         action: () => post('selectPlan', { plan: 'custom' }),
@@ -344,18 +347,18 @@ async function boot() {
     }
     if (isNative) {
       items.push('-',
-        { label: 'Edit home…', action: () => post('openEditor') },
-        { label: 'AI access…', action: () => post('openAgent') },
-        { label: 'Load floor plan…', action: () => post('loadPlan') },
-        { label: 'Reveal plan file', action: () => post('revealPlan') },
+        { label: t('Edit home…'), action: () => post('openEditor') },
+        { label: t('AI access…'), action: () => post('openAgent') },
+        { label: t('Load floor plan…'), action: () => post('loadPlan') },
+        { label: t('Reveal plan file'), action: () => post('revealPlan') },
         '-',
         {
-          label: openAtLogin === 'needsApproval' ? 'Open at login — allow in Settings…' : 'Open at login',
+          label: openAtLogin === 'needsApproval' ? t('Open at login — allow in Settings…') : t('Open at login'),
           icon: openAtLogin === 'on' ? icon('check', 16, 2.4) : null,
           action: () => post('setOpenAtLogin', { on: openAtLogin !== 'on' }),
         },
-        { label: 'Settings…', action: () => post('openSettings') },
-        { label: 'Quit House Control', action: () => post('quit') });
+        { label: t('Settings…'), action: () => post('openSettings') },
+        { label: t('Quit House Control'), action: () => post('quit') });
     }
     openMenu(panel.anchorMenu, anchor, items);
   }

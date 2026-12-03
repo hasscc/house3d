@@ -6,6 +6,7 @@
 //   automation "when it turns on: wait D, turn it off" (a delay) or "on for D: turn it off" (a `for`)
 // watchTimers() reports, every second, which items are counting down: { left, total } in seconds.
 import { getHass } from './ha.js';
+import { formatDuration, t, tn } from './i18n.js';
 
 const list = (x) => (x == null ? [] : Array.isArray(x) ? x : [x]);
 const objectId = (eid) => eid.split('.')[1] || '';
@@ -107,7 +108,7 @@ export function timerNow(src, st, now = Date.now(), memo = new Map()) {
   if (src.tplink && (!src.tplink.enabled || st[src.tplink.enabled]?.state === 'on')) {
     const ends = Date.parse(st[src.tplink.at]?.state);
     const mins = Number(st[src.tplink.minutes]?.state);
-    if (ends > now) cands.push({ ends, total: Number.isFinite(mins) && mins > 0 ? mins * 60 : 0, how: 'Auto-off' });
+    if (ends > now) cands.push({ ends, total: Number.isFinite(mins) && mins > 0 ? mins * 60 : 0, how: t('Auto-off') });
   }
   if (src.countdown) {
     const n = st[src.countdown];
@@ -117,7 +118,7 @@ export function timerNow(src, st, now = Date.now(), memo = new Map()) {
       const m = memo.get(src.countdown);
       const total = m && m.since === dev.last_changed ? Math.max(m.total, v) : v; // the longest seen while on
       memo.set(src.countdown, { since: dev.last_changed, total });
-      if (ends > now) cands.push({ ends, total, how: 'Timer' });
+      if (ends > now) cands.push({ ends, total, how: t('Timer') });
     }
   }
   for (const a of src.autos) {
@@ -140,9 +141,9 @@ export function timerNow(src, st, now = Date.now(), memo = new Map()) {
 /** Short and long forms of a time left: "2h05" / "42m" / "45s", and "2:05:10" / "42:10". */
 export function shortLeft(s) {
   s = Math.max(0, Math.ceil(s));
-  if (s >= 3600) return `${Math.floor(s / 3600)}h${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}`;
-  if (s >= 60) return `${Math.ceil(s / 60)}m`;
-  return `${s}s`;
+  if (s >= 3600) return t('{h}h{m}', { h: Math.floor(s / 3600), m: String(Math.floor((s % 3600) / 60)).padStart(2, '0') });
+  if (s >= 60) return tn(Math.ceil(s / 60), '{n}m', '{n}m');
+  return tn(s, '{n}s', '{n}s');
 }
 export function longLeft(s) {
   s = Math.max(0, Math.ceil(s));
@@ -152,8 +153,7 @@ export function longLeft(s) {
 }
 /** "2 h 5 min" for durations people set. */
 export function spoken(s) {
-  const hh = Math.floor(s / 3600), mm = Math.round((s % 3600) / 60);
-  return [hh ? `${hh} h` : '', mm ? `${mm} min` : ''].filter(Boolean).join(' ') || '0 min';
+  return formatDuration(s / 60);
 }
 
 /**

@@ -9,14 +9,20 @@ import { AC_SWINGS } from '../store.js';
 import { haptic, isPhone } from '../bridge.js';
 import { isLinked } from '../config.js';
 import { entityState, mediaCall, serviceCall, deviceModel, getHass } from '../ha.js';
-import { shortLeft, longLeft, spoken } from '../timers.js';
+import { longLeft } from '../timers.js';
 import { kioskWanted } from '../kiosk.js';
 import { layoutPin, setLayoutPin, gfx, setGfx, resetGfx, GFX_PRESETS, gfxCustomised, applyUiPrefs, showGroups, setShowGroups } from '../prefs.js';
 import { QUALITY } from '../three/quality.js';
+import { t, tc, tn, formatDuration, formatNumber, languageChoice, setLanguageChoice } from '../i18n.js';
 
-const MODE_LABEL = { cool: 'Cool', heat: 'Heat', dry: 'Dry', fan: 'Fan', auto: 'Auto' };
-const FAN_LABEL = { auto: 'Auto', low: 'Low', medium: 'Medium', high: 'High', turbo: 'Turbo' };
-const SWING_LABEL = { swing: 'Swing', l1: 'L1', l2: 'L2', l3: 'L3', l4: 'L4', l5: 'L5', off: 'Off' };
+const MODE_LABEL = { cool: tc('ac mode', 'Cool'), heat: tc('ac mode', 'Heat'), dry: tc('ac mode', 'Dry'), fan: tc('ac mode', 'Fan'), auto: tc('ac mode', 'Auto') };
+const FAN_LABEL = { auto: tc('fan speed', 'Auto'), low: tc('fan speed', 'Low'), medium: tc('fan speed', 'Medium'), high: tc('fan speed', 'High'), turbo: tc('fan speed', 'Turbo') };
+const SWING_LABEL = { swing: tc('airflow', 'Swing'), l1: 'L1', l2: 'L2', l3: 'L3', l4: 'L4', l5: 'L5', off: tc('airflow', 'Off') };
+const MEDIA_STATE = new Map([
+  ['off', t('Off')], ['on', t('On')], ['idle', t('Idle')], ['playing', t('Playing')],
+  ['paused', t('Paused')], ['buffering', t('Buffering')], ['standby', t('Standby')],
+  ['unavailable', t('Offline')], ['unknown', t('Unknown')],
+]);
 const SWATCHES = ['#ff5a4f', '#ff9a3c', '#ffd84a', '#5fe08a', '#42d6e8', '#4f8dff', '#8b5cff', '#ff5fc4'];
 
 const TEMP_GRADIENT = 'linear-gradient(90deg, #2f7df6 0%, #58b4f5 34%, #f3e2c0 62%, #f6a54a 82%, #f0762c 100%)';
@@ -27,16 +33,25 @@ const NAVY = new THREE.Color('#17274f');
 const tmp = new THREE.Color();
 const css = (c) => `#${c.getHexString()}`;
 
+const percent = (n) => t('{percent}%', { percent: formatNumber(Math.round(n * 100)) });
+
+function shortLeft(seconds) {
+  const s = Math.max(0, Math.ceil(seconds));
+  if (s >= 3600) return t('{h}h{mm}', { h: Math.floor(s / 3600), mm: String(Math.floor((s % 3600) / 60)).padStart(2, '0') });
+  if (s >= 60) return t('{m}m', { m: Math.ceil(s / 60) });
+  return t('{s}s', { s });
+}
+
 function lightStatus(cfg, s) {
-  if (cfg.type === 'bike') return s.on ? 'Charging' : 'Not charging'; // house3d: its charger's plug
-  if (!s.on) return 'Off';
+  if (cfg.type === 'bike') return s.on ? t('Charging') : t('Not charging'); // house3d: its charger's plug
+  if (!s.on) return t('Off');
   // house3d: a ceiling fan runs only what its pull-strings leave on
   if (cfg.type === 'ceilingFan') {
     const light = cfg.hasLight !== false && cfg.lightString !== 'off';
     const fan = cfg.fanString !== 'off';
-    return light && fan ? 'On · light and fan' : light ? 'On · light only' : fan ? 'On · fan only' : 'On · strings off';
+    return light && fan ? t('On · light and fan') : light ? t('On · light only') : fan ? t('On · fan only') : t('On · strings off');
   }
-  return cfg.capabilities.includes('brightness') ? `${Math.round(s.brightness * 100)}%` : 'On';
+  return cfg.capabilities.includes('brightness') ? percent(s.brightness) : t('On');
 }
 
 function acTemperatureColor(target, cfg) {
@@ -60,7 +75,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     const critical = g.members.filter((m) => store.lightCfg.get(m)?.critical);
     if (!critical.length) { groupHooks.toggle(g, on); return; }
     for (const m of g.members) if (!critical.includes(m)) store.setLight(m, { on });
-    toast(`${g.name}: left ${critical.map((m) => store.lightCfg.get(m).name).join(', ')} as it is (critical)`);
+    toast(t('{group}: left {devices} as it is (critical)', { group: g.name, devices: critical.map((m) => store.lightCfg.get(m).name).join(', ') }));
   }
   let sheetTimer = 0;
   const isMedia = (cfg) => (cfg?.link?.id || '').startsWith('media_player.');
@@ -76,16 +91,16 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
   const homeSub = h('div.home-sub');
   // house3d: the top-right button blanks this screen (it used to switch the whole home off: too much
   // for one tap). All on / All off stay in the list's head.
-  const screenBtn = h('button.round.screen-btn', { title: 'Screen off, like its timeout (tap to wake)', 'aria-label': 'Screen off', hidden: true, onclick: () => screenOff() }, icon('screenOff', 18, 2));
-  const gear = h('button.round', { title: 'Edit the plan and its devices', 'aria-label': 'Edit the plan and its devices', onclick: () => onMenu(gear) }, icon('settings', 17));
+  const screenBtn = h('button.round.screen-btn', { title: t('Screen off, like its timeout (tap to wake)'), 'aria-label': t('Screen off'), hidden: true, onclick: () => screenOff() }, icon('screenOff', 18, 2));
+  const gear = h('button.round', { title: t('Edit the plan and its devices'), 'aria-label': t('Edit the plan and its devices'), onclick: () => onMenu(gear) }, icon('settings', 17));
   // house3d: photograph a room to update the plan
-  const scanBtn = h('button.round', { title: 'Scan a room with photos', 'aria-label': 'Scan a room with photos', onclick: () => onMenu(scanBtn, 'scan') }, icon('camera', 17));
+  const scanBtn = h('button.round', { title: t('Scan a room with photos'), 'aria-label': t('Scan a room with photos'), onclick: () => onMenu(scanBtn, 'scan') }, icon('camera', 17));
   // house3d: full screen inside Home Assistant (this device only)
-  const fullBtn = h('button.round', { title: 'Full screen on this device', 'aria-label': 'Full screen', onclick: () => onMenu(fullBtn, 'kiosk') }, icon(kioskWanted() ? 'minimize' : 'maximize', 17));
-  const layoutBtn = h('button.round', { title: 'Display: layout, graphics, refresh', 'aria-label': 'Display settings', onclick: () => onMenu(layoutBtn, 'layout') }, icon('split', 17));
+  const fullBtn = h('button.round', { title: t('Full screen on this device'), 'aria-label': t('Full screen'), onclick: () => onMenu(fullBtn, 'kiosk') }, icon(kioskWanted() ? 'minimize' : 'maximize', 17));
+  const layoutBtn = h('button.round', { title: t('Display: layout, graphics, refresh'), 'aria-label': t('Display settings'), onclick: () => onMenu(layoutBtn, 'layout') }, icon('split', 17));
   // Shown while an AI assistant has a link to this home (AI Access on the Mac).
-  const aiBadge = h('button.ai-badge', { hidden: true, title: 'An AI assistant has access — click to manage', 'aria-label': 'AI access',
-    onclick: () => onMenu(aiBadge, 'agent') }, icon('sparkles', 13, 2.2), h('span', 'AI'));
+  const aiBadge = h('button.ai-badge', { hidden: true, title: t('An AI assistant has access — click to manage'), 'aria-label': t('AI access'),
+    onclick: () => onMenu(aiBadge, 'agent') }, icon('sparkles', 13, 2.2), h('span', t('AI')));
 
   const scenes = h('div.scenes');
   const groupsRow = h('div.groups'); // house3d: Home Assistant groups
@@ -96,8 +111,8 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
   const panel = h('section.panel',
     scenes, groupsRow, rooms,
     h('div.list-head', listTitle,
-      h('button.pill', { onclick: () => bulk(true) }, 'All on'),
-      h('button.pill', { onclick: () => bulk(false) }, 'All off')),
+      h('button.pill', { onclick: () => bulk(true) }, t('All on')),
+      h('button.pill', { onclick: () => bulk(false) }, t('All off'))),
     h('div.devices', grid));
   const sheet = h('section.sheet.hidden');
   sheet.inert = true;
@@ -116,7 +131,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
 
   // A home on several floors: one button per floor under the 3D model, lowest first.
   const floorButtons = new Map();
-  const floors = h('div.floors', { role: 'group', 'aria-label': 'Floors', hidden: !multiLevel },
+  const floors = h('div.floors', { role: 'group', 'aria-label': t('Floors'), hidden: !multiLevel },
     config.levels.map((l) => {
       const count = h('span.count.zero', '0');
       const b = h('button.floor', { 'aria-label': l.name, onclick: () => { haptic('tick'); showLevel(l.id); } }, h('span', l.name), count);
@@ -126,8 +141,8 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
 
   // Back from wherever the camera was moved to; only there while it is somewhere else.
   const viewReset = h('button.view-reset', {
-    title: 'Reset view',
-    'aria-label': 'Reset view',
+    title: t('Reset view'),
+    'aria-label': t('Reset view'),
     onclick: () => { haptic('tick'); world?.resetView(); },
   }, icon('fit', 15, 2));
 
@@ -168,7 +183,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
   setInterval(() => { if (!ui.sheet && homeRoom() && Date.now() - lastTouch > HOME_IDLE) goHome(); }, 15000);
 
   const roomButtons = new Map();
-  for (const r of [{ id: 'all', name: 'All' }, ...config.rooms.filter((x) => !x.hidden && x.active !== false)]) {
+  for (const r of [{ id: 'all', name: t('All') }, ...config.rooms.filter((x) => !x.hidden && x.active !== false)]) {
     const count = h('span.count.zero', '0');
     const b = h('button.room', { onclick: () => { haptic('tick'); selectRoom(r.id); } }, r.name, count);
     roomButtons.set(r.id, { b, count });
@@ -233,9 +248,9 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
   }
   function screenOff() {
     const light = browserScreen();
-    if (!light) { toast('This screen is not set up in Browser Mod'); return; }
+    if (!light) { toast(t('This screen is not set up in Browser Mod')); return; }
     haptic('medium');
-    serviceCall('light', 'turn_off', {}, light).catch((e) => toast(`Screen off: ${e.message || e}`));
+    serviceCall('light', 'turn_off', {}, light).catch((e) => toast(t('Screen off: {error}', { error: e.message || e })));
   }
 
   /* ---------- tiles ---------- */
@@ -249,12 +264,12 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     const sub = h('div.tile-sub');
     // A phone has no room for the button: touching and holding the tile opens the sheet there.
     const more = !isPhone
-      ? h('button.tile-more', { 'aria-label': `${cfg.name} settings`, onclick: (e) => { e.stopPropagation(); openSheet({ kind: 'light', id: cfg.id }); } }, icon('sliders', 15))
+      ? h('button.tile-more', { 'aria-label': t('{name} settings', { name: cfg.name }), onclick: (e) => { e.stopPropagation(); openSheet({ kind: 'light', id: cfg.id }); } }, icon('sliders', 15))
       : null;
     const el = h(`div.tile${dimmable ? '.dimmable' : ''}`, { role: 'button', tabindex: 0, 'aria-label': cfg.name },
       h('div.bubble', icon(cfg.plate || cfg.device ? cfg.type : cfg.capabilities.length ? cfg.type : 'plug', 19)),
       h('div.tile-text', h('div.tile-name', cfg.name), sub),
-      cfg.critical ? h('span.tile-lock', { title: 'Critical: All on/off, scenes and groups leave it alone', 'aria-label': 'Critical' }, icon('lock', 14, 2.2)) : null, // house3d
+      cfg.critical ? h('span.tile-lock', { title: t('Critical: All on/off, scenes and groups leave it alone'), 'aria-label': t('Critical') }, icon('lock', 14, 2.2)) : null, // house3d
       more,
       h('div.tile-level'));
 
@@ -314,10 +329,10 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
         el.style.setProperty('--c', css(lightColor(s, tmp)));
         el.style.setProperty('--level', s.on ? String(s.brightness) : '0');
         // On a phone the group heading above the tile already names the room.
-        const t = timers.get(cfg.id);
-        const status = t ? `${lightStatus(cfg, s)} · off in ${shortLeft(t.left)}` : lightStatus(cfg, s);
+        const timer = timers.get(cfg.id);
+        const status = lightStatus(cfg, s) + (timer ? ` · ${t('off in {time}', { time: shortLeft(timer.left) })}` : '');
         sub.textContent = ui.room === 'all' && !isPhone ? `${status} · ${roomName.get(cfg.room)}` : status;
-        el.classList.toggle('timing', Boolean(t));
+        el.classList.toggle('timing', Boolean(timer));
         if (more) more.hidden = !hasSheet();
       },
     };
@@ -336,12 +351,12 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     const el = h('div.tile.ac', { role: 'button', tabindex: 0, 'aria-label': cfg.name, onclick: () => openSheet({ kind: 'ac', id: cfg.id }) },
       bubble,
       h('div.tile-text', h('div.tile-name', cfg.name), sub),
-      cfg.critical ? h('span.tile-lock', { title: 'Critical: All on/off, scenes and groups leave it alone', 'aria-label': 'Critical' }, icon('lock', 14, 2.2)) : null, // house3d
+      cfg.critical ? h('span.tile-lock', { title: t('Critical: All on/off, scenes and groups leave it alone'), 'aria-label': t('Critical') }, icon('lock', 14, 2.2)) : null, // house3d
       h('div.stepper',
-        h('button', { 'aria-label': 'Cooler', onclick: step(-1) }, icon('minus', 15, 2.2)),
+        h('button', { 'aria-label': t('Cooler'), onclick: step(-1) }, icon('minus', 15, 2.2)),
         value,
-        h('button', { 'aria-label': 'Warmer', onclick: step(1) }, icon('plus', 15, 2.2))),
-      h('button.mini-power', { 'aria-label': `${cfg.name} power`, onclick: (e) => {
+        h('button', { 'aria-label': t('Warmer'), onclick: step(1) }, icon('plus', 15, 2.2))),
+      h('button.mini-power', { 'aria-label': t('{name} power', { name: cfg.name }), onclick: (e) => {
         e.stopPropagation();
         const on = !state.acs[cfg.id].on;
         confirmPower(cfg, on, () => { haptic('medium'); store.setAC(cfg.id, { on }); });
@@ -357,8 +372,9 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
         el.style.setProperty('--c', MODE_COLORS[s.mode]);
         // house3d: a thermostat shows a thermometer, not the AC's mode icon
         if (shownMode !== s.mode) { bubble.replaceChildren(icon(cfg.type === 'thermostat' ? 'thermo' : s.mode, 19)); shownMode = s.mode; }
-        value.textContent = `${s.target}°`;
-        sub.textContent = `${!s.on ? 'Off' : s.idle ? 'Idle' : MODE_LABEL[s.mode]} · Room ${s.roomTemp.toFixed(isPhone ? 0 : 1)}°`;
+        value.textContent = `${formatNumber(s.target)}°`;
+        const status = !s.on ? t('Off') : s.idle ? t('Idle') : MODE_LABEL[s.mode];
+        sub.textContent = `${status} · ${t('Room {temp}°', { temp: formatNumber(s.roomTemp, isPhone ? 0 : 1) })}`;
       },
     };
   }
@@ -390,10 +406,10 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     if (!needsConfirm(cfg, on)) { run(); return; }
     const close = () => { confirmEl.classList.add('hidden'); confirmEl.replaceChildren(); };
     confirmEl.replaceChildren(h('div.confirm-box',
-      h('div.confirm-title', `Turn ${cfg.name} ${on ? 'on' : 'off'}?`),
+      h('div.confirm-title', on ? t('Turn {name} on?', { name: cfg.name }) : t('Turn {name} off?', { name: cfg.name })),
       h('div.confirm-actions',
-        h('button.pill', { onclick: close }, 'Cancel'),
-        h('button.pill.primary', { onclick: () => { close(); run(); } }, on ? 'Turn on' : 'Turn off'))));
+        h('button.pill', { onclick: close }, t('Cancel')),
+        h('button.pill.primary', { onclick: () => { close(); run(); } }, on ? t('Turn on') : t('Turn off')))));
     confirmEl.classList.remove('hidden');
     // house3d: a tile asks on its pointerup; the click of that same tap lands on the backdrop right
     // after, and closed the question at once. The backdrop only closes it once it has been up a moment.
@@ -419,9 +435,9 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       }
       if (multiLevel && ui.room === 'all' && nodes.length > before) nodes.splice(before, 0, h('div.level-label', level.name));
     }
-    if (!nodes.length) nodes.push(h('div.group-label', 'No devices in this room yet'));
+    if (!nodes.length) nodes.push(h('div.group-label', t('No devices in this room yet')));
     else if (isPhone && config.lights.some((l) => l.capabilities.length && inScope(l))) {
-      nodes.push(h('div.grid-hint', 'Touch and hold a light for brightness and colour'));
+      nodes.push(h('div.grid-hint', t('Touch and hold a light for brightness and colour')));
     }
     grid.replaceChildren(...nodes);
     grid.parentElement.scrollTop = 0;
@@ -469,7 +485,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
 
   function sheetHead(name, sub, powerBtn) {
     return h('div.sheet-head',
-      h('button.round', { 'aria-label': 'Back', onclick: closeSheet }, icon('back', 19, 2.2)),
+      h('button.round', { 'aria-label': t('Back'), onclick: closeSheet }, icon('back', 19, 2.2)),
       h('div.sheet-title', h('div.sheet-name', name), sub),
       powerBtn);
   }
@@ -488,7 +504,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
           void num.offsetWidth;
           num.classList.add(value > shown ? 'tick-up' : 'tick-down');
         }
-        num.textContent = value;
+        num.textContent = formatNumber(value);
         shown = value;
       },
     };
@@ -500,12 +516,12 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     const set = (patch) => store.setAC(id, patch);
     const acCfgOf = store.acCfg.get(id);
     const sub = h('div.sheet-sub');
-    const powerBtn = h('button.round.power', { 'aria-label': 'Power', onclick: () => { const on = !s().on; confirmPower(acCfgOf, on, () => { haptic('medium'); set({ on }); }); } }, icon('power', 21, 2.2));
+    const powerBtn = h('button.round.power', { 'aria-label': t('Power'), onclick: () => { const on = !s().on; confirmPower(acCfgOf, on, () => { haptic('medium'); set({ on }); }); } }, icon('power', 21, 2.2));
     const big = bigNumber('°C');
-    const eco = h('button.toggle-chip', { onclick: () => { haptic('light'); set({ eco: !s().eco }); } }, icon('leaf', 17), 'Eco Mode', h('span.switch'));
+    const eco = h('button.toggle-chip', { onclick: () => { haptic('light'); set({ eco: !s().eco }); } }, icon('leaf', 17), t('Eco Mode'), h('span.switch'));
     const slider = createSlider({
       min: cfg.min, max: cfg.max, value: s().target, gradient: TEMP_GRADIENT,
-      labels: [`${cfg.min}°`, `${cfg.max}°`],
+      labels: [`${formatNumber(cfg.min)}°`, `${formatNumber(cfg.max)}°`],
       onInput: (v) => set({ on: true, target: v }),
     });
 
@@ -536,12 +552,12 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       };
     };
 
-    const mode = option('mode', 'Mode', MODE_LABEL, () => features().modes, null);
-    const fan = option('fan', isPhone ? 'Fan' : 'Fan speed', FAN_LABEL, () => features().fans, 'fan');
-    const swing = option('swing', 'Airflow', SWING_LABEL, () => AC_SWINGS, 'wind');
+    const mode = option('mode', t('Mode'), MODE_LABEL, () => features().modes, null);
+    const fan = option('fan', isPhone ? tc('fan speed', 'Fan') : t('Fan speed'), FAN_LABEL, () => features().fans, 'fan');
+    const swing = option('swing', t('Airflow'), SWING_LABEL, () => AC_SWINGS, 'wind');
     const sleepValue = h('div.option-value');
     const sleep = h('button.option', { onclick: () => { haptic('light'); set({ sleep: !s().sleep }); } },
-      icon('moon', 24, 1.6), h('span.corner.dot'), h('div.option-label', 'Sleep'), sleepValue);
+      icon('moon', 24, 1.6), h('span.corner.dot'), h('div.option-label', t('Sleep')), sleepValue);
     const options = h('div.options', mode.el, fan.el, sleep, swing.el);
 
     return {
@@ -549,9 +565,9 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
         sheetHead(cfg.name, sub, powerBtn),
         h('div.readout', big.el, eco),
         h('div.slider-row',
-          h('button.round', { 'aria-label': 'Cooler', onclick: () => { haptic('tick'); set({ on: true, target: s().target - 1 }); } }, icon('minus', 18, 2.2)),
+          h('button.round', { 'aria-label': t('Cooler'), onclick: () => { haptic('tick'); set({ on: true, target: s().target - 1 }); } }, icon('minus', 18, 2.2)),
           slider.el,
-          h('button.round', { 'aria-label': 'Warmer', onclick: () => { haptic('tick'); set({ on: true, target: s().target + 1 }); } }, icon('plus', 18, 2.2))),
+          h('button.round', { 'aria-label': t('Warmer'), onclick: () => { haptic('tick'); set({ on: true, target: s().target + 1 }); } }, icon('plus', 18, 2.2))),
         options,
       ],
       update() {
@@ -563,14 +579,15 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
         eco.hidden = !f.eco;
         options.style.gridTemplateColumns = `repeat(${shown.filter(([, on]) => on).length || 1}, 1fr)`;
         powerBtn.classList.toggle('on', a.on);
-        sub.replaceChildren(icon('thermo', 14), 'Room ', h('b', `${a.roomTemp.toFixed(1)}°C`),
+        const [before, temperature, after] = t('Room **{temp}°C**', { temp: formatNumber(a.roomTemp, 1) }).split('**');
+        sub.replaceChildren(icon('thermo', 14), before, ...(temperature == null ? [] : [h('b', temperature), after]),
           h('span.live', { style: { background: a.on ? MODE_COLORS[a.mode] : 'rgba(255,255,255,.25)', boxShadow: a.on && !a.idle ? `0 0 8px ${MODE_COLORS[a.mode]}` : 'none' } }));
         big.set(a.target, !a.on);
         slider.set(a.target);
         eco.classList.toggle('on', a.eco);
         mode.update(); fan.update(); swing.update();
         sleep.classList.toggle('active', a.sleep);
-        sleepValue.textContent = a.sleep ? 'On' : 'Off';
+        sleepValue.textContent = a.sleep ? t('On') : t('Off');
       },
     };
   }
@@ -584,7 +601,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     const apply = (patch) => {
       setGfx(patch);
       applyUiPrefs();
-      if (world?.setGraphics(patch)) toast('This one takes effect after a refresh (button below)');
+      if (world?.setGraphics(patch)) toast(t('This one takes effect after a refresh (button below)'));
       view.update();
     };
     const pills = (options, get, set) => {
@@ -595,7 +612,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     // house3d: "Lock to 60 fps": maxFps 60 / 0 (0 = draw on every screen refresh), live
     const fpsLock = (() => {
       const b = h('button.disp-toggle', { onclick: () => { haptic('tick'); apply({ maxFps: (g().maxFps || 0) > 0 ? 0 : 60 }); } },
-        h('span.disp-knob'), h('span', h('b', 'Lock to 60 fps'), h('small', 'draws at most 60 times a second, even on 90 / 120 Hz screens: smoother and cooler')));
+        h('span.disp-knob'), h('span', h('b', t('Lock to 60 fps')), h('small', t('draws at most 60 times a second, even on 90 / 120 Hz screens: smoother and cooler'))));
       return { el: b, draw: () => b.classList.toggle('on', (g().maxFps || 0) > 0) };
     })();
     const toggle = (key, label, note) => {
@@ -603,46 +620,51 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       return { el: b, draw: () => b.classList.toggle('on', Boolean(g()[key])) };
     };
     const groupsToggle = h('button.disp-toggle', {
-      type: 'button', role: 'switch', 'aria-label': 'Show Home Assistant groups',
+      type: 'button', role: 'switch', 'aria-label': t('Show Home Assistant groups'),
       onclick: () => { haptic('tick'); setShowGroups(!showGroups()); view.update(); },
     }, h('span.disp-knob', { 'aria-hidden': 'true' }),
-    h('span', h('b', 'Show Home Assistant groups'), h('small', 'Show group controls and their zones on the 3D floor plan')));
-    const layout = pills([[null, 'Automatic'], ['split', 'Side by side'], ['stack', 'Stacked']], layoutPin, (v) => { setLayoutPin(v); view.update(); });
-    const home = pills([[null, 'Whole home'], ...[...roomButtons.keys()].filter((id) => id !== 'all').map((id) => [id, roomName.get(id)])],
+    h('span', h('b', t('Show Home Assistant groups')), h('small', t('Show group controls and their zones on the 3D floor plan'))));
+    const layout = pills([[null, t('Automatic')], ['split', t('Side by side')], ['stack', t('Stacked')]], layoutPin, (v) => { setLayoutPin(v); view.update(); });
+    const language = h('select.media-select', { onchange: (e) => setLanguageChoice(e.currentTarget.value) },
+      h('option', { value: 'auto' }, tc('language', 'Automatic')),
+      h('option', { value: 'en', lang: 'en' }, 'English'),
+      h('option', { value: 'zh-Hans', lang: 'zh-Hans' }, '简体中文'));
+    language.value = languageChoice();
+    const home = pills([[null, t('Whole home')], ...[...roomButtons.keys()].filter((id) => id !== 'all').map((id) => [id, roomName.get(id)])],
       homeRoom, (v) => { setHomeRoom(v); if (v) goHome(); view.update(); });
-    const preset = pills([['low', 'Low power'], ['full', 'Full'], ['device', 'Device default']],
+    const preset = pills([['low', t('Low power')], ['full', t('Full')], ['device', t('Device default')]],
       () => (!gfxCustomised() ? 'device' : Object.entries(GFX_PRESETS).find(([, p]) => Object.entries(p).every(([k, v]) => gfx()[k] === v))?.[0] || null),
       (v) => {
         const next = v === 'device' ? resetGfx() : setGfx(GFX_PRESETS[v]);
         applyUiPrefs();
-        if (world?.setGraphics({ ...next })) toast('This one takes effect after a refresh (button below)');
+        if (world?.setGraphics({ ...next })) toast(t('This one takes effect after a refresh (button below)'));
         view.update();
       });
     const res = pills([[0.75, '0.75×'], [1, '1×'], [1.5, '1.5×'], [2, '2×']], () => gfx().pixelRatio, (v) => apply({ pixelRatio: v }));
     // house3d: dynamic resolution (world.js): this ratio while the camera moves, the one above once still
-    const motionRes = pills([[1, '1×'], [1.25, '1.25×'], [1.5, '1.5×'], [null, 'Same']],
+    const motionRes = pills([[1, '1×'], [1.25, '1.25×'], [1.5, '1.5×'], [null, t('Same')]],
       () => (gfx().motionPixelRatio > 0 ? gfx().motionPixelRatio : null), (v) => apply({ motionPixelRatio: v }));
     // house3d: how the sharp image replaces the soft moving one (sharpFade ms; 0 = at once), live
-    const sharpen = pills([[0, 'Instant'], [150, '150 ms'], [300, '300 ms']], () => gfx().sharpFade ?? 0, (v) => apply({ sharpFade: v }));
-    const sunDetail = pills([[512, 'Low'], [1024, 'Medium'], [2048, 'High']], () => gfx().sunDetail, (v) => apply({ sunDetail: v }));
+    const sharpen = pills([[0, t('Instant')], [150, t('{ms} ms', { ms: 150 })], [300, t('{ms} ms', { ms: 300 })]], () => gfx().sharpFade ?? 0, (v) => apply({ sharpFade: v }));
+    const sunDetail = pills([[512, t('Low')], [1024, t('Medium')], [2048, t('High')]], () => gfx().sunDetail, (v) => apply({ sunDetail: v }));
     // house3d: the render path's own switches (three/world.js, batch.js, glow.js, shaderpatch.js)
     const shadowCap = pills([[0, '0'], [1, '1'], [2, '2'], [4, '4'], [8, '8']], () => gfx().lampShadowCap, (v) => apply({ lampShadowCap: v }));
-    const glowSamples = pills([[0, 'Off'], [4, '4×']], () => gfx().glowSamples, (v) => apply({ glowSamples: v }));
+    const glowSamples = pills([[0, t('Off')], [4, '4×']], () => gfx().glowSamples, (v) => apply({ glowSamples: v }));
     const perfToggles = [
       fpsLock,
-      toggle('batch', 'Merge static parts', 'walls, furniture and fixtures in a few draw calls; after a refresh'),
-      toggle('lightBudget', 'Light budget', 'lamps that are off leave the shaders; lamp shadows go to lamps that are on'),
-      toggle('lightCull', 'Light culling', 'lamps that are off and the sun at night cost nothing; same picture; after a refresh'),
-      toggle('fastShaders', 'Fast lamp shadows', 'one shadow sample per lamp instead of five; after a refresh'),
-      toggle('glowLite', 'Lean glow', 'a quarter-resolution bloom instead of the full one'),
+      toggle('batch', t('Merge static parts'), t('walls, furniture and fixtures in a few draw calls; after a refresh')),
+      toggle('lightBudget', t('Light budget'), t('lamps that are off leave the shaders; lamp shadows go to lamps that are on')),
+      toggle('lightCull', t('Light culling'), t('lamps that are off and the sun at night cost nothing; same picture; after a refresh')),
+      toggle('fastShaders', t('Fast lamp shadows'), t('one shadow sample per lamp instead of five; after a refresh')),
+      toggle('glowLite', t('Lean glow'), t('a quarter-resolution bloom instead of the full one')),
     ];
     const toggles = [
-      toggle('glow', 'Glow', 'bloom around lit lamps'),
-      toggle('lampShadows', 'Lamp shadows', 'the costliest: each lamp re-checks shadows every frame'),
-      toggle('sunShadows', 'Sun shadows'),
-      toggle('windowLight', 'Window light', 'soft daylight beams'),
-      toggle('antialias', 'Smooth edges', 'MSAA; after a refresh'),
-      toggle('flatUI', 'Flat controls', 'no blur or shadows on the buttons over the 3D view; much faster on old tablets'),
+      toggle('glow', t('Glow'), t('bloom around lit lamps')),
+      toggle('lampShadows', t('Lamp shadows'), t('the costliest: each lamp re-checks shadows every frame')),
+      toggle('sunShadows', t('Sun shadows')),
+      toggle('windowLight', t('Window light'), t('soft daylight beams')),
+      toggle('antialias', t('Smooth edges'), t('MSAA; after a refresh')),
+      toggle('flatUI', t('Flat controls'), t('no blur or shadows on the buttons over the 3D view; much faster on old tablets')),
     ];
     const fpsOut = h('span.disp-fps', '—');
     // house3d: world.graphics.fault: set when the GPU failed and the render path fell back
@@ -652,34 +674,35 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       onclick: async () => {
         if (!world) return;
         measureBtn.disabled = true;
-        fpsOut.textContent = 'measuring for 4 s…';
+        fpsOut.textContent = t('measuring for 4 s…');
         fps = world.bench ? await world.bench(4) : { fps: await world.measure(3) };
         measureBtn.disabled = false;
         view.update();
       },
-    }, icon('activity', 14), 'Benchmark');
+    }, icon('activity', 14), t('Benchmark'));
     const refresh = h('button.pill.primary.disp-refresh', {
       onclick: () => { try { window.parent.location.reload(); } catch { location.reload(); } },
-    }, icon('rotate', 14), 'Refresh dashboard (load updates)');
-    const nodes = [sheetHead('Display', sub, null),
-      h('div.field-label', h('span', 'Layout')), layout.el,
-      h('div.field-label', h('span', 'Room on this device')), home.el,
-      h('p.timer-note.disp-note', 'The controls open on it and come back to it after 2 minutes without a touch.'),
+    }, icon('rotate', 14), t('Refresh dashboard (load updates)'));
+    const nodes = [sheetHead(t('Display'), sub, null),
+      h('div.field-label', h('span', t('Layout'))), layout.el,
+      h('label.media-field', h('span', t('Language')), language),
+      h('div.field-label', h('span', t('Room on this device'))), home.el,
+      h('p.timer-note.disp-note', t('The controls open on it and come back to it after 2 minutes without a touch.')),
       h('div.disp-toggles', groupsToggle),
-      h('div.field-label', h('span', 'Graphics on this device')), preset.el,
-      h('div.field-label', h('span', 'Resolution when still (pixels per screen point)')), res.el,
-      h('div.field-label', h('span', 'Resolution while moving')), motionRes.el,
-      h('div.field-label', h('span', 'Sharpen after moving')), sharpen.el,
+      h('div.field-label', h('span', t('Graphics on this device'))), preset.el,
+      h('div.field-label', h('span', t('Resolution when still (pixels per screen point)'))), res.el,
+      h('div.field-label', h('span', t('Resolution while moving'))), motionRes.el,
+      h('div.field-label', h('span', t('Sharpen after moving'))), sharpen.el,
       h('div.disp-toggles', toggles.map((t) => t.el)),
-      h('div.field-label', h('span', 'Sun shadow detail')), sunDetail.el,
-      h('div.field-label', h('span', 'Performance')),
+      h('div.field-label', h('span', t('Sun shadow detail'))), sunDetail.el,
+      h('div.field-label', h('span', t('Performance'))),
       h('div.disp-toggles', perfToggles.map((t) => t.el)),
-      h('div.field-label', h('span', 'Lamps casting shadows, at most')), shadowCap.el,
-      h('div.field-label', h('span', 'Glow smoothing (MSAA; costly on old tablets)')), glowSamples.el,
+      h('div.field-label', h('span', t('Lamps casting shadows, at most'))), shadowCap.el,
+      h('div.field-label', h('span', t('Glow smoothing (MSAA; costly on old tablets)'))), glowSamples.el,
       h('div.disp-row', measureBtn, fpsOut),
       faultNote,
       refresh,
-      h('div.sheet-note', 'Stored on this device only. Refresh reloads Home Assistant and House 3D, so a new version shows without clearing the app cache.')];
+      h('div.sheet-note', t('Stored on this device only. Refresh reloads Home Assistant and House 3D, so a new version shows without clearing the app cache.'))];
     const view = {
       nodes,
       update() {
@@ -688,16 +711,23 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
         for (const t of [...toggles, ...perfToggles]) t.draw();
         groupsToggle.classList.toggle('on', showGroups());
         groupsToggle.setAttribute('aria-checked', String(showGroups()));
-        sub.replaceChildren(`${QUALITY.gpu || 'GPU unknown'} · started ${QUALITY.low ? 'low power' : 'full'} (${QUALITY.source})`);
+        sub.textContent = t('{gpu} · started {quality} ({source})', {
+          gpu: QUALITY.gpu || t('GPU unknown'), quality: QUALITY.low ? tc('graphics startup', 'low power') : tc('graphics startup', 'full'),
+          source: QUALITY.source === 'pinned' ? tc('graphics startup', 'pinned') : tc('graphics startup', 'auto'),
+        });
         faultNote.hidden = !cur.fault;
-        faultNote.textContent = cur.fault ? `Graphics fallback: ${cur.fault}. Refresh to try again.` : '';
+        const glError = cur.fault?.match(/^lamp shadows off for this session \(GL error (.+)\)$/)?.[1];
+        faultNote.textContent = cur.fault ? t('Graphics fallback: {reason}. Refresh to try again.', {
+          reason: glError ? t('lamp shadows off for this session (GL error {error})', { error: glError }) : cur.fault,
+        }) : '';
         const size = cur.size ? `${cur.size[0]}×${cur.size[1]}` : '';
         const b = fps;
-        fpsOut.textContent = b == null ? `drawing ${size} at ${cur.drawnPixelRatio ?? '?'}× (screen ${window.devicePixelRatio || 1}×)`
-          : [`${b.fps} fps`, b.frameP90 != null ? `p90 ${b.frameP90} ms` : null, b.calls != null ? `${b.calls} draws` : null,
-            b.cpuMed != null ? `CPU ${b.cpuMed} ms` : null,
-            b.renderPixelRatio ? `while moving at ${b.renderPixelRatio}× (${size})` : `${size} at ${cur.drawnPixelRatio}×`,
-            b.fastShaders ? `fast shaders ${Object.values(b.fastShaders).filter(Boolean).length}/${Object.keys(b.fastShaders).length}` : null].filter(Boolean).join(' · ');
+        fpsOut.textContent = b == null ? t('drawing {size} at {ratio}× (screen {screen}×)', { size, ratio: cur.drawnPixelRatio ?? '?', screen: window.devicePixelRatio || 1 })
+          : [t('{fps} fps', { fps: b.fps }), b.frameP90 != null ? t('p90 {ms} ms', { ms: b.frameP90 }) : null,
+            b.calls != null ? tn(b.calls, '{n} draw', '{n} draws') : null,
+            b.cpuMed != null ? t('CPU {ms} ms', { ms: b.cpuMed }) : null,
+            b.renderPixelRatio ? t('while moving at {ratio}× ({size})', { ratio: b.renderPixelRatio, size }) : t('{size} at {ratio}×', { size, ratio: cur.drawnPixelRatio }),
+            b.fastShaders ? t('fast shaders {n}/{total}', { n: Object.values(b.fastShaders).filter(Boolean).length, total: Object.keys(b.fastShaders).length }) : null].filter(Boolean).join(' · ');
       },
     };
     return view;
@@ -743,7 +773,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     const followName = h('b');
     const followBtn = follower ? h('button.disp-toggle', {
       onclick: (e) => { haptic('tick'); e.currentTarget.classList.toggle('on'); serviceCall('input_boolean', 'toggle', {}, follower.follow).catch((er) => toast(er.message || String(er))); },
-    }, h('span.disp-knob'), h('span', followName, h('small', 'takes the colour of the top of the screen'))) : null;
+    }, h('span.disp-knob'), h('span', followName, h('small', t('takes the colour of the top of the screen')))) : null;
     // which light follows: options the helper lacks are added first
     const pick = async (eid) => {
       const opts = entityState(ids.target)?.attributes?.options || [];
@@ -752,7 +782,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
         await serviceCall('input_select', 'select_option', { option: eid }, ids.target);
       } catch (e) { toast(e.message || String(e)); }
     };
-    const targetLabel = h('div.field-label', h('span', 'Light that follows'));
+    const targetLabel = h('div.field-label', h('span', t('Light that follows')));
     const targetRow = h('div.tv-target');
     let targetShown = null;
     const drawTarget = () => {
@@ -767,7 +797,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       if (choices.length <= 4) {
         targetRow.replaceChildren(h('div.disp-seg', ...choices.map(([e, name]) => h(`button.pill${e === cur ? '.on' : ''}`, { onclick: () => { haptic('tick'); pick(e); } }, name))));
       } else {
-        const sel = h('select.media-select', { 'aria-label': 'Light that follows', onchange: () => pick(sel.value) }, ...choices.map(([e, name]) => h('option', { value: e }, name)));
+        const sel = h('select.media-select', { 'aria-label': t('Light that follows'), onchange: () => pick(sel.value) }, ...choices.map(([e, name]) => h('option', { value: e }, name)));
         sel.value = cur;
         targetRow.replaceChildren(sel);
       }
@@ -783,23 +813,23 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       };
       return { row, draw };
     };
-    const every = choice(ids.interval, [[0, 'Fastest'], [0.5, '0.5 s'], [1, '1 s'], [2, '2 s'], [5, '5 s']]);
-    const band = choice(ids.band, [[10, '10 %'], [15, '15 %'], [25, '25 %'], [40, '40 %']]);
-    const fade = choice(ids.fade, [[0, 'Off'], [150, '150 ms'], [300, '300 ms']]);
-    const fadeLabel = h('div.field-label', h('span', 'Fade'));
-    const fadeNote = h('p.timer-note', 'This lamp can’t fade; steps only.');
+    const every = choice(ids.interval, [[0, t('Fastest')], ...[0.5, 1, 2, 5].map((s) => [s, t('{s} s', { s: formatNumber(s) })])]);
+    const band = choice(ids.band, [10, 15, 25, 40].map((n) => [n, t('{percent} %', { percent: n })]));
+    const fade = choice(ids.fade, [[0, t('Off')], [150, t('{ms} ms', { ms: 150 })], [300, t('{ms} ms', { ms: 300 })]]);
+    const fadeLabel = h('div.field-label', h('span', t('Fade')));
+    const fadeNote = h('p.timer-note', t('This lamp can’t fade; steps only.'));
     const everyLabel = h('span');
     const bandLabel = h('span');
     const el = h('div.tv-colour', followBtn, targetLabel, targetRow, // house3d: the fade is an HA dropdown (input_select), not shown here
-      h('div.field-label', h('span', 'Colour sampled every'), everyLabel), every.row,
-      h('div.field-label', h('span', 'Top band of the picture'), bandLabel), band.row,
-      h('p.timer-note', 'Changes reach the TV while it is on. Fastest is about one sample every 0.7 s.'));
+      h('div.field-label', h('span', t('Colour sampled every')), everyLabel), every.row,
+      h('div.field-label', h('span', t('Top band of the picture')), bandLabel), band.row,
+      h('p.timer-note', t('Changes reach the TV while it is on. Fastest is about one sample every 0.7 s.')));
     return {
       el,
       update() {
         followBtn?.classList.toggle('on', entityState(follower.follow)?.state === 'on');
         const cur = targetNow();
-        if (followBtn) followName.textContent = `${cur ? lampName(cur) : follower.name} follows the picture`;
+        if (followBtn) followName.textContent = t('{name} follows the picture', { name: cur ? lampName(cur) : follower.name });
         drawTarget();
         const fades = Boolean(cur && entityState(ids.fade));
         const can = fades && !stepsOnly(cur);
@@ -807,14 +837,14 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
         fadeNote.style.display = fades && !can ? '' : 'none';
         if (fades && !can) {
           fadeNote.textContent = /KAJPLATS/i.test(deviceModel(cur))
-            ? 'This lamp fades 0.4 s through its step script, on green-safe paths only.' : 'This lamp can’t fade; steps only.';
+            ? t('This lamp fades 0.4 s through its step script, on green-safe paths only.') : t('This lamp can’t fade; steps only.');
         }
         if (can) fade.draw();
         every.draw(); band.draw();
         const iv = Number(entityState(ids.interval)?.state);
         const b = Number(entityState(ids.band)?.state);
-        everyLabel.textContent = Number.isFinite(iv) ? (iv === 0 ? 'as fast as it can' : `${iv} s + sampling`) : '—';
-        bandLabel.textContent = Number.isFinite(b) ? `top ${b} %` : '—';
+        everyLabel.textContent = Number.isFinite(iv) ? (iv === 0 ? t('as fast as it can') : t('{s} s + sampling', { s: formatNumber(iv) })) : '—';
+        bandLabel.textContent = Number.isFinite(b) ? t('top {percent} %', { percent: formatNumber(b) }) : '—';
       },
     };
   }
@@ -823,9 +853,9 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     const cfg = store.lightCfg.get(id);
     const entity = cfg.link.id;
     const st = () => entityState(entity);
-    const call = (service, data) => mediaCall(entity, service, data).catch((e) => toast(`${cfg.name}: ${e.message || e.code || e}`));
+    const call = (service, data) => mediaCall(entity, service, data).catch((e) => toast(t('{name}: {error}', { name: cfg.name, error: e.message || e.code || e })));
     const sub = h('div.sheet-sub');
-    const powerBtn = h('button.round.power', { 'aria-label': 'Power', onclick: () => toggleLight(id) }, icon('power', 21, 2.2));
+    const powerBtn = h('button.round.power', { 'aria-label': t('Power'), onclick: () => toggleLight(id) }, icon('power', 21, 2.2));
     const big = bigNumber('%');
     const nodes = [sheetHead(cfg.name, sub, powerBtn), h('div.readout', big.el)];
     let pending = 0; // ignore Home Assistant's (older) volume for a moment after a drag
@@ -833,18 +863,18 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       min: 0, max: 100, value: Math.round((st()?.attributes?.volume_level ?? 0) * 100), gradient: DIM_GRADIENT, detent: 5,
       onInput: (v) => { pending = Date.now(); big.set(v, false); clearTimeout(volume.t); volume.t = setTimeout(() => call('volume_set', { volume_level: v / 100 }), 150); },
     });
-    const mute = h('button.round', { 'aria-label': 'Mute', onclick: () => { haptic('tick'); call('volume_mute', { is_volume_muted: !st()?.attributes?.is_volume_muted }); } }, icon('speaker', 18));
+    const mute = h('button.round', { 'aria-label': t('Mute'), onclick: () => { haptic('tick'); call('volume_mute', { is_volume_muted: !st()?.attributes?.is_volume_muted }); } }, icon('speaker', 18));
     const volRow = h('div.slider-row', mute, volume.el,
-      h('button.round', { 'aria-label': 'Louder', onclick: () => { haptic('tick'); call('volume_up'); } }, icon('plus', 18)));
+      h('button.round', { 'aria-label': t('Louder'), onclick: () => { haptic('tick'); call('volume_up'); } }, icon('plus', 18)));
     const transport = h('div.media-transport',
-      h('button.round', { 'aria-label': 'Previous', onclick: () => call('media_previous_track') }, icon('skipBack', 18, 2.2)),
-      h('button.round.play', { 'aria-label': 'Play or pause', onclick: () => { haptic('light'); call('media_play_pause'); } }, icon('play', 20, 2.2)),
-      h('button.round', { 'aria-label': 'Next', onclick: () => call('media_next_track') }, icon('skipFwd', 18, 2.2)));
+      h('button.round', { 'aria-label': t('Previous'), onclick: () => call('media_previous_track') }, icon('skipBack', 18, 2.2)),
+      h('button.round.play', { 'aria-label': t('Play or pause'), onclick: () => { haptic('light'); call('media_play_pause'); } }, icon('play', 20, 2.2)),
+      h('button.round', { 'aria-label': t('Next'), onclick: () => call('media_next_track') }, icon('skipFwd', 18, 2.2)));
     const playBtn = transport.children[1];
     const source = h('select.media-select', { onchange: () => call('select_source', { source: source.value }) });
     const soundMode = h('select.media-select', { onchange: () => call('select_sound_mode', { sound_mode: soundMode.value }) });
-    const sourceRow = h('label.media-field', h('span', 'Input'), source);
-    const modeRow = h('label.media-field', h('span', 'Sound mode'), soundMode);
+    const sourceRow = h('label.media-field', h('span', t('Input')), source);
+    const modeRow = h('label.media-field', h('span', t('Sound mode')), soundMode);
     const now = h('div.sheet-note');
     // house3d: a TV remote: keys through a remote entity (Android TV Remote: DPAD_UP…), volume
     // through a script (e.g. the soundbar's CEC-over-ADB step script, steps: ±1). Arrows and volume
@@ -852,10 +882,10 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     let remoteEl = null;
     let volEntity = null, vTrack = null, vPct = null, muteKey = null, remotePlay = null;
     if (cfg.remote || cfg.volumeScript) {
-      const key = (k) => serviceCall('remote', 'send_command', { command: k }, cfg.remote).catch((e) => toast(`Remote: ${e.message || e.code || e}`));
+      const key = (k) => serviceCall('remote', 'send_command', { command: k }, cfg.remote).catch((e) => toast(t('Remote: {error}', { error: e.message || e.code || e })));
       const vol = (n) => (cfg.volumeScript
         ? serviceCall('script', cfg.volumeScript.replace(/^script\./, ''), { steps: n })
-        : mediaCall(entity, n > 0 ? 'volume_up' : 'volume_down')).catch((e) => toast(`Volume: ${e.message || e.code || e}`));
+        : mediaCall(entity, n > 0 ? 'volume_up' : 'volume_down')).catch((e) => toast(t('Volume: {error}', { error: e.message || e.code || e })));
       const repeat = (label, ico, run, cls = '') => {
         let t = 0;
         const stop = () => { clearInterval(t); t = 0; };
@@ -877,15 +907,15 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       vTrack = h('div.vol-track', h('i.vol-fill'));
       vPct = h('span.vol-pct', '');
       muteKey = h('button.vol-mute', {
-        'aria-label': 'Mute', onclick: () => {
+        'aria-label': t('Mute'), onclick: () => {
           if (!volTarget) return;
           haptic('tick');
-          mediaCall(volTarget, 'volume_mute', { is_volume_muted: !entityState(volTarget)?.attributes?.is_volume_muted }).catch((e) => toast(`Mute: ${e.message || e.code || e}`));
+          mediaCall(volTarget, 'volume_mute', { is_volume_muted: !entityState(volTarget)?.attributes?.is_volume_muted }).catch((e) => toast(t('Mute: {error}', { error: e.message || e.code || e })));
         },
       }, icon('volume', 20, 2));
       let drag = null;
       const levelAt = (ev) => { const r = vTrack.getBoundingClientRect(); return clamp(1 - (ev.clientY - r.top) / r.height, 0, 1); };
-      const setLevel = (v) => { pending = Date.now(); vTrack.style.setProperty('--v', String(v)); vPct.textContent = `${Math.round(v * 100)}%`; };
+      const setLevel = (v) => { pending = Date.now(); vTrack.style.setProperty('--v', String(v)); vPct.textContent = percent(v); };
       vTrack.addEventListener('pointerdown', (ev) => {
         if (!volTarget || entityState(volTarget)?.attributes?.volume_level == null) return;
         ev.preventDefault(); vTrack.setPointerCapture(ev.pointerId); drag = true; setLevel(levelAt(ev));
@@ -896,35 +926,35 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
         drag = null;
         const v = levelAt(ev);
         setLevel(v); haptic('tick');
-        mediaCall(volTarget, 'volume_set', { volume_level: Math.round(v * 100) / 100 }).catch((e) => toast(`Volume: ${e.message || e.code || e}`));
+        mediaCall(volTarget, 'volume_set', { volume_level: Math.round(v * 100) / 100 }).catch((e) => toast(t('Volume: {error}', { error: e.message || e.code || e })));
       };
       vTrack.addEventListener('pointerup', endDrag);
       vTrack.addEventListener('pointercancel', () => { drag = null; });
       const dpad = cfg.remote ? h('div.dpad-ring',
-        repeat('Up', icon('up', 26, 2.4), () => key('DPAD_UP'), '.arrow.up'),
-        repeat('Left', icon('back', 26, 2.4), () => key('DPAD_LEFT'), '.arrow.left'),
-        repeat('Right', icon('next', 26, 2.4), () => key('DPAD_RIGHT'), '.arrow.right'),
-        repeat('Down', icon('down', 26, 2.4), () => key('DPAD_DOWN'), '.arrow.down'),
-        tap('OK', h('span', 'OK'), () => key('DPAD_CENTER'), '.ok')) : null;
-      remotePlay = cfg.remote ? tap('Play or pause', icon('play', 20, 2.2), () => key('MEDIA_PLAY_PAUSE')) : null;
+        repeat(t('Up'), icon('up', 26, 2.4), () => key('DPAD_UP'), '.arrow.up'),
+        repeat(t('Left'), icon('back', 26, 2.4), () => key('DPAD_LEFT'), '.arrow.left'),
+        repeat(t('Right'), icon('next', 26, 2.4), () => key('DPAD_RIGHT'), '.arrow.right'),
+        repeat(t('Down'), icon('down', 26, 2.4), () => key('DPAD_DOWN'), '.arrow.down'),
+        tap(t('OK'), h('span', t('OK')), () => key('DPAD_CENTER'), '.ok')) : null;
+      remotePlay = cfg.remote ? tap(t('Play or pause'), icon('play', 20, 2.2), () => key('MEDIA_PLAY_PAUSE')) : null;
       const keys = cfg.remote ? h('div.remote-keys',
-        tap('Back', icon('undo', 20, 2.2), () => key('BACK')),
-        tap('Home', icon('home', 20, 2), () => key('HOME')),
+        tap(t('Back'), icon('undo', 20, 2.2), () => key('BACK')),
+        tap(t('Home'), icon('home', 20, 2), () => key('HOME')),
         remotePlay) : null;
       remoteEl = h('div.remote-body',
         h('div.remote-main', dpad, keys),
         h('div.vol-pill',
           muteKey,
-          repeat('Volume up', icon('plus', 20, 2.4), () => vol(1), '.vol-key'),
+          repeat(t('Volume up'), icon('plus', 20, 2.4), () => vol(1), '.vol-key'),
           vTrack,
-          repeat('Volume down', icon('minus', 20, 2.4), () => vol(-1), '.vol-key'),
+          repeat(t('Volume down'), icon('minus', 20, 2.4), () => vol(-1), '.vol-key'),
           vPct));
     }
     const tvColour = cfg.type === 'tv' ? tvColourSection(cfg) : null; // house3d
-    const volLabel = h('div.field-label', h('span', 'Volume'));
-    const playLabel = h('div.field-label', h('span', 'Playback'));
-    nodes.push(...(remoteEl ? [h('div.field-label', h('span', 'Remote')), remoteEl] : []), volLabel, volRow, playLabel, transport,
-      ...(tvColour ? [h('div.field-label', h('span', 'Backlight from the picture')), tvColour.el] : []), sourceRow, modeRow, now);
+    const volLabel = h('div.field-label', h('span', t('Volume')));
+    const playLabel = h('div.field-label', h('span', t('Playback')));
+    nodes.push(...(remoteEl ? [h('div.field-label', h('span', t('Remote'))), remoteEl] : []), volLabel, volRow, playLabel, transport,
+      ...(tvColour ? [h('div.field-label', h('span', t('Backlight from the picture'))), tvColour.el] : []), sourceRow, modeRow, now);
     const fill = (sel, list, cur) => {
       const key = JSON.stringify(list);
       if (sel.dataset.key !== key) { sel.dataset.key = key; sel.replaceChildren(...list.map((x) => h('option', { value: x }, x))); }
@@ -939,7 +969,8 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
         const on = state.lights[id].on;
         powerBtn.classList.toggle('on', on);
         const what = [a.app_name, a.media_title].filter(Boolean).join(' · ');
-        sub.replaceChildren(roomName.get(cfg.room), ' · ', h('b', !s ? 'Not found' : s.state === 'unavailable' ? 'Offline' : s.state[0].toUpperCase() + s.state.slice(1)),
+        const status = !s ? t('Not found') : MEDIA_STATE.get(s.state) ?? (s.state.charAt(0).toUpperCase() + s.state.slice(1));
+        sub.replaceChildren(roomName.get(cfg.room), ' · ', h('b', status),
           what ? ` · ${what}` : '');
         const hasVol = a.volume_level != null && !cfg.volumeScript;
         // house3d: with a remote, volume lives on the remote's rocker; no separate (orphaned) section
@@ -958,7 +989,10 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
           const vs = volEntity ? entityState(volEntity)?.attributes || {} : {};
           const known = vs.volume_level != null;
           vTrack.classList.toggle('unknown', !known);
-          if (known && Date.now() - pending > 2500) { vTrack.style.setProperty('--v', String(vs.volume_level)); vPct.textContent = vs.is_volume_muted ? 'muted' : `${Math.round(vs.volume_level * 100)}%`; }
+          if (known && Date.now() - pending > 2500) {
+            vTrack.style.setProperty('--v', String(vs.volume_level));
+            vPct.textContent = vs.is_volume_muted ? t('muted') : percent(vs.volume_level);
+          }
           if (!known) vPct.textContent = '';
           muteKey.replaceChildren(icon(vs.is_volume_muted ? 'muted' : 'volume', 20, 2));
           muteKey.classList.toggle('on', Boolean(vs.is_volume_muted));
@@ -967,7 +1001,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
         if (Array.isArray(a.source_list)) fill(source, a.source_list, a.source);
         modeRow.style.display = Array.isArray(a.sound_mode_list) && a.sound_mode_list.length ? '' : 'none';
         if (Array.isArray(a.sound_mode_list)) fill(soundMode, a.sound_mode_list, a.sound_mode);
-        now.textContent = s ? `${entity}${a.source ? ` · input ${a.source}` : ''}` : `${entity} is not in Home Assistant right now`;
+        now.textContent = s ? `${entity}${a.source ? ` · ${t('input {source}', { source: a.source })}` : ''}` : t('{entity} is not in Home Assistant right now', { entity });
         tvColour?.update();
       },
     };
@@ -983,7 +1017,10 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       name: g.name, caps, s: lead,
       set: (patch) => { for (const m of members) store.setLight(m, patch); },
       toggle: () => { haptic('light'); const on = !members.some((m) => state.lights[m].on); switchGroup(g, on); },
-      sub: () => { const n = members.filter((m) => state.lights[m].on).length; return [`Group · ${members.length} lamps`, ' · ', h('b', n ? `${n} on` : 'Off')]; },
+      sub: () => {
+        const n = members.filter((m) => state.lights[m].on).length;
+        return [tn(members.length, 'Group · {n} lamp', 'Group · {n} lamps'), ' · ', h('b', n ? t('{n} on', { n: formatNumber(n) }) : t('Off'))];
+      },
     });
   }
 
@@ -1003,7 +1040,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       const row = [];
       if (tp.enabled) {
         autoBtn = h('button.disp-toggle.timer-auto', { onclick: () => { haptic('tick'); call('switch', 'toggle', {}, tp.enabled); } },
-          h('span.disp-knob'), h('span', h('b', 'Auto-off'), h('small', 'the plug switches itself off after a while')));
+          h('span.disp-knob'), h('span', h('b', t('Auto-off')), h('small', t('the plug switches itself off after a while'))));
         row.push(autoBtn);
       }
       if (tp.minutes) {
@@ -1016,9 +1053,9 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
           call('number', 'set_value', { value: v }, tp.minutes);
         };
         row.push(h('div.timer-step',
-          h('button.round', { 'aria-label': '15 minutes less', onclick: step(-15) }, icon('minus', 16, 2.4)),
+          h('button.round', { 'aria-label': t('15 minutes less'), onclick: step(-15) }, icon('minus', 16, 2.4)),
           minsLabel,
-          h('button.round', { 'aria-label': '15 minutes more', onclick: step(15) }, icon('plus', 16, 2.4))));
+          h('button.round', { 'aria-label': t('15 minutes more'), onclick: step(15) }, icon('plus', 16, 2.4))));
       }
       parts.push(...row);
     }
@@ -1026,29 +1063,32 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       const n = () => entityState(src.countdown);
       const unit = () => ({ s: 1, sec: 1, min: 60, h: 3600 }[n()?.attributes?.unit_of_measurement] || 1);
       const start = (sec) => () => { haptic('light'); call('number', 'set_value', { value: Math.round(sec / unit()) }, src.countdown); };
-      parts.push(h('div.timer-pills', h('span.timer-pre', 'Turn off in'),
-        h('button.pill', { onclick: start(30 * 60) }, '30 min'), h('button.pill', { onclick: start(3600) }, '1 h'),
-        h('button.pill', { onclick: start(2 * 3600) }, '2 h'), h('button.pill', { onclick: start(0) }, 'Cancel')));
+      parts.push(h('div.timer-pills', h('span.timer-pre', t('Turn off in')),
+        h('button.pill', { onclick: start(30 * 60) }, formatDuration(30)), h('button.pill', { onclick: start(3600) }, formatDuration(60)),
+        h('button.pill', { onclick: start(2 * 3600) }, formatDuration(120)), h('button.pill', { onclick: start(0) }, t('Cancel'))));
     }
-    for (const a of src.autos) parts.push(h('p.timer-note', `“${a.name}” switches it off ${spoken(a.delay)} after it comes on.`));
+    for (const a of src.autos) parts.push(h('p.timer-note', t('“{name}” switches it off {time} after it comes on.', { name: a.name, time: formatDuration(a.delay / 60) })));
     const el = h('div.timer-box', ...parts);
     return {
       el,
       update() {
-        const t = timers.get(id);
-        el.classList.toggle('running', Boolean(t));
-        if (t) {
-          label.replaceChildren('Turns off in ', h('b', longLeft(t.left)), h('span.timer-how', ` · ${t.how}`));
-          bar.style.width = `${Math.max(0, Math.min(100, (t.left / t.total) * 100))}%`;
+        const timer = timers.get(id);
+        el.classList.toggle('running', Boolean(timer));
+        if (timer) {
+          const [before, after] = t('Turns off in {time}').split('{time}');
+          const how = src.autos.some((a) => a.name === timer.how) ? timer.how
+            : timer.how === 'Auto-off' ? t('Auto-off') : timer.how === 'Timer' ? t('Timer') : timer.how;
+          label.replaceChildren(before, h('b', longLeft(timer.left)), after, h('span.timer-how', ` · ${how}`));
+          bar.style.width = `${Math.max(0, Math.min(100, (timer.left / timer.total) * 100))}%`;
         } else {
           const en = tp?.enabled ? entityState(tp.enabled)?.state === 'on' : Boolean(tp);
           const mins = Number(entityState(tp?.minutes)?.state);
-          label.replaceChildren(tp && en && mins > 0 ? `Auto-off ${spoken(mins * 60)} after it comes on`
-            : src.autos.length ? 'Switched off by an automation after a while' : tp && !en ? 'Auto-off is off' : 'No timer running');
+          label.replaceChildren(tp && en && mins > 0 ? t('Auto-off {time} after it comes on', { time: formatDuration(mins) })
+            : src.autos.length ? t('Switched off by an automation after a while') : tp && !en ? t('Auto-off is off') : t('No timer running'));
           bar.style.width = '0%';
         }
         autoBtn?.classList.toggle('on', entityState(tp.enabled)?.state === 'on');
-        if (minsLabel) { const m = Number(entityState(tp.minutes)?.state); minsLabel.textContent = Number.isFinite(m) ? `after ${spoken(m * 60)}` : '—'; }
+        if (minsLabel) { const m = Number(entityState(tp.minutes)?.state); minsLabel.textContent = Number.isFinite(m) ? t('after {time}', { time: formatDuration(m) }) : '—'; }
       },
     };
   }
@@ -1059,7 +1099,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     const set = group ? group.set : (patch) => store.setLight(id, patch);
     const caps = cfg.capabilities;
     const sub = h('div.sheet-sub');
-    const powerBtn = h('button.round.power', { 'aria-label': 'Power', onclick: () => (group ? group.toggle() : toggleLight(id)) }, icon('power', 21, 2.2));
+    const powerBtn = h('button.round.power', { 'aria-label': t('Power'), onclick: () => (group ? group.toggle() : toggleLight(id)) }, icon('power', 21, 2.2));
     const big = bigNumber('%');
     const nodes = [sheetHead(cfg.name, sub, powerBtn), h('div.readout', big.el)];
     const sliders = {};
@@ -1070,9 +1110,9 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
         onInput: (v) => set({ on: true, brightness: v / 100 }),
       });
       nodes.push(h('div.slider-row',
-        h('button.round', { 'aria-label': 'Dimmer', onclick: () => { haptic('tick'); set({ on: true, brightness: s().brightness - 0.1 }); } }, icon('dim', 18)),
+        h('button.round', { 'aria-label': t('Dimmer'), onclick: () => { haptic('tick'); set({ on: true, brightness: s().brightness - 0.1 }); } }, icon('dim', 18)),
         sliders.brightness.el,
-        h('button.round', { 'aria-label': 'Brighter', onclick: () => { haptic('tick'); set({ on: true, brightness: s().brightness + 0.1 }); } }, icon('bright', 18))));
+        h('button.round', { 'aria-label': t('Brighter'), onclick: () => { haptic('tick'); set({ on: true, brightness: s().brightness + 0.1 }); } }, icon('bright', 18))));
     }
     let kelvinLabel = null;
     if (caps.includes('temp')) {
@@ -1081,7 +1121,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
         min: 2200, max: 6500, step: 100, value: s().temp, gradient: KELVIN_GRADIENT, compact: true, detent: 500,
         onInput: (v) => set({ on: true, temp: v }),
       });
-      nodes.push(h('div.field-label', h('span', 'Colour temperature'), kelvinLabel), h('div.slider-row', sliders.temp.el));
+      nodes.push(h('div.field-label', h('span', t('Colour temperature')), kelvinLabel), h('div.slider-row', sliders.temp.el));
     }
     // house3d: a lamp whose colour can follow something else (an input_boolean in HA, e.g. the TV
     // backlight following the TV picture): a switch for it at the top of the sheet.
@@ -1090,7 +1130,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     const followId = group ? null : followSwitchFor(cfg);
     if (followId) {
       followBtn = h('button.disp-toggle.follow', { onclick: () => { haptic('tick'); followBtn.classList.toggle('on'); serviceCall('input_boolean', 'toggle', {}, followId).catch((e) => toast(e.message || String(e))); } },
-        h('span.disp-knob'), h('span', h('b', cfg.followLabel || 'Follow the TV picture'), h('small', 'its colour comes from the top of the TV screen')));
+        h('span.disp-knob'), h('span', h('b', cfg.followLabel || t('Follow the TV picture')), h('small', t('its colour comes from the top of the TV screen'))));
       nodes.push(followBtn);
     }
     const timerBox = group ? null : timerSection(id);
@@ -1101,11 +1141,13 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     if (caps.includes('color')) {
       colorLabel = h('span');
       pad = createColorPad({ value: s().color, onInput: (c) => set({ on: true, color: c }) });
-      swatches = SWATCHES.map((c) => h('button.swatch', { 'aria-label': `Colour ${c}`, vars: { '--sw': c }, onclick: () => { haptic('light'); set({ on: true, color: c }); } }));
-      nodes.push(h('div.field-label', h('span', 'Colour'), colorLabel), pad.el, h('div.swatches', swatches));
+      swatches = SWATCHES.map((c) => h('button.swatch', { 'aria-label': t('Colour {hex}', { hex: c }), vars: { '--sw': c }, onclick: () => { haptic('light'); set({ on: true, color: c }); } }));
+      nodes.push(h('div.field-label', h('span', t('Colour')), colorLabel), pad.el, h('div.swatches', swatches));
     } else {
       nodes.push(h('div.sheet-note', icon(cfg.type, 20),
-        `${roomName.get(cfg.room)} · drag across a light tile to dim it, or ${isPhone ? 'tap' : 'click'} the lamp in the 3D view to toggle.`));
+        isPhone
+          ? t('{room} · drag across a light tile to dim it, or tap the lamp in the 3D view to toggle.', { room: roomName.get(cfg.room) })
+          : t('{room} · drag across a light tile to dim it, or click the lamp in the 3D view to toggle.', { room: roomName.get(cfg.room) })));
     }
 
     return {
@@ -1117,14 +1159,14 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
         if (followBtn) followBtn.classList.toggle('on', entityState(followId)?.state === 'on');
         timerBox?.update();
         if (group) sub.replaceChildren(...group.sub());
-        else sub.replaceChildren(roomName.get(cfg.room), ' · ', h('b', l.on ? 'On' : 'Off'));
+        else sub.replaceChildren(roomName.get(cfg.room), ' · ', h('b', l.on ? t('On') : t('Off')));
         big.set(caps.includes('brightness') ? Math.round(l.brightness * 100) : l.on ? 100 : 0, !l.on);
         sliders.brightness?.set(Math.round(l.brightness * 100));
         sliders.temp?.set(l.temp);
         if (kelvinLabel) kelvinLabel.textContent = l.color ? '—' : `${l.temp} K`;
         swatches.forEach((el, i) => el.classList.toggle('selected', l.color?.toLowerCase() === SWATCHES[i]));
         pad?.set(l.color);
-        if (colorLabel) colorLabel.textContent = l.color ? l.color.toUpperCase() : 'White';
+        if (colorLabel) colorLabel.textContent = l.color ? l.color.toUpperCase() : t('White');
       },
     };
   }
@@ -1147,11 +1189,11 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       const g = groupsById.get(hit.id);
       if (!g) { hideTooltip(); return; }
       const n = g.members.filter((m) => state.lights[m]?.on).length;
-      name = g.name; status = `${n}/${g.members.length} on · hold for controls`; on = n > 0; color = g.color || '#7fb0ff';
+      name = g.name; status = t('{n}/{total} on · hold for controls', { n, total: g.members.length }); on = n > 0; color = g.color || '#7fb0ff';
     } else {
       const cfg = store.acCfg.get(hit.id);
       const s = state.acs[hit.id];
-      name = cfg.name; status = s.on ? `${s.idle ? 'Idle' : MODE_LABEL[s.mode]} ${s.target}°` : 'Off'; on = s.on && !s.idle; color = MODE_COLORS[s.mode];
+      name = cfg.name; status = s.on ? t('{mode} {temp}°', { mode: s.idle ? t('Idle') : MODE_LABEL[s.mode], temp: formatNumber(s.target) }) : t('Off'); on = s.on && !s.idle; color = MODE_COLORS[s.mode];
     }
     tooltip.replaceChildren(h('i.dot'), name, h('span', status));
     tooltip.classList.toggle('on', on);
@@ -1192,11 +1234,15 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     const anyOn = onCount > 0 || acsOn.length > 0;
 
     // house3d: two unbreakable parts; in portrait they stack ("2 of 6" over "lights on")
+    const summary = onCount
+      ? tn(onCount, '**{n} of {total}** lights on', '**{n} of {total}** lights on', { total: formatNumber(lights.length) })
+      : t('**No** lights on');
+    const [prefix, countLabel, suffix] = summary.split('**');
     homeSub.replaceChildren(
       h('span.hs-count',
         h('span.live', { style: anyOn ? {} : { background: 'rgba(255,255,255,.25)', boxShadow: 'none' } }),
-        h('b', onCount ? `${onCount} of ${lights.length}` : 'No')),
-      h('span.hs-label', `lights on${acsOn.length ? ` · AC ${acsOn[0].target}°` : ''}`));
+        countLabel == null ? h('b', prefix) : h('span', prefix, h('b', countLabel))),
+      h('span.hs-label', (suffix ?? '').trimStart() + (acsOn.length ? ` · ${t('AC {temp}°', { temp: formatNumber(acsOn[0].target) })}` : '')));
 
     screenBtn.hidden = !browserScreen(); // house3d
     for (const [id, b] of sceneButtons) b.classList.toggle('active', store.sceneActive(id));
@@ -1217,7 +1263,8 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
 
     const scoped = lamps.filter(inScope);
     const scopedOn = scoped.filter((l) => state.lights[l.id].on).length;
-    listTitle.replaceChildren(h('b', ui.room === 'all' ? 'Whole home' : roomName.get(ui.room)), ` · ${scopedOn} of ${scoped.length} on`);
+    listTitle.replaceChildren(h('b', ui.room === 'all' ? t('Whole home') : roomName.get(ui.room)),
+      ` · ${tn(scopedOn, '{n} of {total} on', '{n} of {total} on', { total: formatNumber(scoped.length) })}`);
 
     for (const t of tiles.values()) t.update();
     for (const fn of groupUpdaters) fn();
@@ -1279,7 +1326,9 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
         let hold = 0;
         let held = false;
         const b = h('button.group', {
-          title: `${g.name}: ${g.members.length} devices · tap to switch, press and hold for brightness and colour`,
+          title: tn(g.members.length,
+            '{name}: {n} device · tap to switch, press and hold for brightness and colour',
+            '{name}: {n} devices · tap to switch, press and hold for brightness and colour', { name: g.name }),
           onclick: () => {
             if (held) { held = false; return; }
             haptic('medium');
