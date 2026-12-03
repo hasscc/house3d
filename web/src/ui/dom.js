@@ -109,11 +109,19 @@ export function openMenu(host, anchor, items, { onClose } = {}) {
   const hr = host.getBoundingClientRect();
   const ar = anchor.getBoundingClientRect();
   const mw = menu.offsetWidth;
-  const mh = menu.offsetHeight;
-  const below = ar.top - hr.top < mh + 16;
+  const gap = 8;
+  const top = Math.max(hr.top, 0) + gap;
+  const bottom = Math.min(hr.bottom, window.innerHeight) - gap;
+  const above = Math.max(0, Math.min(ar.top - gap, bottom) - top);
+  const under = Math.max(0, bottom - Math.max(ar.bottom + gap, top));
+  const below = menu.offsetHeight > above && under > above;
+  menu.style.maxHeight = `${Math.max(0, below ? under : above)}px`;
   const left = clamp(ar.right - hr.left - mw, 10, hr.width - mw - 10);
   menu.style.left = `${left}px`;
-  menu.style.top = below ? `${ar.bottom - hr.top + 8}px` : `${ar.top - hr.top - mh - 8}px`;
+  const y = below ? Math.max(ar.bottom + gap, top) : Math.min(ar.top - gap, bottom) - menu.offsetHeight;
+  menu.style.top = `${y - hr.top}px`;
+  const selected = menu.querySelector('.selected');
+  if (selected) menu.scrollTop = selected.offsetTop - (menu.clientHeight - selected.offsetHeight) / 2;
   const ox = clamp(((ar.left + ar.width / 2 - hr.left - left) / mw) * 100, 10, 90);
   menu.style.setProperty('--origin', `${ox}% ${below ? '0%' : '100%'}`);
 

@@ -109,6 +109,8 @@ function modeTable(hvacModes = []) {
 }
 
 const fanModes = (a) => Array.isArray(a.fan_modes) ? a.fan_modes : [];
+const swingModes = (a) => Array.isArray(a.swing_modes) ? a.swing_modes : [];
+const horizontalSwingModes = (a) => Array.isArray(a.swing_horizontal_modes) ? a.swing_horizontal_modes : [];
 
 /** HA state object -> House Control light patch ({ on, brightness, temp, color }). */
 export function lightReading(s) {
@@ -141,15 +143,16 @@ export function acReading(s) {
   }
   if (Number.isFinite(a.current_temperature)) ac.roomTemp = a.current_temperature;
   ac.fan = a.fan_mode ?? null;
-  const swings = a.swing_modes || [];
-  if (a.swing_mode && swings.length) ac.swing = a.swing_mode === 'off' ? 'off' : 'swing';
+  ac.swing = a.swing_mode ?? null;
+  ac.swingHorizontal = a.swing_horizontal_mode ?? null;
   const presets = a.preset_modes || [];
   if (presets.includes('sleep')) ac.sleep = a.preset_mode === 'sleep';
   if (presets.includes('eco')) ac.eco = a.preset_mode === 'eco';
   const features = {
     modes: ['cool', 'heat', 'dry', 'fan', 'auto'].filter((m) => modes[m]),
     fans: fanModes(a),
-    swing: swings.includes('off') && swings.length > 1,
+    swings: swingModes(a),
+    horizontalSwings: horizontalSwingModes(a),
     sleep: presets.includes('sleep'),
     eco: presets.includes('eco'),
   };
@@ -235,7 +238,10 @@ export function callsFor(entity, patch, current, stateObj, states = null) {
   }
   if (Number.isFinite(patch.target)) out.push(call('set_temperature', { temperature: patch.target }));
   if (typeof patch.fan === 'string' && fanModes(a).includes(patch.fan)) out.push(call('set_fan_mode', { fan_mode: patch.fan }));
-  if (patch.swing) out.push(call('set_swing_mode', { swing_mode: patch.swing === 'off' ? 'off' : 'on' }));
+  if (typeof patch.swing === 'string' && swingModes(a).includes(patch.swing)) out.push(call('set_swing_mode', { swing_mode: patch.swing }));
+  if (typeof patch.swingHorizontal === 'string' && horizontalSwingModes(a).includes(patch.swingHorizontal)) {
+    out.push(call('set_swing_horizontal_mode', { swing_horizontal_mode: patch.swingHorizontal }));
+  }
   for (const preset of ['sleep', 'eco']) {
     if (typeof patch[preset] === 'boolean') out.push(call('set_preset_mode', { preset_mode: patch[preset] ? preset : 'none' }));
   }

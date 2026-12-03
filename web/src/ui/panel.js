@@ -5,7 +5,6 @@ import { h, clamp, createSlider, createColorPad, openMenu } from './dom.js';
 import { icon } from './icons.js';
 import { lightColor } from '../three/lights.js';
 import { MODE_COLORS } from '../three/ac.js';
-import { AC_SWINGS } from '../store.js';
 import { haptic, isPhone } from '../bridge.js';
 import { isLinked } from '../config.js';
 import { entityState, mediaCall, serviceCall, deviceModel, getHass } from '../ha.js';
@@ -17,7 +16,8 @@ import { t, tc, tn, formatDuration, formatNumber, languageChoice, setLanguageCho
 
 const MODE_LABEL = { cool: tc('ac mode', 'Cool'), heat: tc('ac mode', 'Heat'), dry: tc('ac mode', 'Dry'), fan: tc('ac mode', 'Fan'), auto: tc('ac mode', 'Auto') };
 const FAN_LABEL = { auto: tc('fan speed', 'Auto'), low: tc('fan speed', 'Low'), medium: tc('fan speed', 'Medium'), high: tc('fan speed', 'High'), turbo: tc('fan speed', 'Turbo') };
-const SWING_LABEL = { swing: tc('airflow', 'Swing'), l1: 'L1', l2: 'L2', l3: 'L3', l4: 'L4', l5: 'L5', off: tc('airflow', 'Off') };
+const SWING_LABEL = { swing: tc('airflow', 'Swing'), on: tc('airflow', 'Swing'), vertical: t('Vertical swing'),
+  horizontal: t('Horizontal swing'), both: t('3D swing'), off: tc('airflow', 'Off'), l1: 'L1', l2: 'L2', l3: 'L3', l4: 'L4', l5: 'L5' };
 const MEDIA_STATE = new Map([
   ['off', t('Off')], ['on', t('On')], ['idle', t('Idle')], ['playing', t('Playing')],
   ['paused', t('Paused')], ['buffering', t('Buffering')], ['standby', t('Standby')],
@@ -555,11 +555,12 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
 
     const mode = option('mode', t('Mode'), MODE_LABEL, () => features().modes, null);
     const fan = option('fan', isPhone ? tc('fan speed', 'Fan') : t('Fan speed'), FAN_LABEL, () => features().fans, 'fan');
-    const swing = option('swing', t('Airflow'), SWING_LABEL, () => AC_SWINGS, 'wind');
+    const swing = option('swing', features().horizontalSwings?.length ? t('Vertical swing') : t('Airflow'), SWING_LABEL, () => features().swings || [], 'wind');
+    const horizontal = option('swingHorizontal', t('Horizontal swing'), SWING_LABEL, () => features().horizontalSwings || [], 'wind');
     const sleepValue = h('div.option-value');
     const sleep = h('button.option', { onclick: () => { haptic('light'); set({ sleep: !s().sleep }); } },
       icon('moon', 24, 1.6), h('span.corner.dot'), h('div.option-label', t('Sleep')), sleepValue);
-    const options = h('div.options', mode.el, fan.el, sleep, swing.el);
+    const options = h('div.options', mode.el, fan.el, sleep, swing.el, horizontal.el);
 
     return {
       nodes: [
@@ -575,10 +576,11 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
         const a = s();
         // A real AC only shows the controls it has a function for.
         const f = features();
-        const shown = [[mode.el, f.modes.length > 0], [fan.el, f.fans.length > 0], [sleep, f.sleep], [swing.el, f.swing]];
+        const shown = [[mode.el, f.modes.length > 0], [fan.el, f.fans.length > 0], [sleep, f.sleep],
+          [swing.el, Boolean(f.swings?.length)], [horizontal.el, Boolean(f.horizontalSwings?.length)]];
         for (const [el, on] of shown) el.hidden = !on;
         eco.hidden = !f.eco;
-        options.style.gridTemplateColumns = `repeat(${shown.filter(([, on]) => on).length || 1}, 1fr)`;
+        options.style.gridTemplateColumns = `repeat(${Math.min(4, shown.filter(([, on]) => on).length) || 1}, 1fr)`;
         powerBtn.classList.toggle('on', a.on);
         const [before, temperature, after] = t('Room **{temp}°C**', { temp: formatNumber(a.roomTemp, 1) }).split('**');
         sub.replaceChildren(icon('thermo', 14), before, ...(temperature == null ? [] : [h('b', temperature), after]),
@@ -586,7 +588,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
         big.set(a.target, !a.on);
         slider.set(a.target);
         eco.classList.toggle('on', a.eco);
-        mode.update(); fan.update(); swing.update();
+        mode.update(); fan.update(); swing.update(); horizontal.update();
         sleep.classList.toggle('active', a.sleep);
         sleepValue.textContent = a.sleep ? t('On') : t('Off');
       },

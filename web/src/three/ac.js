@@ -129,7 +129,7 @@ export class ACUnit {
     this.hover += (this.hoverGoal - this.hover) * (1 - Math.exp(-dt * 14));
     this.clock += dt;
 
-    const target = this.swing === 'swing'
+    const target = ['swing', 'on', 'vertical', 'both'].includes(this.swing)
       ? 38 + Math.sin(this.clock * 0.9) * 26
       : SWING_ANGLE[this.swing] ?? 38;
     this.angle += (target - this.angle) * (1 - Math.exp(-dt * 4));

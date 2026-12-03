@@ -702,6 +702,9 @@ html.native .card { width: auto; height: auto; box-shadow:
   z-index: 20;
   min-width: 150px;
   padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
   border-radius: 18px;
   background: rgba(15, 21, 38, 0.86);
   border: 1px solid var(--line);
