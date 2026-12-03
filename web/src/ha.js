@@ -42,12 +42,37 @@ export async function connectStandalone(address, accessToken, remember = true) {
   return info;
 }
 
+// Remove the credential before making requests, without adding a history entry
+// or rewriting unrelated fragment fields.
+function takeFragmentToken() {
+  if (!location.hash) return '';
+  const parts = location.hash.slice(1).split('&');
+  const kept = [];
+  let token;
+  for (const part of parts) {
+    const field = new URLSearchParams(part);
+    if (field.has('token')) token ??= field.get('token');
+    else kept.push(part);
+  }
+  if (token === undefined) return '';
+  const url = new URL(location.href);
+  url.hash = kept.join('&');
+  history.replaceState(history.state, '', url);
+  return token.trim();
+}
+
 export async function restoreStandalone() {
-  if (!canConnectStandalone()) return;
-  const saved = savedConnection();
-  if (!saved) return;
-  try { await connectStandalone(saved.origin, saved.token, false); }
-  catch { /* The editor remains available to reconnect or forget the saved credentials. */ }
+  try {
+    const token = takeFragmentToken();
+    if (!canConnectStandalone()) return;
+    if (token) {
+      // A link must never silently send its credential to an older saved host.
+      await connectStandalone(location.origin, token);
+      return;
+    }
+    const saved = savedConnection();
+    if (saved) await connectStandalone(saved.origin, saved.token, false);
+  } catch { /* The editor remains available to reconnect or forget the saved credentials. */ }
 }
 
 export function disconnectStandalone() {
