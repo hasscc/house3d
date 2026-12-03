@@ -587,10 +587,7 @@ export class LightUnit {
 
   setPicture(url, load, redraw) {
     if (!this.screen) return;
-    if (url && !this.picture) {
-      const width = this.cfg.length ?? 1.25;
-      this.picture = createTVPicture(this.screen, width, width * 0.55, load, redraw);
-    }
+    if (url && !this.picture) this.picture = createTVPicture(this.screen, load, redraw);
     this.picture?.set(url);
   }
 
