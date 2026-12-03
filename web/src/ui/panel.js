@@ -532,7 +532,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       const el = h('button.option', { onclick: () => {
         el.classList.add('open');
         openMenu(clip, el, values().map((v) => ({
-          label: labels[v], selected: s()[key] === v, icon: s()[key] === v ? icon('check', 16, 2.4) : null,
+          label: Object.hasOwn(labels, v) ? labels[v] : v, selected: s()[key] === v, icon: s()[key] === v ? icon('check', 16, 2.4) : null,
           action: () => { haptic('light'); set(key === 'mode' ? { on: true, mode: v } : { [key]: v }); },
         })), { onClose: () => el.classList.remove('open') });
       } }, holder, h('span.corner', icon('down', 15, 2.2)), h('div.option-label', label), value);
@@ -540,7 +540,8 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       return {
         el,
         update() {
-          value.textContent = labels[s()[key]];
+          const current = s()[key];
+          value.textContent = Object.hasOwn(labels, current) ? labels[current] : current ?? '—';
           const ic = iconName || s().mode;
           if (shown !== ic) {
             const next = icon(ic, 24, 1.6);

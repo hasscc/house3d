@@ -13,7 +13,11 @@ export const MODE_COLORS = {
   auto: '#9bd28a',
 };
 
-const FAN_SPEED = { auto: 0.42, low: 0.26, medium: 0.42, high: 0.62, turbo: 0.9 };
+const FAN_SPEED = new Map([
+  ['auto', 0.42], ['low', 0.26], ['quiet', 0.26], ['circulate', 0.26],
+  ['medium', 0.42], ['mid', 0.42], ['middle', 0.42], ['high', 0.62], ['on', 0.62],
+  ['turbo', 0.9], ['top', 0.9], ['highest', 0.9], ['strong', 0.9],
+]);
 const SWING_ANGLE = { l1: 12, l2: 24, l3: 38, l4: 52, l5: 66, off: 38 };
 const WALL_ROT = { north: 0, south: Math.PI, west: Math.PI / 2, east: -Math.PI / 2 };
 
@@ -97,7 +101,7 @@ export class ACUnit {
     this.goal = 0;
     this.color = new THREE.Color(MODE_COLORS.cool);
     this.goalColor = this.color.clone();
-    this.speed = FAN_SPEED.auto;
+    this.speed = FAN_SPEED.get('auto');
     this.swing = 'swing';
     this.angle = 38;
     this.clock = 0;
@@ -112,7 +116,7 @@ export class ACUnit {
   apply(state, { instant = false } = {}) {
     this.goal = state.on && !state.idle ? 1 : 0;
     this.goalColor.set(MODE_COLORS[state.mode] || MODE_COLORS.cool);
-    this.speed = FAN_SPEED[state.fan] ?? FAN_SPEED.auto;
+    this.speed = FAN_SPEED.get(state.fan?.toLowerCase()) ?? FAN_SPEED.get('auto');
     if (state.sleep) this.speed *= 0.6;
     this.swing = state.swing;
     if (instant) { this.power = this.goal; this.color.copy(this.goalColor); }

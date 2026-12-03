@@ -2,7 +2,7 @@
 // an AI reads from the link, and the plain action links for chat assistants that can only
 // open pages. Runs in the panel page, where the state of every device lives; the native
 // shell only carries requests here (see AgentGateway.swift).
-import { AC_MODES, AC_FANS } from '../store.js';
+import { AC_MODES } from '../store.js';
 import { applyOperations, replacePlan, redactPlan, furnitureCatalog, PlanEditError, SCENE_ICONS, WALLS } from './plan-edit.js';
 import { LIGHT_KINDS, FLOOR_KINDS, isLinked } from '../config.js';
 
@@ -297,7 +297,7 @@ export function createAgent({ store, config, raw, render, onAction }) {
           on: { type: 'boolean' },
           temperature: { type: 'number', description: 'Target in °C' },
           mode: { type: 'string', enum: AC_MODES },
-          fan: { type: 'string', enum: AC_FANS },
+          fan: { type: 'string', description: 'Exact fan mode listed for the target AC in get_home.' },
         },
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
@@ -624,7 +624,7 @@ export function createAgent({ store, config, raw, render, onAction }) {
           L.push(`- ${a.name} [${acState(a)}]: on ${u}/on · off ${u}/off`);
           L.push(`  - temperature (switches it on): ${temps.join(' · ')}`);
           L.push(`  - mode: ${f.modes.map((m) => `${m} ${u}/mode/${m}`).join(' · ')}`);
-          L.push(`  - fan: ${f.fans.map((m) => `${m} ${u}/fan/${m}`).join(' · ')}`);
+          L.push(`  - fan: ${f.fans.map((m) => `${m} ${u}/fan/${encodeURIComponent(m)}`).join(' · ')}`);
         }
       }
       L.push('');

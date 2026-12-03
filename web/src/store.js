@@ -44,7 +44,9 @@ export function createStore(config) {
     if (saved && saved.home === config.name) {
       for (const [id, s] of Object.entries(saved.lights || {})) if (state.lights[id]) Object.assign(state.lights[id], s);
       for (const [id, s] of Object.entries(saved.acs || {})) if (state.acs[id]) Object.assign(state.acs[id], s);
-      for (const [id, f] of Object.entries(saved.features || {})) if (state.acs[id]) features[id] = f;
+      for (const [id, f] of Object.entries(saved.features || {})) {
+        if (state.acs[id]) features[id] = acCfg.get(id).link?.service === 'homeassistant' ? { ...f, fans: [] } : f;
+      }
       state.scene = saved.scene || null;
       restored = true;
     }
@@ -251,7 +253,7 @@ export function createStore(config) {
 
     /** What the panel may offer for this AC: modes, fan speeds, and the optional extras. */
     acFeatures(id) {
-      return features[id] || { modes: AC_MODES, fans: AC_FANS, sleep: true, eco: true, swing: true };
+      return features[id] || { modes: AC_MODES, fans: acCfg.get(id)?.link?.service === 'homeassistant' ? [] : AC_FANS, sleep: true, eco: true, swing: true };
     },
 
     on(fn) { listeners.add(fn); return () => listeners.delete(fn); },

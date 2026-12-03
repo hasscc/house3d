@@ -108,18 +108,7 @@ function modeTable(hvacModes = []) {
   return out;
 }
 
-const FAN_ORDER = ['auto', 'low', 'medium', 'high', 'turbo'];
-// Thermostats name their fan modes differently (Sensi: auto / on / Circulate).
-const FAN_ALIASES = { auto: ['auto'], low: ['low', 'quiet', 'circulate'], medium: ['medium', 'mid', 'middle'],
-  high: ['high', 'on'], turbo: ['turbo', 'top', 'highest', 'strong'] };
-function fanTable(fanModes = []) {
-  const out = {};
-  for (const [panel, names] of Object.entries(FAN_ALIASES)) {
-    const name = fanModes.find((m) => names.includes(String(m).toLowerCase()));
-    if (name) out[panel] = name;
-  }
-  return out;
-}
+const fanModes = (a) => Array.isArray(a.fan_modes) ? a.fan_modes : [];
 
 /** HA state object -> House Control light patch ({ on, brightness, temp, color }). */
 export function lightReading(s) {
@@ -151,9 +140,7 @@ export function acReading(s) {
     ac.target = Math.round((a.target_temp_low + a.target_temp_high) / 2);
   }
   if (Number.isFinite(a.current_temperature)) ac.roomTemp = a.current_temperature;
-  const fans = fanTable(a.fan_modes);
-  const fan = Object.entries(fans).find(([, n]) => n === a.fan_mode)?.[0];
-  if (fan) ac.fan = fan;
+  ac.fan = a.fan_mode ?? null;
   const swings = a.swing_modes || [];
   if (a.swing_mode && swings.length) ac.swing = a.swing_mode === 'off' ? 'off' : 'swing';
   const presets = a.preset_modes || [];
@@ -161,7 +148,7 @@ export function acReading(s) {
   if (presets.includes('eco')) ac.eco = a.preset_mode === 'eco';
   const features = {
     modes: ['cool', 'heat', 'dry', 'fan', 'auto'].filter((m) => modes[m]),
-    fans: FAN_ORDER.filter((f) => fans[f]),
+    fans: fanModes(a),
     swing: swings.includes('off') && swings.length > 1,
     sleep: presets.includes('sleep'),
     eco: presets.includes('eco'),
@@ -236,7 +223,6 @@ export function callsFor(entity, patch, current, stateObj, states = null) {
 
   const a = stateObj?.attributes || {};
   const modes = modeTable(a.hvac_modes);
-  const fans = fanTable(a.fan_modes);
   const out = [];
   if (patch.on === false) return [call('set_hvac_mode', { hvac_mode: 'off' })];
   if (patch.on === true || patch.mode) {
@@ -248,7 +234,7 @@ export function callsFor(entity, patch, current, stateObj, states = null) {
     if (name) out.push(call('set_hvac_mode', { hvac_mode: name }));
   }
   if (Number.isFinite(patch.target)) out.push(call('set_temperature', { temperature: patch.target }));
-  if (patch.fan && fans[patch.fan]) out.push(call('set_fan_mode', { fan_mode: fans[patch.fan] }));
+  if (typeof patch.fan === 'string' && fanModes(a).includes(patch.fan)) out.push(call('set_fan_mode', { fan_mode: patch.fan }));
   if (patch.swing) out.push(call('set_swing_mode', { swing_mode: patch.swing === 'off' ? 'off' : 'on' }));
   for (const preset of ['sleep', 'eco']) {
     if (typeof patch[preset] === 'boolean') out.push(call('set_preset_mode', { preset_mode: patch[preset] ? preset : 'none' }));
