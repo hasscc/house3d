@@ -93,12 +93,17 @@ const fixtures = {
 
   spots(cfg, H) {
     const y = cfg.y ?? H - 0.16;
-    const glow = [-0.32, 0, 0.32].map((x) => at(cyl(0.055, 0.045, 0.1, glowMaterial(), 20), x, y - 0.05, 0)); // hang from the bar
+    const count = Number.isFinite(cfg.count) ? Math.min(8, Math.max(1, Math.round(cfg.count))) : 3;
+    const spacing = 0.32;
+    const span = (count - 1) * spacing;
+    const glow = Array.from({ length: count }, (_, i) =>
+      at(cyl(0.055, 0.045, 0.1, glowMaterial(), 20), i * spacing - span / 2, y - 0.05, 0));
+    const length = Math.max(0.95, span + 0.3);
     return {
-      parts: [at(box(0.95, 0.03, 0.05, mat(DARK, { rough: 0.5 }), { r: 0.01 }), 0, y + 0.05, 0)],
+      parts: [at(box(length, 0.03, 0.05, mat(DARK, { rough: 0.5 }), { r: 0.01 }), 0, y + 0.05, 0)],
       glow,
       lights: [spot(cfg.intensity ?? 20, y - 0.08)],
-      hit: [1.1, 0.45, 0.5, y],
+      hit: [length + 0.15, 0.45, 0.5, y],
     };
   },
 
