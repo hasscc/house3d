@@ -506,3 +506,27 @@ export function watchPresence(config, cb, { interval = 500 } = {}) {
   const t = setInterval(tick, interval);
   return () => clearInterval(t);
 }
+
+/** Observe the two binary sensors without exposing a command for the car. */
+export function watchCarCharging(config, cb, { interval = 500 } = {}) {
+  const cars = config.lights.filter((l) => l.type === 'car');
+  if (!cars.length) return () => {};
+  const last = new Map();
+  const tick = () => {
+    const states = getHass()?.states;
+    for (const car of cars) {
+      const plug = states?.[car.plugConnected]?.state;
+      const charge = states?.[car.charging]?.state;
+      const connected = plug === 'on';
+      const charging = connected && charge === 'on';
+      const known = plug === 'off' || (connected && (charge === 'on' || charge === 'off' || !car.charging));
+      const key = (connected ? 1 : 0) | (charging ? 2 : 0) | (known ? 4 : 0);
+      if (last.get(car.id) === key) continue;
+      last.set(car.id, key);
+      cb(car.id, { connected, charging, known });
+    }
+  };
+  tick();
+  const timer = setInterval(tick, interval);
+  return () => clearInterval(timer);
+}

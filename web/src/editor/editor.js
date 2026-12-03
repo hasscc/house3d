@@ -44,11 +44,12 @@ const closeEditor = () => {
   location.href = u.toString();
 };
 // house3d: plan symbols for wall plates and devices (lucide icons drawn into the SVG plan).
-const GLYPH_TYPES = ['switch', 'outlet', 'ceilingFan', 'fan', 'tv', 'speaker', 'appliance', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'floorFan'];
-const FACING_TYPES = ['speaker', 'tv', 'fan', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'floorFan'];
+const GLYPH_TYPES = ['switch', 'outlet', 'ceilingFan', 'fan', 'tv', 'speaker', 'appliance', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'floorFan'];
+const FACING_TYPES = ['speaker', 'tv', 'fan', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'floorFan'];
 // footprint [width, depth] of devices drawn as boxes on the plan (matches three/lights.js)
 const BOX_TYPES = {
   fridge: () => [0.7, 0.68], washer: () => [0.6, 0.6], dryer: () => [0.6, 0.6], bike: () => [0.62, 1.86], floorFan: () => [0.38, 0.22],
+  car: () => [1.9, 4.8],
   tv: (l) => [(l.length ?? 1.25) + 0.03, 0.1], appliance: (l) => [l.length ?? 0.4, l.length ?? 0.4], speaker: () => [0.22, 0.2],
 }; // drawn with an arrow on the side they face (the soundbar too)
 function planGlyph(name, x, y, size, counterRot = 0) {
@@ -726,7 +727,7 @@ export async function bootEditor(root) {
     } else if (kind === 'light') {
       if (!room) return toast('Add a room first', true);
       const t = type || 'ceiling';
-      const names = { switch: 'Wall switch', outlet: 'Outlet', ceilingFan: 'Ceiling fan', bike: 'Bike', floorFan: 'Floor fan' };
+      const names = { switch: 'Wall switch', outlet: 'Outlet', ceilingFan: 'Ceiling fan', bike: 'Bike', car: 'Car', floorFan: 'Floor fan' };
       const base = t === 'switch' || t === 'outlet' ? t : t === 'ceiling' ? 'light' : 'device';
       // A plate starts on the room's north wall (it snaps to the nearest wall when moved).
       const pos = t === 'switch' || t === 'outlet' ? [center[0], room.rect[1]] : freeSpot(room, center);
@@ -1498,6 +1499,17 @@ export async function bootEditor(root) {
       h('p.note', 'A glowing figure shows who the sensor sees: at the measured distance in the direction it faces (turn it with Rotation or a right-drag), swaying while moving, and lying on the nearest bed when "in bed" is on.'));
   }
 
+  function carSection(item) {
+    const ids = Object.keys(getHass()?.states || {}).filter((id) => id.startsWith('binary_sensor.')).sort();
+    const field = (label, key) => bind(label, h('input', { type: 'text', list: 'dl-car-sensors', spellcheck: 'false', placeholder: 'binary_sensor.…' }), {
+      get: () => item[key] || '', set: (v) => { if (v.trim()) item[key] = v.trim(); else delete item[key]; }, event: 'change',
+    });
+    return section('Vehicle charging',
+      h('datalist', { id: 'dl-car-sensors' }, ids.map((id) => h('option', { value: id }))),
+      field('Charging cable connected', 'plugConnected'), field('Charging in progress', 'charging'),
+      bind('Body colour', h('input', { type: 'color' }), { ...prop(item, 'color', '#535d70'), event: 'change' }));
+  }
+
   // house3d: a switch (input_boolean) that makes this lamp's colour follow something (e.g. the TV picture)
   function followSection(item) {
     if (!(item.capabilities || []).includes('color')) return null;
@@ -1722,6 +1734,7 @@ export async function bootEditor(root) {
           bind('Rotation, °', number(15), { ...prop(item, 'rot', 0), parse: parseNum })),
         item.type === 'strip' ? bind('Strip length, m', number(0.1), { ...prop(item, 'length', 1), parse: parseNum }) : null),
       item.type === 'presence' ? presenceSection(item) : null,
+      item.type === 'car' ? carSection(item) : null,
       item.type === 'ceilingFan' ? section('Ceiling fan',
         bind('Has a light', h('input', { type: 'checkbox' }), {
           get: () => item.hasLight !== false, set: (on) => { if (on) delete item.hasLight; else item.hasLight = false; }, event: 'change',
@@ -1753,7 +1766,7 @@ export async function bootEditor(root) {
           h('div.fields', readout, h('button.btn', { onclick: () => { snapshot(); delete item.led; kelvin.value = 3000; show(); touch({ inspector: false }); } }, 'Default 3000 K')),
           h('p.note', 'This lamp cannot change colour itself, so pick what its bulb looks like: the 3D view and its tile glow in this colour.'));
       })() : null,
-      section('Powered by',
+      item.type === 'car' ? null : section('Powered by',
         bind('Switch or outlet', choice([['', '— none / its own —'],
           ...doc.lights.filter((l) => l.id !== item.id && l.poweredBy !== item.id)
             .sort((a, b) => (['switch', 'outlet'].includes(b.type) ? 1 : 0) - (['switch', 'outlet'].includes(a.type) ? 1 : 0))
@@ -1765,16 +1778,16 @@ export async function bootEditor(root) {
         h('p.note', ['switch', 'outlet'].includes(item.type)
           ? 'A wall plate. Link it to its Home Assistant switch below to switch it from the dashboard; unlinked, it is a plain switch that only shows which devices it powers. It snaps to the nearest wall of its room.'
           : 'Optional. A device with no smart chip of its own (a plain lamp, a fan, a washer, a fridge) can sit behind a smart plug or a switch either way: link it straight to the plug under “Real device” (its tile and a tap switch the plug), or add an Outlet / Switch item and pick it here (a tap then highlights it). With neither, it is only drawn.')),
-      ['switch', 'outlet', 'ceilingFan', 'fan', 'tv', 'soundbar', 'speaker', 'appliance', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'floorFan'].includes(item.type) ? null : section('What it can do',
+      ['switch', 'outlet', 'ceilingFan', 'fan', 'tv', 'soundbar', 'speaker', 'appliance', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'floorFan'].includes(item.type) ? null : section('What it can do',
         h('div.checks',
           bind('Dimming', h('input', { type: 'checkbox' }), { ...cap('brightness'), event: 'change' }),
           bind('White temperature', h('input', { type: 'checkbox' }), { ...cap('temp'), event: 'change' }),
           bind('Colour', h('input', { type: 'checkbox' }), { ...cap('color'), event: 'change' })),
         h('p.note', 'Leave all three off for a lamp on a plain smart plug: it is then a simple on/off switch.')),
-      links.deviceSection(item, 'light', linkHooks),
+      item.type === 'car' ? null : links.deviceSection(item, 'light', linkHooks),
       remoteSection(item),
       followSection(item),
-      confirmSection(item));
+      item.type === 'car' ? null : confirmSection(item));
     } else if (kind === 'ac') {
       head(item.name || item.id, `id: ${item.id}`);
       nodes.push(section(item.type === 'thermostat' ? 'Thermostat' : 'Air conditioner',

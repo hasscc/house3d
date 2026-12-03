@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { box, cyl, mat, at } from './kit.js';
 import { makeTimerBadge } from './timer.js';
 import { createTVPicture } from './tv-picture.js';
+import { createCar } from './car.js';
 
 const STOPS = [
   [2200, new THREE.Color('#ff9438')],
@@ -67,6 +68,7 @@ function point(intensity, y, { shadow = true, distance = 0, x = 0, z = 0 } = {})
 
 // Each fixture: { parts: Mesh[], glow: Mesh[] (emissive when on), lights: Light[], hit: [w, h, d, y] }
 const fixtures = {
+  car: createCar,
   ceiling(cfg, H) {
     const y = cfg.y ?? H - 0.14;
     return {
@@ -517,6 +519,8 @@ export class LightUnit {
       this.model.add(m);
     }
     this.group.add(this.model);
+    this.charging = f.charging;
+    if (this.charging) this.group.add(this.charging.root);
     if (cfg.type === 'tv') this.screen = f.glow[0];
 
     this.glow = f.glow.map((m) => m.material);
@@ -613,7 +617,7 @@ export class LightUnit {
   highlight(seconds = 4) { this.flash = seconds; this.ring.visible = true; }
 
   update(dt) {
-    let extra = false;
+    let extra = this.charging?.update(dt) || false;
     if (this.flash > 0) {
       this.flash = Math.max(0, this.flash - dt);
       const t = this.flash;
@@ -676,6 +680,7 @@ export class LightUnit {
       m.color.copy(tmp.set('#8d8f96')).lerp(this.color, this.lightOn ? Math.min(1, this.level * 2) : 0);
     }
     const s = 1 + this.hover * 0.14 + Math.sin(this.pulse * Math.PI) * 0.22;
-    this.model.scale.setScalar(s);
+    // Keep the charging socket aligned with the cable anchored on the floor.
+    if (!this.charging) this.model.scale.setScalar(s);
   }
 }

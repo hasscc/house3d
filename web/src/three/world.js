@@ -177,7 +177,7 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
   // screens, LEDs); merges never cross an animated node and keep live materials as they are.
   if (G.batch) {
     const isScope = (o) => o.userData?.anim === true;
-    for (const unit of [...lights.values(), ...acs.values()]) batches.push(batchStatic(unit.group, { isScope }));
+    for (const unit of [...lights.values(), ...acs.values()]) batches.push(batchStatic(unit.group, { isScope, skip: (o) => o.userData.noBatch === true }));
   }
   let hitTargets = [];
 
@@ -1097,6 +1097,11 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
       presence.set(id, s);
       lights.get(id)?.apply({ on: Boolean(s?.present || s?.inBed), brightness: 1, temp: 6500, color: '#7fd4ff' });
       wake(3);
+    },
+
+    setCarCharging(id, { connected, charging }) {
+      lights.get(id)?.charging?.set(connected, charging);
+      wake();
     },
 
     // house3d: change graphics live (Display panel). Returns true if a reload is needed

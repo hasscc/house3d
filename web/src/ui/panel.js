@@ -257,6 +257,25 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
 
   const tiles = new Map();
 
+  const carStatuses = new Map();
+  const carStatus = (id) => {
+    const status = carStatuses.get(id);
+    return status?.charging ? t('Charging') : status?.connected
+      ? (status.known ? t('Charging cable connected') : t('Charging cable connected · charging status unknown'))
+      : status?.known ? t('Charging cable disconnected') : t('Charging status unknown');
+  };
+
+  function carTile(cfg) {
+    const sub = h('div.tile-sub');
+    const el = h('button.tile', { type: 'button', onclick: () => { onFocus({ kind: 'room', id: cfg.room }); world?.lights.get(cfg.id)?.bump(); } },
+      h('div.bubble', icon('car', 19)), h('div.tile-text', h('div.tile-name', cfg.name), sub));
+    return { el, cfg, kind: 'light', update() {
+      el.classList.toggle('on', carStatuses.get(cfg.id)?.charging === true);
+      el.style.setProperty('--c', '#53ff94');
+      sub.textContent = carStatus(cfg.id);
+    } };
+  }
+
   function lightTile(cfg) {
     const dimmable = cfg.capabilities.includes('brightness');
     // house3d: an auto-off timer also gives a plain device a sheet (timer sources arrive later)
@@ -387,7 +406,10 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
   // A dumb device gets a tile only when a smart plate (switch / plug) powers it; rear speakers
   // that follow the soundbar do not need a tile of their own.
   const switchable = (l) => (l.plate ? linkedIds.has(l.id) : l.dumb ? linkedIds.has(l.poweredBy) && plateIds.has(l.poweredBy) : true);
-  for (const cfg of config.lights) if (switchable(cfg)) tiles.set(cfg.id, lightTile(cfg));
+  for (const cfg of config.lights) {
+    if (cfg.type === 'car') tiles.set(cfg.id, carTile(cfg));
+    else if (switchable(cfg)) tiles.set(cfg.id, lightTile(cfg));
+  }
 
   function toggleLight(id) {
     const cfg = store.lightCfg.get(id);
@@ -448,6 +470,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
   let sheetView = null;
 
   function openSheet(target) {
+    if (target.kind === 'light' && store.lightCfg.get(target.id)?.type === 'car') { toast(carStatus(target.id)); return; }
     if (target.kind === 'group' && !groupsById.has(target.id)) return;
     ui.sheet = target;
     if (target.kind === 'group') groupHooks?.show(groupsById.get(target.id), true);
@@ -1187,7 +1210,10 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     if (hit.kind === 'light') {
       const cfg = store.lightCfg.get(hit.id);
       const s = state.lights[hit.id];
-      name = cfg.name; status = lightStatus(cfg, s); on = s.on; color = css(lightColor(s, tmp));
+      name = cfg.name;
+      status = cfg.type === 'car' ? carStatus(cfg.id) : lightStatus(cfg, s);
+      on = cfg.type === 'car' ? carStatuses.get(cfg.id)?.charging : s.on;
+      color = cfg.type === 'car' ? '#53ff94' : css(lightColor(s, tmp));
     } else if (hit.kind === 'group') { // house3d: a group's floor zone
       const g = groupsById.get(hit.id);
       if (!g) { hideTooltip(); return; }
@@ -1285,6 +1311,8 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
   update();
 
   return {
+    setCarStatus(id, status) { carStatuses.set(id, status); tiles.get(id)?.update(); },
+    showCarStatus(id) { toast(carStatus(id)); },
     canvas,
     card,
     attach(w) { world = w; card.classList.remove('booting'); levelShown(w.level); goHome(); },
