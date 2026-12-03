@@ -35,8 +35,11 @@ export function createTVPicture(screen, width, height, load, redraw) {
           const material = new THREE.MeshBasicMaterial({ map, toneMapped: false });
           material.userData.live = true;
           mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
-          mesh.position.z = 0.0052; // just in front of the 1 cm screen body
-          screen.add(mesh);
+          mesh.position.copy(screen.position);
+          mesh.position.z += 0.0052; // just in front of the 1 cm screen body
+          // Static batching hides the original screen mesh and draws a replacement.
+          // Keep the picture under the moving TV model, not under that hidden mesh.
+          screen.parent.add(mesh);
         }
         const ctx = canvas.getContext('2d');
         const w = canvas.height * image.naturalWidth / image.naturalHeight;
