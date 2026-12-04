@@ -322,7 +322,7 @@ export function watch(apply, { interval = 250 } = {}) {
 // ---------- the editor: Home Assistant's entities, and where the plan is kept ----------
 
 /** Every entity a plan item can link to, in the shape the editor's device pickers expect. */
-export function listDevices() {
+export function listDevices({ domains } = {}) {
   const hass = getHass();
   if (!hass) return [];
   const areaOf = (eid) => {
@@ -333,11 +333,14 @@ export function listDevices() {
   const out = [];
   for (const [eid, s] of Object.entries(hass.states)) {
     const reg = hass.entities?.[eid];
-    if (reg?.hidden || reg?.entity_category) continue; // config/diagnostic switches etc.
+    if (!domains && (reg?.hidden || reg?.entity_category)) continue; // omit diagnostics from the general device list
     const domain = eid.split('.')[0];
+    if (domains && !domains.includes(domain)) continue;
     const a = s.attributes || {};
     const d = { service: LINK, id: eid, name: a.friendly_name || eid, room: areaOf(eid), online: !offline(s) };
-    if (domain === 'light') {
+    if (domains) {
+      out.push(d);
+    } else if (domain === 'light') {
       const modes = a.supported_color_modes || [];
       const caps = [];
       if (modes.some((m) => m !== 'onoff')) caps.push('brightness');
@@ -507,7 +510,7 @@ export function watchPresence(config, cb, { interval = 500 } = {}) {
   return () => clearInterval(t);
 }
 
-/** Observe the two binary sensors without exposing a command for the car. */
+/** Observe the car's state entities without exposing any commands. */
 export function watchCarCharging(config, cb, { interval = 500 } = {}) {
   const cars = config.lights.filter((l) => l.type === 'car');
   if (!cars.length) return () => {};
@@ -517,7 +520,8 @@ export function watchCarCharging(config, cb, { interval = 500 } = {}) {
     for (const car of cars) {
       const plug = states?.[car.plugConnected]?.state;
       const charge = states?.[car.charging]?.state;
-      const powered = states?.[car.powered]?.state === 'on';
+      const power = states?.[car.powered]?.state;
+      const powered = power === (car.powered?.startsWith('lock.') ? 'unlocked' : 'on');
       const connected = plug === 'on';
       const charging = connected && charge === 'on';
       const known = plug === 'off' || (connected && (charge === 'on' || charge === 'off' || !car.charging));

@@ -16,6 +16,30 @@ const LOOK = {
 };
 const KIND_TITLES = { light: 'Lights and plugs', ac: 'Air conditioners', sensor: 'Temperature sensors' };
 
+function optionLabel(d) {
+  return `${d.name}${d.room ? ` — ${d.room}` : ''}${d.online ? '' : ' (offline)'}`;
+}
+
+export function entityPicker(groups, current, empty, valueOf = (d) => d.id) {
+  const select = h('select', h('option', { value: '' }, empty));
+  let found = false;
+  for (const [service, list] of groups) {
+    if (!list.length) continue;
+    select.append(h('optgroup', { label: SERVICES[service].name }, list.map((d) => {
+      const value = valueOf(d);
+      if (value === current) found = true;
+      return h('option', { value }, optionLabel(d));
+    })));
+  }
+  if (current && !found) {
+    const [service, id] = current.split('|');
+    const label = id ? `${SERVICES[service]?.short || service}: ${id}` : service;
+    select.append(h('option', { value: current }, `${label} (not found now)`));
+  }
+  select.value = current;
+  return select;
+}
+
 export function createConnections({ rerender, toast, usedBy, onOpen }) {
   const boot = window.__HOUSE_BOOT__ || {};
   const state = {
@@ -328,29 +352,10 @@ export function createConnections({ rerender, toast, usedBy, onOpen }) {
 
   /* ---------- linking a lamp or an AC ---------- */
 
-  function optionLabel(d) {
-    return `${d.name}${d.room ? ` — ${d.room}` : ''}${d.online ? '' : ' (offline)'}`;
-  }
-
   function picker(kind, current, include = () => true) {
-    const select = h('select');
-    select.append(h('option', { value: '' }, kind === 'sensor' ? 'None — estimated' : 'Not linked — simulated'));
-    let found = false;
-    for (const id of offered()) {
-      const list = devicesOf(id).filter((d) => d.kind === kind && include(d));
-      if (!list.length) continue;
-      select.append(h('optgroup', { label: SERVICES[id].name }, list.map((d) => {
-        const value = `${d.service}|${d.id}`;
-        if (value === current) found = true;
-        return h('option', { value }, optionLabel(d));
-      })));
-    }
-    if (current && !found) {
-      const [service, id] = current.split('|');
-      select.append(h('option', { value: current }, `${SERVICES[service]?.short || service}: ${id} (not found now)`));
-    }
-    select.value = current;
-    return select;
+    const groups = offered().map((id) => [id, devicesOf(id).filter((d) => d.kind === kind && include(d))]);
+    return entityPicker(groups, current, kind === 'sensor' ? 'None — estimated' : 'Not linked — simulated',
+      (d) => `${d.service}|${d.id}`);
   }
 
   const find = (value) => (state.devices || []).find((d) => `${d.service}|${d.id}` === value);

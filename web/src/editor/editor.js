@@ -9,8 +9,8 @@ import { FURNITURE_TYPES, footprint } from '../three/furniture.js';
 import { h, clamp } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { isNative, isPhone, call, post, haptic, incoming, canCommand } from '../bridge.js';
-import { createConnections } from './connections.js';
-import { getHass, standaloneInfo } from '../ha.js';
+import { createConnections, entityPicker } from './connections.js';
+import { getHass, listDevices, standaloneInfo } from '../ha.js';
 import { QUALITY, pinnedQuality, pinQuality } from '../three/quality.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -1500,14 +1500,18 @@ export async function bootEditor(root) {
   }
 
   function carSection(item) {
-    const ids = Object.keys(getHass()?.states || {}).filter((id) => id.startsWith('binary_sensor.')).sort();
-    const field = (label, key) => bind(label, h('input', { type: 'text', list: 'dl-car-sensors', spellcheck: 'false', placeholder: 'binary_sensor.…' }), {
-      get: () => item[key] || '', set: (v) => { if (v.trim()) item[key] = v.trim(); else delete item[key]; }, event: 'change',
-    });
+    const entities = listDevices({ domains: ['binary_sensor', 'lock'] });
+    const binary = entities.filter((d) => d.id.startsWith('binary_sensor.'));
+    const field = (label, key, options = binary) => {
+      const select = entityPicker([['homeassistant', options]], item[key] || '', 'Not linked');
+      return bind(label, select, {
+        get: () => item[key] || '', set: (v) => { if (v) item[key] = v; else delete item[key]; }, event: 'change',
+      });
+    };
     return section('Vehicle charging',
-      h('datalist', { id: 'dl-car-sensors' }, ids.map((id) => h('option', { value: id }))),
       field('Charging cable connected', 'plugConnected'), field('Charging in progress', 'charging'),
-      field('Vehicle powered on', 'powered'),
+      field('Vehicle powered on', 'powered', entities),
+      h('p.note', 'For a lock entity, unlocked turns on the vehicle lights; locked turns them off. This does not control the lock.'),
       bind('Body colour', h('input', { type: 'color' }), { ...prop(item, 'color', '#303540'), event: 'change' }));
   }
 

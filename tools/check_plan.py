@@ -687,8 +687,10 @@ def check(plan_path):
                 say(f"[4] {d['id']}: {key} is not an entity id: {d[key]}")
         if d.get('type') == 'car':
             for key in ('plugConnected', 'charging', 'powered'):
-                if key in d and not re.fullmatch(r'binary_sensor\.[a-z0-9_]+', str(d[key])):
-                    say(f"[4] {d['id']}: {key} must be a binary_sensor entity")
+                domain = '(?:binary_sensor|lock)' if key == 'powered' else 'binary_sensor'
+                if d.get(key) is not None and not re.fullmatch(rf'{domain}\.[a-z0-9_]+', str(d[key])):
+                    allowed = 'binary_sensor or lock' if key == 'powered' else 'binary_sensor'
+                    say(f"[4] {d['id']}: {key} must be a {allowed} entity")
     return bad, raw, cfg
 
 

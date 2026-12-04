@@ -223,7 +223,9 @@ export function normalize(raw) {
     need(LIGHT_TYPES.includes(l.type), `Light "${l.id}" has unknown type "${l.type}" (use ${LIGHT_TYPES.join(', ')})`);
     need(isPoint(l.pos), `Light "${l.id}" needs "pos": [x, z]`);
     if (l.type === 'car') for (const key of ['plugConnected', 'charging', 'powered']) {
-      need(l[key] == null || /^binary_sensor\.[a-z0-9_]+$/.test(l[key]), `Car "${l.id}": ${key} must be a binary_sensor entity`);
+      const domain = key === 'powered' ? '(?:binary_sensor|lock)' : 'binary_sensor';
+      need(l[key] == null || (typeof l[key] === 'string' && new RegExp(`^${domain}\\.[a-z0-9_]+$`).test(l[key])),
+        `Car "${l.id}": ${key} must be a ${key === 'powered' ? 'binary_sensor or lock' : 'binary_sensor'} entity`);
     }
     if (l.type === 'car' && l.scale != null) {
       need(Number.isFinite(l.scale) && l.scale >= 0.25 && l.scale <= 2, `Car "${l.id}": scale must be between 0.25 and 2`);
