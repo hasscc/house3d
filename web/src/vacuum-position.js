@@ -27,7 +27,7 @@ export function trackVacuum(config) {
     const attributes = entity?.attributes;
     const map = attribute(attributes, mapAttribute);
     const mapped = typeof map === 'string' || Number.isFinite(map);
-    if (!state || state === 'unknown' || state === 'unavailable' ||
+    if (!state || state === 'unknown' || state === 'unavailable' || state === 'offline' ||
         (checkMap && (mapped ? String(map) !== String(mapId) : state !== 'docked'))) {
       last = null;
       return null;

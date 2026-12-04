@@ -82,6 +82,7 @@ function vacuumMotion(robot) {
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.012;
   ring.visible = false;
+  ring.userData.noBatch = true;
   robot.add(ring);
   const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const pos = robot.position;
@@ -95,13 +96,21 @@ function vacuumMotion(robot) {
   }
 
   return {
-    set(offset, rotation, { cleaning = false, docked = false } = {}) {
+    set(offset, rotation, { cleaning = false, docked = false, offline = false } = {}) {
       const visible = robot.visible;
-      robot.visible = offset !== null;
-      if (ring.visible !== cleaning) phase = 0;
-      ring.visible = robot.visible && cleaning;
+      robot.visible = offset !== null && !offline;
+      // An offline robot has no trusted location; show the alert at its fixed dock.
+      const parent = offline ? robot.parent : robot;
+      const ringVisible = offline || (robot.visible && cleaning);
+      if (ring.parent !== parent) {
+        parent.add(ring);
+        ring.position.y = 0.012 + (offline ? pos.y : 0);
+        ring.material.color.set(offline ? '#ff4d59' : '#42dfbd');
+        phase = 0;
+      } else if (ring.visible !== ringVisible) phase = 0;
+      ring.visible = ringVisible;
       if (ring.visible) drawRing();
-      if (!offset) { duration = 0; return; }
+      if (!robot.visible) { duration = 0; return; }
       // Rotate back into the dock's local axes without changing the robot's facing.
       const [x, z] = offset, c = Math.cos(rotation), s = Math.sin(rotation);
       const nx = x * c - z * s, nz = z * c + x * s;
@@ -113,7 +122,7 @@ function vacuumMotion(robot) {
         fromX = pos.x; fromZ = pos.z;
         toX = nx; toZ = nz;
         elapsed = 0;
-        duration = Math.min(1, Math.max(0.25, Math.hypot(toX - fromX, toZ - fromZ) * 0.45));
+        duration = Math.min(4, Math.max(1.2, Math.hypot(toX - fromX, toZ - fromZ) * 2.5));
       }
     },
     update(dt, onFloor) {
