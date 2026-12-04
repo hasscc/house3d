@@ -233,7 +233,7 @@ export function normalize(raw) {
     }
     if (l.type === 'vacuum') {
       need(l.vacuumEntity == null || (typeof l.vacuumEntity === 'string' && /^vacuum\.[a-z0-9_]+$/.test(l.vacuumEntity)), `Vacuum "${l.id}": expected a vacuum entity`);
-      need(l.url == null || vacuumURL(l.url), `Vacuum "${l.id}": URL must be HTTP(S) or a path starting with /`);
+      need(l.url == null || vacuumURL(l.url), `Vacuum "${l.id}": expected a web or app link`);
       for (const key of ['xAttribute', 'yAttribute', 'mapAttribute', 'mapId']) {
         need(l[key] == null || (typeof l[key] === 'string' && l[key].trim()), `Vacuum "${l.id}": ${key} must be non-empty text`);
       }
