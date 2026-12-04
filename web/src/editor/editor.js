@@ -49,7 +49,7 @@ const FACING_TYPES = ['speaker', 'tv', 'fan', 'washer', 'dryer', 'fridge', 'pres
 // footprint [width, depth] of devices drawn as boxes on the plan (matches three/lights.js)
 const BOX_TYPES = {
   fridge: () => [0.7, 0.68], washer: () => [0.6, 0.6], dryer: () => [0.6, 0.6], bike: () => [0.62, 1.86], floorFan: () => [0.38, 0.22],
-  car: () => [2.0, 5.02],
+  car: (l) => { const s = l.scale ?? 1; return [2 * s, 5.02 * s]; },
   tv: (l) => [(l.length ?? 1.25) + 0.03, 0.1], appliance: (l) => [l.length ?? 0.4, l.length ?? 0.4], speaker: () => [0.22, 0.2],
 }; // drawn with an arrow on the side they face (the soundbar too)
 function planGlyph(name, x, y, size, counterRot = 0) {
@@ -1735,6 +1735,12 @@ export async function bootEditor(root) {
           bind('Rotation, °', number(15), { ...prop(item, 'rot', 0), parse: parseNum })),
         item.type === 'strip' ? bind('Strip length, m', number(0.1), { ...prop(item, 'length', 1), parse: parseNum }) : null),
       item.type === 'presence' ? presenceSection(item) : null,
+      item.type === 'car' ? section('Vehicle size',
+        bind('Model scale, %', h('input', { type: 'number', min: 25, max: 200, step: 1, inputmode: 'numeric' }), {
+          get: () => Math.round((item.scale ?? 1) * 100),
+          set: (v) => { item.scale = v / 100; },
+          parse: parseNum, event: 'change',
+        })) : null,
       item.type === 'car' ? carSection(item) : null,
       item.type === 'ceilingFan' ? section('Ceiling fan',
         bind('Has a light', h('input', { type: 'checkbox' }), {

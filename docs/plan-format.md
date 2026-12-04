@@ -31,6 +31,7 @@ Every item is centred on `pos` (`[x, z]` metres, x east, z south) and faces +z b
 | `follow` | lamp | An `input_boolean` shown as "follows the picture" in the lamp's sheet (see examples/tv-backlight). |
 | `presence`, `moving`, `distance`, `inBed` | presence | Entities of a presence sensor (e.g. an LD2410 radar). A figure stands at the measured distance in the direction the sensor faces, sways while moving, lies on the nearest bed when in bed. |
 | `type: "car"`, `plugConnected`, `charging`, `powered`, `color` | device | A read-only SUV. Under **Vehicle charging**, bind HA `binary_sensor.*` entities for cable connection, charging and vehicle power. The cable follows the plug sensor, green current flows when plugged in and charging, and the front and rear lights follow the power sensor independently. Body colour and sensor bindings are optional. |
+| `scale` | car | Uniform model scale from `0.25` to `2`, default `1`. In the editor, **Model scale, %** sets the same value as a percentage. The car, charger, cable and picking area scale together. |
 | `ySnap: false` | small devices | Don't sit on the furniture underneath (soundbars, table lamps, speakers do by default). |
 | `type: "thermostat"` | ac | A wall screen instead of a split AC. |
 

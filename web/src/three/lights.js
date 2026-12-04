@@ -508,6 +508,7 @@ export class LightUnit {
     this.group = new THREE.Group();
     this.group.position.set(cfg.pos[0], 0, cfg.pos[1]);
     this.group.rotation.y = THREE.MathUtils.degToRad(cfg.rot || 0);
+    if (cfg.type === 'car') this.group.scale.setScalar(cfg.scale ?? 1);
 
     this.model = new THREE.Group();
     this.pivotY = f.hit[3];

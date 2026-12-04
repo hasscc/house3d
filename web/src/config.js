@@ -225,6 +225,9 @@ export function normalize(raw) {
     if (l.type === 'car') for (const key of ['plugConnected', 'charging', 'powered']) {
       need(l[key] == null || /^binary_sensor\.[a-z0-9_]+$/.test(l[key]), `Car "${l.id}": ${key} must be a binary_sensor entity`);
     }
+    if (l.type === 'car' && l.scale != null) {
+      need(Number.isFinite(l.scale) && l.scale >= 0.25 && l.scale <= 2, `Car "${l.id}": scale must be between 0.25 and 2`);
+    }
     return {
       ...l,
       name: l.name || l.id,

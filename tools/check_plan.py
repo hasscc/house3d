@@ -155,6 +155,9 @@ def device_size(l):
         return (s, s)
     if t == 'speaker' and l.get('surface'):
         return (0.14, 0.13)
+    if t == 'car':
+        scale = l.get('scale') if l.get('scale') is not None else 1
+        return tuple(side * scale for side in DEVICE_SIZE[t])
     return DEVICE_SIZE.get(t)
 
 
@@ -637,7 +640,8 @@ def check(plan_path):
                 if not (abs(fr[1]) > 0.99 if horizontal else abs(fr[0]) > 0.99):
                     h = 0.55
             cands.append((lab, poly, h))
-        cands += [(lab, poly, DEVICE_HEIGHT[t]) for lab, t, poly, room, l in devices if t in DEVICE_HEIGHT]
+        cands += [(lab, poly, DEVICE_HEIGHT[t] * ((l.get('scale') or 1) if t == 'car' else 1))
+                  for lab, t, poly, room, l in devices if t in DEVICE_HEIGHT]
         cands += [(f"light {l['id']} (tv)", polygon(l['pos'], (l.get('length') or 1.25) / 2, -0.02, 0.02, l.get('rot', 0)),
                    l.get('y', 0.95) + (l.get('length') or 1.25) * 0.29) for l in lights if l['type'] == 'tv']
         for lab, poly, h in cands:
