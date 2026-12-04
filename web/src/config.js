@@ -188,14 +188,14 @@ export function normalize(raw) {
     need(w > 0 && d > 0, `Room "${r.id}" has an empty rect`);
     return { id: r.id, partOf: r.partOf || null, name: r.name || r.id, x, z, w, d,
       floor: r.floor || 'oak', level: levelOf(r, `Room "${r.id}"`), hidden: r.hidden === true, active: r.active !== false,
-      showHuman: r.showHuman !== false };
+      showHuman: r.showHuman !== false, outdoor: r.outdoor === true };
   });
   const mains = new Map(rawRooms.filter((r) => !r.partOf).map((r) => [r.id, r]));
   for (const r of rawRooms) {
     const main = r.partOf ? mains.get(r.partOf) : r;
     need(main, `Room "${r.id}" is part of unknown room "${r.partOf}"`);
     roomParts.push({ id: main.id, part: r.id, name: main.name, x: r.x, z: r.z, w: r.w, d: r.d,
-      floor: r.partOf ? main.floor : r.floor, level: main.level, active: main.active });
+      floor: r.partOf ? main.floor : r.floor, level: main.level, active: main.active, outdoor: main.outdoor });
   }
   const rooms = [...mains.values()].map((m) => {
     const ps = roomParts.filter((p) => p.id === m.id);

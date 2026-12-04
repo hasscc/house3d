@@ -248,7 +248,7 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
     const alongX = o.from[1] === o.to[1];
     const len = Math.abs(alongX ? o.to[0] - o.from[0] : o.to[1] - o.from[1]);
     const mid = [(o.from[0] + o.to[0]) / 2, (o.from[1] + o.to[1]) / 2];
-    const inside = (x, z) => config.roomParts.find((r) => r.level === o.level && x > r.x && x < r.x + r.w && z > r.z && z < r.z + r.d);
+    const inside = (x, z) => config.roomParts.find((r) => !r.outdoor && r.level === o.level && x > r.x && x < r.x + r.w && z > r.z && z < r.z + r.d);
     for (const sgn of [1, -1]) {
       const nx = alongX ? 0 : sgn, nz = alongX ? sgn : 0;      // try both sides of the wall
       const r = inside(mid[0] - nx * 0.15, mid[1] - nz * 0.15); // the room is behind the outward normal

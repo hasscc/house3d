@@ -201,7 +201,7 @@ export function buildHouse(config, level = config.levels[0]) {
     return sides.get(k);
   };
 
-  for (const s of wallSegments({ roomParts: rooms, openings })) {
+  for (const s of wallSegments({ roomParts: rooms.filter((r) => !r.outdoor), openings })) {
     const exterior = s.kind === 'exterior';
     const t = exterior ? EXT_T : INT_T;
     const a = s.a - s.extA;

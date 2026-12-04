@@ -216,9 +216,9 @@ class Building:
         self.rooms = {r['id']: r for r in cfg['rooms']}
         self.openings = cfg['openings']
 
-    def room_at(self, pt):
+    def room_at(self, pt, *, include_outdoor=False):
         for p in self.parts:
-            if p['x'] < pt[0] < p['x'] + p['w'] and p['z'] < pt[1] < p['z'] + p['d']:
+            if (include_outdoor or not p.get('outdoor')) and p['x'] < pt[0] < p['x'] + p['w'] and p['z'] < pt[1] < p['z'] + p['d']:
                 return p['id']
         return None
 
@@ -230,6 +230,8 @@ class Building:
         inward normal n, half thickness (0 where there is no wall), kind and opening type."""
         out = []
         for p in self.parts_of(room):
+            if p.get('outdoor'):
+                continue
             edges = [('x', p['z'], p['x'], p['x'] + p['w'], (0, 1)), ('x', p['z'] + p['d'], p['x'], p['x'] + p['w'], (0, -1)),
                      ('z', p['x'], p['z'], p['z'] + p['d'], (1, 0)), ('z', p['x'] + p['w'], p['z'], p['z'] + p['d'], (-1, 0))]
             for axis, c, a, b, n in edges:
@@ -329,7 +331,7 @@ def check(plan_path):
     for i, f in enumerate(raw.get('furniture', [])):
         hw, z0, z1 = body(f)
         poly = polygon(f['pos'], hw, z0, z1, f.get('rot', 0))
-        room = B.room_at(f['pos'])
+        room = B.room_at(f['pos'], include_outdoor=True)
         lab = label(f, i)
         if room is None:
             say(f'[1] {lab}: its centre is in no room')
@@ -571,7 +573,7 @@ def check(plan_path):
                     say(f'[3] {name}: no {LANE} m wide lane is clear on the {room} side')
 
     # ----- rooms and openings (rule 4) -----
-    parent = {r: r for r in B.rooms}
+    parent = {r: r for r in B.rooms if any(not p.get('outdoor') for p in B.parts_of(r))}
 
     def root(r):
         while parent[r] != r:
@@ -609,7 +611,7 @@ def check(plan_path):
             continue
         parent[root(s1)] = root(s2)
     groups = {}
-    for r in B.rooms:
+    for r in parent:
         groups.setdefault(root(r), []).append(r)
     if len(groups) > 1:
         say(f'[4] rooms not connected: {sorted(groups.values())}')
