@@ -168,24 +168,28 @@ const builders = {
     return g;
   },
 
-  kitchen({ width = 3, upper = true }) {
+  kitchen({ width = 3, upper = true, sink = true, cooktop = true }) {
     const front = mat('#e4e1da', { rough: 0.6 });
     const seam = mat('#b9b6ae');
     const n = Math.max(2, Math.round(width / 0.6));
+    const cooktopX = sink ? -width / 4 : 0;
+    const sinkX = cooktop ? width / 4 : 0;
     const g = group(
       at(box(width, 0.86, 0.6, front, { r: 0.008 }), 0, 0, 0),
       ...doorLines(width, 0.78, 0.06, 0.3, n, seam),
       at(box(width + 0.02, 0.04, 0.63, mat('#33363d', { rough: 0.35 }), { r: 0.008 }), 0, 0.86, 0.005),
-      at(box(0.58, 0.012, 0.5, mat('#0c0d10', { rough: 0.15 }), { r: 0 }), -width / 4, 0.9, 0),
-      at(box(0.5, 0.012, 0.38, mat(METAL, { rough: 0.3, metal: 0.9 }), { r: 0 }), width / 4, 0.9, 0.02),
-      at(cyl(0.015, 0.015, 0.24, mat(METAL, { rough: 0.25, metal: 0.9 }), 10), width / 4, 0.9, -0.22),
+    );
+    if (cooktop) g.add(at(box(0.58, 0.012, 0.5, mat('#0c0d10', { rough: 0.15 }), { r: 0 }), cooktopX, 0.9, 0));
+    if (sink) g.add(
+      at(box(0.5, 0.012, 0.38, mat(METAL, { rough: 0.3, metal: 0.9 }), { r: 0 }), sinkX, 0.9, 0.02),
+      at(cyl(0.015, 0.015, 0.24, mat(METAL, { rough: 0.25, metal: 0.9 }), 10), sinkX, 0.9, -0.22),
     );
     if (upper) {
       g.add(
         at(box(width, 0.72, 0.35, front, { r: 0.008 }), 0, 1.48, -0.125),
         ...doorLines(width, 0.66, 1.51, 0.05, n, seam),
-        at(box(0.7, 0.1, 0.42, mat('#2f3239', { rough: 0.4, metal: 0.4 }), { r: 0.008 }), -width / 4, 1.42, -0.09),
       );
+      if (cooktop) g.add(at(box(0.7, 0.1, 0.42, mat('#2f3239', { rough: 0.4, metal: 0.4 }), { r: 0.008 }), cooktopX, 1.42, -0.09));
     }
     return g;
   },

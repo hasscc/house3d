@@ -34,6 +34,7 @@ Every item is centred on `pos` (`[x, z]` metres, x east, z south) and faces +z b
 | `scale` | car | Uniform model scale from `0.25` to `2`, default `1`. In the editor, **Model scale, %** sets the same value as a percentage. The car, charger, cable and picking area scale together. |
 | `ySnap: false` | small devices | Don't sit on the furniture underneath (soundbars, table lamps, speakers do by default). |
 | `type: "thermostat"` | ac | A wall screen instead of a split AC. |
+| `sink`, `cooktop` | kitchen | Both default to `true` and can be turned off separately in the furniture editor. The hood follows the cooktop and is only drawn when `upper` is enabled. If only one fixture is shown, it is centred along the width of that cabinet segment. |
 
 ## Found automatically (nothing to configure)
 

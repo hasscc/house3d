@@ -1829,6 +1829,9 @@ export async function bootEditor(root) {
         row(bind('Rotation, °', number(15), { ...prop(item, 'rot', 0), parse: parseNum }),
           bind('Width, m', number(0.1), { ...optional(item, 'width'), parse: optNum })),
         stairs ? bind('Length, m', number(0.1), { ...optional(item, 'depth'), parse: optNum }) : bind('Colour (hex, optional)', text(), optional(item, 'color')),
+        item.type === 'kitchen' ? row(
+          bind('Show sink', h('input', { type: 'checkbox' }), { ...prop(item, 'sink', true), event: 'change' }),
+          bind('Show cooktop and hood', h('input', { type: 'checkbox' }), { ...prop(item, 'cooktop', true), event: 'change' })) : null,
         h('div.fields',
           h('button.btn', { onclick: () => rotate(90) }, icon('rotateCw', 14, 2.2), 'Turn 90°'),
           h('button.btn', { onclick: duplicate }, icon('duplicate', 14, 2.2), 'Duplicate')),
