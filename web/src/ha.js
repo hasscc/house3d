@@ -5,6 +5,7 @@
 // and state updates arrive through the frontend's own websocket subscription.
 // Ported from core/Sources/HouseCore/HomeAssistantService.swift (reading / calls).
 import { connectRemote, haOrigin } from './ha-remote.js';
+import { trackVacuum } from './vacuum-position.js';
 
 const LINK = 'homeassistant';
 const REMOTE_KEY = 'house3d:ha-connection';
@@ -529,6 +530,24 @@ export function watchCarCharging(config, cb, { interval = 500 } = {}) {
       if (last.get(car.id) === key) continue;
       last.set(car.id, key);
       cb(car.id, { connected, charging, known, powered });
+    }
+  };
+  tick();
+  const timer = setInterval(tick, interval);
+  return () => clearInterval(timer);
+}
+
+export function watchVacuumPositions(config, cb, { interval = 500 } = {}) {
+  const vacuums = config.lights.filter((l) => l.type === 'vacuum' && l.vacuumEntity)
+    .map((l) => ({ l, track: trackVacuum(l), previous: null }));
+  if (!vacuums.length) return () => {};
+  const tick = () => {
+    const states = getHass()?.states;
+    for (const item of vacuums) {
+      const next = item.track(states?.[item.l.vacuumEntity]);
+      if (next?.[0] === item.previous?.[0] && next?.[1] === item.previous?.[1]) continue;
+      item.previous = next;
+      cb(item.l.id, next);
     }
   };
   tick();

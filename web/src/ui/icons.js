@@ -31,6 +31,7 @@ const ICONS = {
   // house3d: wall plates and dumb devices
   switch: ToggleLeft, outlet: Plug, ceilingFan: Fan, speaker: Speaker, soundbar: AudioLines, appliance: Box, washer: WashingMachine, dryer: WashingMachine, fridge: Box, maximize: Maximize, minimize: Minimize, lock: Lock, presence: Radar, bike: Bike, floorFan: Fan,
   car: CarFront,
+  vacuum: Radar,
   volume: Volume2, muted: VolumeX, play: Play, pause: Pause, skipBack: SkipBack, skipFwd: SkipForward, up: ChevronUp,
 };
 

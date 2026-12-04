@@ -35,6 +35,9 @@ Every item is centred on `pos` (`[x, z]` metres, x east, z south) and faces +z b
 | `ySnap: false` | small devices | Don't sit on the furniture underneath (soundbars, table lamps, speakers do by default). |
 | `type: "thermostat"` | ac | A wall screen instead of a split AC. |
 | `sink`, `cooktop` | kitchen | Both default to `true` and can be turned off separately in the furniture editor. The hood follows the cooktop and is only drawn when `upper` is enabled. If only one fixture is shown, it is centred along the width of that cabinet segment. |
+| `type: "vacuum"`, `vacuumEntity` | device | Fixed dock and read-only `vacuum.*` entity. Set `pos` to the centre of the robot when docked, in the room on the intended floor. `rot` is the model's facing; it does not rotate the reported position. |
+| `xAttribute`, `yAttribute`, `coordinateScale`, `coordinateRotation`, `invertY` | vacuum | Names of the two relative coordinate attributes. A literal key takes precedence over a dotted path. Multiply both coordinates by `coordinateScale` (positive, default `1`; use `0.001` for mm), optionally invert Y, then rotate in plan axes (`+90` turns south toward east). The resulting offset is added to the dock. |
+| `mapAttribute`, `mapId` | vacuum | Optional pair: attribute path and expected map ID (text). A mismatch hides the robot, not the dock. Docked state parks it at the anchor without coordinates. Paused state can retain its last valid point; other missing coordinates and unavailable state hide the robot. |
 
 ## Found automatically (nothing to configure)
 

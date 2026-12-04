@@ -11,6 +11,7 @@ import { icon } from '../ui/icons.js';
 import { lightColor } from '../three/lights.js';
 import { MODE_COLORS } from '../three/ac.js';
 import { post, incoming, isNative } from '../bridge.js';
+import { watchVacuumPositions } from '../ha.js';
 
 const MODE_LABEL = { cool: 'Cool', heat: 'Heat', dry: 'Dry', fan: 'Fan', auto: 'Auto' };
 const NAVY = new THREE.Color('#17274f');
@@ -178,6 +179,7 @@ export async function bootIsland(root) {
       },
     });
     world.setInsets(0, 0);
+    watchVacuumPositions(config, (id, offset) => world.setVacuumPosition(id, offset));
     new ResizeObserver(() => world.resize()).observe(canvas);
   } catch (error) {
     console.error(error); // no WebGL: the island still works as a remote

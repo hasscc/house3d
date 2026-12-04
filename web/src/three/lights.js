@@ -5,6 +5,7 @@ import { box, cyl, mat, at } from './kit.js';
 import { makeTimerBadge } from './timer.js';
 import { createTVPicture } from './tv-picture.js';
 import { createCar } from './car.js';
+import { createVacuum } from './vacuum.js';
 
 const STOPS = [
   [2200, new THREE.Color('#ff9438')],
@@ -69,6 +70,7 @@ function point(intensity, y, { shadow = true, distance = 0, x = 0, z = 0 } = {})
 // Each fixture: { parts: Mesh[], glow: Mesh[] (emissive when on), lights: Light[], hit: [w, h, d, y] }
 const fixtures = {
   car: createCar,
+  vacuum: createVacuum,
   ceiling(cfg, H) {
     const y = cfg.y ?? H - 0.14;
     return {
@@ -522,6 +524,14 @@ export class LightUnit {
     this.group.add(this.model);
     this.charging = f.charging;
     if (this.charging) this.group.add(this.charging.root);
+    this.robot = f.robot;
+    if (this.robot) {
+      this.robot.position.y = cfg.y ?? 0;
+      this.robot.visible = false;
+      this.robot.userData.anim = true;
+      this.group.add(this.robot);
+      this.model.position.y += cfg.y ?? 0;
+    }
     if (cfg.type === 'tv') this.screen = f.glow[0];
 
     this.glow = f.glow.map((m) => m.material);
@@ -554,6 +564,7 @@ export class LightUnit {
     const [hw, hh, hd, hy] = f.hit;
     this.hit = new THREE.Mesh(new THREE.BoxGeometry(hw, hh, hd), new THREE.MeshBasicMaterial());
     this.hit.position.y = hy;
+    if (this.robot) this.hit.position.y += cfg.y ?? 0;
     this.hit.visible = false;
     this.hit.userData = { kind: 'light', id: cfg.id };
     this.group.add(this.hit);
@@ -681,7 +692,7 @@ export class LightUnit {
       m.color.copy(tmp.set('#8d8f96')).lerp(this.color, this.lightOn ? Math.min(1, this.level * 2) : 0);
     }
     const s = 1 + this.hover * 0.14 + Math.sin(this.pulse * Math.PI) * 0.22;
-    // Keep the charging socket aligned with the cable anchored on the floor.
-    if (!this.charging) this.model.scale.setScalar(s);
+    // Keep the docking bay and the charging socket aligned with their separate models.
+    if (!this.charging && !this.robot) this.model.scale.setScalar(s);
   }
 }

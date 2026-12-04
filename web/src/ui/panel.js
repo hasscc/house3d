@@ -470,6 +470,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
   let sheetView = null;
 
   function openSheet(target) {
+    if (target.kind === 'light' && store.lightCfg.get(target.id)?.type === 'vacuum') return;
     if (target.kind === 'light' && store.lightCfg.get(target.id)?.type === 'car') { toast(carStatus(target.id)); return; }
     if (target.kind === 'group' && !groupsById.has(target.id)) return;
     ui.sheet = target;

@@ -139,8 +139,9 @@ DEVICE_SIZE = {
     'speaker': (0.24, 0.24), 'washer': (0.6, 0.63), 'dryer': (0.6, 0.63), 'fridge': (0.7, 0.7),
     'bike': (0.62, 1.86), 'presence': (0.07, 0.03), 'soundbar': None, 'tv': None, 'appliance': None,
     'car': (2.0, 5.02),
+    'vacuum': (0.46, 0.62),
 }
-DEVICE_HEIGHT = {'fridge': 1.92, 'washer': 0.85, 'dryer': 0.85, 'bike': 1.1, 'car': 1.8}
+DEVICE_HEIGHT = {'fridge': 1.92, 'washer': 0.85, 'dryer': 0.85, 'bike': 1.1, 'car': 1.8, 'vacuum': 0.6}
 ON_SURFACE_ONLY = {'table', 'tv', 'soundbar'}   # these must stand on furniture
 
 

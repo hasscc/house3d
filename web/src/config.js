@@ -4,7 +4,7 @@ import { loadStoredPlan } from './ha.js';
 // know about the apartment comes from this one document, so swapping the file swaps the home.
 
 const LIGHT_TYPES = ['ceiling', 'pendant', 'spots', 'floor', 'table', 'strip',
-  'switch', 'outlet', 'ceilingFan', 'fan', 'tv', 'soundbar', 'speaker', 'appliance', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'floorFan'];
+  'switch', 'outlet', 'ceilingFan', 'fan', 'tv', 'soundbar', 'speaker', 'appliance', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'vacuum', 'floorFan'];
 // house3d: wall plates (a smart or plain wall switch, a smart plug / outlet) and "dumb" devices
 // (no smart chip of their own: a ceiling fan, a TV, a plain lamp...). A dumb device names the
 // plate (or smart plug) that powers it in "poweredBy"; it shows that plate's on/off state, and
@@ -17,7 +17,7 @@ export const hasFixedColour = (l) => LED_TYPES.includes(l.type) && !(l.type === 
   && !(l.capabilities || []).some((c) => c === 'color' || c === 'temp');
 export const ledState = (l) => (typeof l.led === 'string' && /^#[0-9a-f]{6}$/i.test(l.led)
   ? { color: l.led } : { temp: Number.isFinite(l.led) ? Math.min(6500, Math.max(2200, l.led)) : 3000, color: null });
-export const DEVICE_TYPES = ['ceilingFan', 'fan', 'tv', 'soundbar', 'speaker', 'appliance', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'floorFan'];
+export const DEVICE_TYPES = ['ceilingFan', 'fan', 'tv', 'soundbar', 'speaker', 'appliance', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'vacuum', 'floorFan'];
 const PLATE_Y = { switch: 1.2, outlet: 0.3 };
 
 // house3d: furniture tops (metres, matching three/furniture.js) that small devices stand on.
@@ -230,6 +230,16 @@ export function normalize(raw) {
     if (l.type === 'car' && l.scale != null) {
       need(Number.isFinite(l.scale) && l.scale >= 0.25 && l.scale <= 2, `Car "${l.id}": scale must be between 0.25 and 2`);
     }
+    if (l.type === 'vacuum') {
+      need(l.vacuumEntity == null || (typeof l.vacuumEntity === 'string' && /^vacuum\.[a-z0-9_]+$/.test(l.vacuumEntity)), `Vacuum "${l.id}": expected a vacuum entity`);
+      for (const key of ['xAttribute', 'yAttribute', 'mapAttribute', 'mapId']) {
+        need(l[key] == null || (typeof l[key] === 'string' && l[key].trim()), `Vacuum "${l.id}": ${key} must be non-empty text`);
+      }
+      need(Boolean(l.mapAttribute) === Boolean(l.mapId), `Vacuum "${l.id}": map attribute and expected map ID must be set together`);
+      need(l.coordinateScale == null || (Number.isFinite(l.coordinateScale) && l.coordinateScale > 0), `Vacuum "${l.id}": coordinate scale must be positive`);
+      need(l.coordinateRotation == null || Number.isFinite(l.coordinateRotation), `Vacuum "${l.id}": coordinate rotation must be finite`);
+      need(l.invertY == null || typeof l.invertY === 'boolean', `Vacuum "${l.id}": invertY must be a boolean`);
+    }
     return {
       ...l,
       name: l.name || l.id,
@@ -259,7 +269,7 @@ export function normalize(raw) {
       out.y = l.y ?? PLATE_Y[l.type];
     }
     if (out.dumb || out.device) out.capabilities = [];
-    if (l.type === 'car') Object.assign(out, { dumb: true, poweredBy: null, link: null, tuya: null });
+    if (l.type === 'car' || l.type === 'vacuum') Object.assign(out, { dumb: true, poweredBy: null, link: null, tuya: null });
     if (l.type === 'tv') out.color = l.color || '#7fb0ff';
     if (l.type === 'washer') out.color = l.color || '#9cc8ff';   // running: a cool-lit drum
     if (l.type === 'dryer') out.color = l.color || '#ffb27a';    // running: a warm one

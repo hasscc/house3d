@@ -9,7 +9,7 @@ import { createPullUp } from './ui/pullup.js';
 import { icon } from './ui/icons.js';
 import { isNative, isPhone, post, incoming, haptic } from './bridge.js';
 import { publishWidgets, runWidgetAction } from './widgets.js';
-import { bindPlan, watch, resync, findGroups, setGroup, watchSun, watchPresence, watchCarCharging, restoreStandalone, tvPictureSource, loadTVPicture } from './ha.js';
+import { bindPlan, watch, resync, findGroups, setGroup, watchSun, watchPresence, watchCarCharging, watchVacuumPositions, restoreStandalone, tvPictureSource, loadTVPicture } from './ha.js';
 import { ZONE_COLORS } from './three/zones.js';
 import { initKiosk, toggleKiosk } from './kiosk.js';
 import { layoutPin, applyUiPrefs, showGroups } from './prefs.js';
@@ -132,6 +132,7 @@ async function boot() {
         if (target.kind === 'light') {
           const cfg = store.lightCfg.get(target.id);
           if (cfg.type === 'car') { panel.showCarStatus(cfg.id); return; }
+          if (cfg.type === 'vacuum') return;
           // house3d: a dumb device shows which wall plate powers it, instead of switching.
           if (cfg.dumb) {
             const src = cfg.poweredBy && store.lightCfg.get(cfg.poweredBy);
@@ -173,6 +174,7 @@ async function boot() {
     world.setCarCharging(id, status);
     panel.setCarStatus(id, status);
   });
+  watchVacuumPositions(config, (id, offset) => world.setVacuumPosition(id, offset));
 
   // house3d: auto-off timers (a plug's own, a countdown number, an automation): tiles, sheets and
   // a badge in 3D. Two items on one entity (a bike and its charger's plug) get one badge, on the device.
