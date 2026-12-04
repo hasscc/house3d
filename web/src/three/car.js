@@ -14,7 +14,7 @@ const portY = 0.905;
 const { rockerY } = CAR_SPECS;
 const portV = clamp((portY - rockerY) / (beltlineYAtZ(portZ) - rockerY), 0, 1);
 const portX = -bodyHalfWidthAtZ(portZ) * flankProfileFactor(portV, portZ);
-const POST = [-1.76, -2.16];
+const POST = [-1.48, -1.96];
 
 function curve(points) {
   return new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
@@ -42,9 +42,9 @@ function createCharging({ paint, glossBlack: trim, tireSidewall: rubber }) {
   const plug = at(box(0.142, 0.096, 0.099, trim, { r: 0.03 }), px - 0.072, py - 0.048, pz);
   const collar = at(box(0.037, 0.073, 0.076, caseWhite, { r: 0.014 }), px - 0.126, py - 0.037, pz);
   const path = curve([
-    [x + 0.08, 0.77, z], [x + 0.075, 0.49, z - 0.034], [x - 0.005, 0.19, z + 0.09],
-    [x + 0.14, 0.105, z + 0.36], [x + 0.45, 0.16, z + 0.54],
-    [px - 0.26, 0.52, pz + 0.14], [px - 0.14, py - 0.045, pz],
+    [x + 0.08, 0.77, z], [x + 0.07, 0.47, z - 0.025],
+    [x + 0.02, 0.19, z + 0.10], [x + 0.08, 0.14, z + 0.28],
+    [px - 0.24, 0.46, pz - 0.035], [px - 0.14, py - 0.045, pz],
   ]);
   const cable = tubing(path, 0.024, rubber, 32);
   cable.name = 'Charge cable';
