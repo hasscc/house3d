@@ -87,6 +87,7 @@ function vacuumMotion(robot) {
   const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const pos = robot.position;
   let fromX = 0, fromZ = 0, toX = 0, toZ = 0;
+  let fromYaw = 0, toYaw = 0;
   let elapsed = 0, duration = 0, phase = 0;
 
   function drawRing() {
@@ -111,12 +112,24 @@ function vacuumMotion(robot) {
       ring.visible = ringVisible;
       if (ring.visible) drawRing();
       if (!robot.visible) { duration = 0; return; }
-      // Rotate back into the dock's local axes without changing the robot's facing.
+      // Convert the plan offset into the dock's local axes.
       const [x, z] = offset, c = Math.cos(rotation), s = Math.sin(rotation);
       const nx = x * c - z * s, nz = z * c + x * s;
+      if (!visible || docked) {
+        fromYaw = toYaw = robot.rotation.y = 0;
+      } else if (nx !== toX || nz !== toZ) {
+        const dx = nx - pos.x, dz = nz - pos.z;
+        fromYaw = robot.rotation.y;
+        // Ignore small coordinate jitter; the model's nose points along local +Z.
+        if (Math.hypot(dx, dz) >= 0.03) {
+          const delta = Math.atan2(dx, dz) - fromYaw;
+          toYaw = fromYaw + Math.atan2(Math.sin(delta), Math.cos(delta));
+        }
+      }
       if (!visible || docked || reduced?.matches) {
         pos.x = toX = nx;
         pos.z = toZ = nz;
+        robot.rotation.y = toYaw;
         duration = 0;
       } else if (nx !== toX || nz !== toZ) {
         fromX = pos.x; fromZ = pos.z;
@@ -134,6 +147,8 @@ function vacuumMotion(robot) {
         const k = t * t * (3 - 2 * t);
         pos.x = t === 1 ? toX : fromX + (toX - fromX) * k;
         pos.z = t === 1 ? toZ : fromZ + (toZ - fromZ) * k;
+        const turn = !onFloor || reduced?.matches ? 1 : Math.min(1, elapsed / 0.3);
+        robot.rotation.y = fromYaw + (toYaw - fromYaw) * turn * turn * (3 - 2 * turn);
         if (t === 1) duration = 0;
         changed = true;
       }

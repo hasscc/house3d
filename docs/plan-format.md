@@ -39,7 +39,7 @@ Every item is centred on `pos` (`[x, z]` metres, x east, z south) and faces +z b
 | `xAttribute`, `yAttribute`, `coordinateScale`, `coordinateRotation`, `invertY` | vacuum | Names of the two relative coordinate attributes. A literal key takes precedence over a dotted path. Multiply both coordinates by `coordinateScale` (positive, default `1`; use `0.001` for mm), optionally invert Y, then rotate in plan axes (`+90` turns south toward east). The resulting offset is added to the dock. |
 | `mapAttribute`, `mapId` | vacuum | Optional pair: attribute path and expected map ID (text). A mismatch hides the robot, not the dock. Docked state parks it at the anchor without coordinates. Paused state can retain its last valid point; other missing coordinates and unavailable state hide the robot. |
 
-The robot glides between reported positions at up to 0.2 metres per second without predicting a path. Cleaning shows a green pulse around the robot; an offline entity shows a red pulse at the dock, not a guessed robot location. With reduced motion enabled, rings are static and positions update immediately.
+The robot glides between reported positions at up to 0.2 metres per second without predicting a path. It turns toward its displayed movement and realigns with the dock when Home Assistant reports `docked`. Cleaning shows a green pulse around the robot; an offline entity shows a red pulse at the dock, not a guessed robot location. With reduced motion enabled, rings are static and pose changes are immediate.
 
 ## Found automatically (nothing to configure)
 
