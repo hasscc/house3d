@@ -138,7 +138,7 @@ DEVICE_SIZE = {
     'floor': (0.38, 0.38), 'table': (0.25, 0.25), 'fan': (0.4, 0.4), 'floorFan': (0.4, 0.22),
     'speaker': (0.24, 0.24), 'washer': (0.6, 0.63), 'dryer': (0.6, 0.63), 'fridge': (0.7, 0.7),
     'bike': (0.62, 1.86), 'presence': (0.07, 0.03), 'soundbar': None, 'tv': None, 'appliance': None,
-    'car': (2.0, 4.9),
+    'car': (2.0, 5.02),
 }
 DEVICE_HEIGHT = {'fridge': 1.92, 'washer': 0.85, 'dryer': 0.85, 'bike': 1.1, 'car': 1.8}
 ON_SURFACE_ONLY = {'table', 'tv', 'soundbar'}   # these must stand on furniture

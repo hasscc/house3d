@@ -49,7 +49,7 @@ const FACING_TYPES = ['speaker', 'tv', 'fan', 'washer', 'dryer', 'fridge', 'pres
 // footprint [width, depth] of devices drawn as boxes on the plan (matches three/lights.js)
 const BOX_TYPES = {
   fridge: () => [0.7, 0.68], washer: () => [0.6, 0.6], dryer: () => [0.6, 0.6], bike: () => [0.62, 1.86], floorFan: () => [0.38, 0.22],
-  car: () => [2.0, 4.9],
+  car: () => [2.0, 5.02],
   tv: (l) => [(l.length ?? 1.25) + 0.03, 0.1], appliance: (l) => [l.length ?? 0.4, l.length ?? 0.4], speaker: () => [0.22, 0.2],
 }; // drawn with an arrow on the side they face (the soundbar too)
 function planGlyph(name, x, y, size, counterRot = 0) {
@@ -1508,7 +1508,7 @@ export async function bootEditor(root) {
       h('datalist', { id: 'dl-car-sensors' }, ids.map((id) => h('option', { value: id }))),
       field('Charging cable connected', 'plugConnected'), field('Charging in progress', 'charging'),
       field('Vehicle powered on', 'powered'),
-      bind('Body colour', h('input', { type: 'color' }), { ...prop(item, 'color', '#535d70'), event: 'change' }));
+      bind('Body colour', h('input', { type: 'color' }), { ...prop(item, 'color', '#303540'), event: 'change' }));
   }
 
   // house3d: a switch (input_boolean) that makes this lamp's colour follow something (e.g. the TV picture)
