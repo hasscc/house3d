@@ -123,7 +123,7 @@ function vacuumMotion(robot) {
         toX = nx; toZ = nz;
         elapsed = 0;
         // Smoothstep peaks at 1.5× average speed. Don't cap duration on long hops.
-        duration = Math.max(1.2, 1.5 * Math.hypot(toX - fromX, toZ - fromZ) / 0.25);
+        duration = Math.max(1.2, 1.5 * Math.hypot(toX - fromX, toZ - fromZ) / 0.2);
       }
     },
     update(dt, onFloor) {
