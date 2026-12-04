@@ -539,15 +539,21 @@ export function watchCarCharging(config, cb, { interval = 500 } = {}) {
 
 export function watchVacuumPositions(config, cb, { interval = 500 } = {}) {
   const vacuums = config.lights.filter((l) => l.type === 'vacuum' && l.vacuumEntity)
-    .map((l) => ({ l, track: trackVacuum(l), previous: null }));
+    .map((l) => ({ l, track: trackVacuum(l), previous: null, cleaning: false, docked: false }));
   if (!vacuums.length) return () => {};
   const tick = () => {
     const states = getHass()?.states;
     for (const item of vacuums) {
-      const next = item.track(states?.[item.l.vacuumEntity]);
-      if (next?.[0] === item.previous?.[0] && next?.[1] === item.previous?.[1]) continue;
+      const entity = states?.[item.l.vacuumEntity];
+      const next = item.track(entity);
+      const cleaning = next !== null && entity.state === 'cleaning';
+      const docked = next !== null && entity.state === 'docked';
+      if (next?.[0] === item.previous?.[0] && next?.[1] === item.previous?.[1] &&
+          cleaning === item.cleaning && docked === item.docked) continue;
       item.previous = next;
-      cb(item.l.id, next);
+      item.cleaning = cleaning;
+      item.docked = docked;
+      cb(item.l.id, next, { cleaning, docked });
     }
   };
   tick();

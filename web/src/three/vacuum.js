@@ -76,6 +76,71 @@ function turned(profile, material, segments) {
   return new THREE.Mesh(new THREE.LatheGeometry(points, segments), material);
 }
 
+function vacuumMotion(robot) {
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.192, 0.205, 40),
+    new THREE.MeshBasicMaterial({ color: '#42dfbd', transparent: true, opacity: 0.6, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.012;
+  ring.visible = false;
+  robot.add(ring);
+  const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const pos = robot.position;
+  let fromX = 0, fromZ = 0, toX = 0, toZ = 0;
+  let elapsed = 0, duration = 0, phase = 0;
+
+  function drawRing() {
+    const t = reduced?.matches ? 0 : phase;
+    ring.scale.setScalar(1 + t * 0.55);
+    ring.material.opacity = 0.6 * (1 - t);
+  }
+
+  return {
+    set(offset, rotation, { cleaning = false, docked = false } = {}) {
+      const visible = robot.visible;
+      robot.visible = offset !== null;
+      if (ring.visible !== cleaning) phase = 0;
+      ring.visible = robot.visible && cleaning;
+      if (ring.visible) drawRing();
+      if (!offset) { duration = 0; return; }
+      // Rotate back into the dock's local axes without changing the robot's facing.
+      const [x, z] = offset, c = Math.cos(rotation), s = Math.sin(rotation);
+      const nx = x * c - z * s, nz = z * c + x * s;
+      if (!visible || docked || reduced?.matches) {
+        pos.x = toX = nx;
+        pos.z = toZ = nz;
+        duration = 0;
+      } else if (nx !== toX || nz !== toZ) {
+        fromX = pos.x; fromZ = pos.z;
+        toX = nx; toZ = nz;
+        elapsed = 0;
+        duration = Math.min(1, Math.max(0.25, Math.hypot(toX - fromX, toZ - fromZ) * 0.45));
+      }
+    },
+    update(dt, onFloor) {
+      let changed = false;
+      if (duration > 0) {
+        elapsed += dt;
+        const t = !onFloor || reduced?.matches ? 1 : Math.min(1, elapsed / duration);
+        const k = t * t * (3 - 2 * t);
+        pos.x = t === 1 ? toX : fromX + (toX - fromX) * k;
+        pos.z = t === 1 ? toZ : fromZ + (toZ - fromZ) * k;
+        if (t === 1) duration = 0;
+        changed = true;
+      }
+      if (onFloor && ring.visible && phase !== 0 && reduced?.matches) {
+        phase = 0;
+        drawRing();
+        changed = true;
+      } else if (onFloor && ring.visible && !reduced?.matches) {
+        phase = (phase + dt / 1.25) % 1;
+        drawRing();
+        changed = true;
+      }
+      return onFloor && changed;
+    },
+  };
+}
+
 /** Floor-standing fixture in metres. The robot's ground-level origin is its docked drive pivot. */
 export function createVacuum() {
   const white = mat('#ecebea', { rough: 0.48 });
@@ -126,5 +191,5 @@ export function createVacuum() {
       x - 0.0135, WHEEL_RADIUS, WHEEL_Z));
   }
 
-  return { parts, glow: [], lights: [], hit: [0.46, 0.60, 0.62, 0.30], robot };
+  return { parts, glow: [], lights: [], hit: [0.46, 0.60, 0.62, 0.30], robot, vacuum: vacuumMotion(robot) };
 }

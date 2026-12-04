@@ -179,7 +179,7 @@ export async function bootIsland(root) {
       },
     });
     world.setInsets(0, 0);
-    watchVacuumPositions(config, (id, offset) => world.setVacuumPosition(id, offset));
+    watchVacuumPositions(config, (id, offset, status) => world.setVacuumPosition(id, offset, status));
     new ResizeObserver(() => world.resize()).observe(canvas);
   } catch (error) {
     console.error(error); // no WebGL: the island still works as a remote

@@ -39,6 +39,8 @@ Every item is centred on `pos` (`[x, z]` metres, x east, z south) and faces +z b
 | `xAttribute`, `yAttribute`, `coordinateScale`, `coordinateRotation`, `invertY` | vacuum | Names of the two relative coordinate attributes. A literal key takes precedence over a dotted path. Multiply both coordinates by `coordinateScale` (positive, default `1`; use `0.001` for mm), optionally invert Y, then rotate in plan axes (`+90` turns south toward east). The resulting offset is added to the dock. |
 | `mapAttribute`, `mapId` | vacuum | Optional pair: attribute path and expected map ID (text). A mismatch hides the robot, not the dock. Docked state parks it at the anchor without coordinates. Paused state can retain its last valid point; other missing coordinates and unavailable state hide the robot. |
 
+The robot glides between reported positions without predicting a path. Only `cleaning` shows a pulsing ring; with reduced motion enabled, the ring is static and position changes are immediate.
+
 ## Found automatically (nothing to configure)
 
 - **HA groups** (any entity with an `entity_id` member list, nested ones expanded) become group chips and rounded floor zones.

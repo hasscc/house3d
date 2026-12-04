@@ -174,7 +174,7 @@ async function boot() {
     world.setCarCharging(id, status);
     panel.setCarStatus(id, status);
   });
-  watchVacuumPositions(config, (id, offset) => world.setVacuumPosition(id, offset));
+  watchVacuumPositions(config, (id, offset, status) => world.setVacuumPosition(id, offset, status));
 
   // house3d: auto-off timers (a plug's own, a countdown number, an automation): tiles, sheets and
   // a badge in 3D. Two items on one entity (a bike and its charger's plug) get one badge, on the device.

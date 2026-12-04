@@ -525,6 +525,7 @@ export class LightUnit {
     this.charging = f.charging;
     if (this.charging) this.group.add(this.charging.root);
     this.robot = f.robot;
+    this.vacuum = f.vacuum;
     if (this.robot) {
       this.robot.position.y = cfg.y ?? 0;
       this.robot.visible = false;
@@ -630,6 +631,7 @@ export class LightUnit {
 
   update(dt) {
     let extra = this.charging?.update(dt) || false;
+    if (this.vacuum?.update(dt, this.group.visible)) extra = true;
     if (this.flash > 0) {
       this.flash = Math.max(0, this.flash - dt);
       const t = this.flash;

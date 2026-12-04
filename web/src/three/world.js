@@ -1104,17 +1104,10 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
       wake();
     },
 
-    setVacuumPosition(id, offset) {
+    setVacuumPosition(id, offset, status) {
       const unit = lights.get(id);
-      if (!unit?.robot) return;
-      unit.robot.visible = offset !== null;
-      if (offset) {
-        // The offset is already in plan axes; undo the parent dock rotation.
-        const [x, z] = offset;
-        const a = unit.group.rotation.y, c = Math.cos(a), s = Math.sin(a);
-        unit.robot.position.x = x * c - z * s;
-        unit.robot.position.z = z * c + x * s;
-      }
+      if (!unit?.vacuum) return;
+      unit.vacuum.set(offset, unit.group.rotation.y, status);
       wake();
     },
 
