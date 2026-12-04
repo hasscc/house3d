@@ -13,6 +13,7 @@ import { bindPlan, watch, resync, findGroups, setGroup, watchSun, watchPresence,
 import { ZONE_COLORS } from './three/zones.js';
 import { initKiosk, toggleKiosk } from './kiosk.js';
 import { layoutPin, applyUiPrefs, showGroups } from './prefs.js';
+import { openVacuumURL } from './vacuum-url.js';
 applyUiPrefs(); // house3d: html.lowpower (flat controls over the 3D view) on low-power devices
 import { initWake } from './wake.js';
 import { watchTimers } from './timers.js';
@@ -124,6 +125,7 @@ async function boot() {
     function holdTarget(target) {
         if (target.kind === 'ac' || target.kind === 'group') { panel.openSheet({ kind: target.kind, id: target.id }); return; } // house3d: a zone = its group's sheet
         const cfg = store.lightCfg.get(target.id);
+        if (cfg.type === 'vacuum') return;
         if (cfg.dumb || (cfg.plate && !isLinked(cfg))) { handlePick(target); return; } // nothing to adjust: show its switch
         panel.openSheet({ kind: 'light', id: target.id });
     }
@@ -132,7 +134,7 @@ async function boot() {
         if (target.kind === 'light') {
           const cfg = store.lightCfg.get(target.id);
           if (cfg.type === 'car') { panel.showCarStatus(cfg.id); return; }
-          if (cfg.type === 'vacuum') return;
+          if (cfg.type === 'vacuum') { openVacuumURL(cfg.url); return; }
           // house3d: a dumb device shows which wall plate powers it, instead of switching.
           if (cfg.dumb) {
             const src = cfg.poweredBy && store.lightCfg.get(cfg.poweredBy);

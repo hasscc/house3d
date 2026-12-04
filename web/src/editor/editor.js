@@ -1534,6 +1534,9 @@ export async function bootEditor(root) {
       })),
       bind('Invert map Y axis', h('input', { type: 'checkbox' }), { ...prop(item, 'invertY', false), event: 'change' }),
       row(field('Map ID attribute (optional)', 'mapAttribute'), field('Expected map ID', 'mapId')),
+      bind('Open URL on click (optional)', h('input', { type: 'text', inputmode: 'url', spellcheck: 'false', placeholder: '/vacuum-dashboard' }), {
+        ...optional(item, 'url'), parse: (v) => v.trim(), event: 'change',
+      }),
       h('p.note', 'Place the anchor at the centre of the robot when docked. Enter relative coordinate attribute names (for example, map_data.x_to_dock). Set both map ID fields or leave both empty. The editor preview shows the robot docked.'));
   }
 

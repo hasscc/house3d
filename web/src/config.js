@@ -1,4 +1,5 @@
 import { loadStoredPlan } from './ha.js';
+import { vacuumURL } from './vacuum-url.js';
 
 // Loads and normalises a floor plan ("home.json"). Everything the 3D scene and the UI
 // know about the apartment comes from this one document, so swapping the file swaps the home.
@@ -232,6 +233,7 @@ export function normalize(raw) {
     }
     if (l.type === 'vacuum') {
       need(l.vacuumEntity == null || (typeof l.vacuumEntity === 'string' && /^vacuum\.[a-z0-9_]+$/.test(l.vacuumEntity)), `Vacuum "${l.id}": expected a vacuum entity`);
+      need(l.url == null || vacuumURL(l.url), `Vacuum "${l.id}": URL must be HTTP(S) or a path starting with /`);
       for (const key of ['xAttribute', 'yAttribute', 'mapAttribute', 'mapId']) {
         need(l[key] == null || (typeof l[key] === 'string' && l[key].trim()), `Vacuum "${l.id}": ${key} must be non-empty text`);
       }

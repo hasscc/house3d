@@ -186,7 +186,7 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
     for (const [id, { group }] of floors) group.visible = levelById.get(id).elevation <= level.elevation;
     for (const unit of [...lights.values(), ...acs.values()]) unit.group.visible = unit.cfg.level === level.id;
     hitTargets = [
-      ...[...lights.values()].filter((u) => u.group.visible).map((u) => u.hit),
+      ...[...lights.values()].filter((u) => u.group.visible).flatMap((u) => u.robotHit ? [u.hit, u.robotHit] : [u.hit]),
       ...[...acs.values()].filter((u) => u.group.visible).map((u) => u.hit),
       ...floors.get(level.id).house.floors,
     ];
@@ -744,7 +744,9 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
   function screenAnchor(t) {
     const unit = unitOf(t);
     if (!unit) return null;
-    unit.anchor(v).project(camera);
+    if (t.robot && unit.robotHit) unit.robotHit.getWorldPosition(v);
+    else unit.anchor(v);
+    v.project(camera);
     return { x: (v.x * 0.5 + 0.5) * width, y: (-v.y * 0.5 + 0.5) * height };
   }
 

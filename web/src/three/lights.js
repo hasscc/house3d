@@ -569,6 +569,17 @@ export class LightUnit {
     this.hit.visible = false;
     this.hit.userData = { kind: 'light', id: cfg.id };
     this.group.add(this.hit);
+    if (this.robot && cfg.url) {
+      const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.12, 16), this.hit.material);
+      hit.position.y = 0.06;
+      hit.visible = false;
+      hit.userData = { ...this.hit.userData, robot: true };
+      hit.raycast = (raycaster, hits) => {
+        if (this.robot.visible) THREE.Mesh.prototype.raycast.call(hit, raycaster, hits);
+      };
+      this.robot.add(hit);
+      this.robotHit = hit;
+    }
 
     this.level = 0;        // eased 0..1 output
     this.goal = 0;

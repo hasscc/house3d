@@ -12,6 +12,7 @@ import { lightColor } from '../three/lights.js';
 import { MODE_COLORS } from '../three/ac.js';
 import { post, incoming, isNative } from '../bridge.js';
 import { watchVacuumPositions } from '../ha.js';
+import { openVacuumURL } from '../vacuum-url.js';
 
 const MODE_LABEL = { cool: 'Cool', heat: 'Heat', dry: 'Dry', fan: 'Fan', auto: 'Auto' };
 const NAVY = new THREE.Color('#17274f');
@@ -170,7 +171,11 @@ export async function bootIsland(root) {
       onHover: () => {},
       onPick(target) {
         if (!target) return;
-        if (target.kind === 'light') store.toggleLight(target.id);
+        if (target.kind === 'light') {
+          const cfg = store.lightCfg.get(target.id);
+          if (cfg?.type === 'vacuum') openVacuumURL(cfg.url);
+          else store.toggleLight(target.id);
+        }
         else if (target.kind === 'ac') store.setAC(target.id, { on: !state.acs[target.id].on });
         else if (target.kind === 'room') {
           focused = focused === target.id ? null : target.id;
