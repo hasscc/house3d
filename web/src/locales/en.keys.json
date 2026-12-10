@@ -1,29 +1,88 @@
 [
   {
+    "key": "— its own room —",
+    "at": "web/src/editor/editor.js:1780"
+  },
+  {
+    "key": "— none / its own —",
+    "at": "web/src/editor/editor.js:1880"
+  },
+  {
     "key": "“{name}” switches it off {time} after it comes on.",
-    "at": "web/src/ui/panel.js:1096",
+    "at": "web/src/ui/panel.js:1097",
     "placeholders": [
       "name",
       "time"
     ]
   },
   {
+    "key": "{device} · waiting {seconds} s",
+    "at": "web/src/editor/connections.js:302",
+    "placeholders": [
+      "device",
+      "seconds"
+    ]
+  },
+  {
+    "key": "{device} (not found now)",
+    "at": "web/src/editor/connections.js:40",
+    "placeholders": [
+      "device"
+    ]
+  },
+  {
+    "key": "{device} (offline)",
+    "at": "web/src/editor/connections.js:23",
+    "placeholders": [
+      "device"
+    ]
+  },
+  {
+    "key": "{device} saved a newer plan. Saving here replaces it.",
+    "at": "web/src/editor/editor.js:2571",
+    "placeholders": [
+      "device"
+    ]
+  },
+  {
+    "key": "{distance} m · seen in {photos}",
+    "at": "web/src/editor/editor.js:1761",
+    "placeholders": [
+      "distance",
+      "photos"
+    ]
+  },
+  {
     "key": "{entity} is not in Home Assistant right now",
-    "at": "web/src/ui/panel.js:1030",
+    "at": "web/src/ui/panel.js:1031",
     "placeholders": [
       "entity"
     ]
   },
   {
+    "key": "{floor} is empty",
+    "at": "web/src/editor/editor.js:514",
+    "placeholders": [
+      "floor"
+    ]
+  },
+  {
+    "key": "{floor} shows faintly under this floor, with its stairs, so walls and stairs line up.",
+    "at": "web/src/editor/editor.js:1733",
+    "placeholders": [
+      "floor"
+    ]
+  },
+  {
     "key": "{fps} fps",
-    "at": "web/src/ui/panel.js:752",
+    "at": "web/src/ui/panel.js:753",
     "placeholders": [
       "fps"
     ]
   },
   {
     "key": "{gpu} · started {quality} ({source})",
-    "at": "web/src/ui/panel.js:740",
+    "at": "web/src/ui/panel.js:741",
     "placeholders": [
       "gpu",
       "quality",
@@ -70,6 +129,20 @@
     ]
   },
   {
+    "key": "{info} · offline",
+    "at": "web/src/editor/connections.js:409",
+    "placeholders": [
+      "info"
+    ]
+  },
+  {
+    "key": "{key} while dragging",
+    "at": "web/src/editor/editor.js:1687",
+    "placeholders": [
+      "key"
+    ]
+  },
+  {
     "key": "{m}m",
     "at": "web/src/ui/panel.js:41",
     "placeholders": [
@@ -78,7 +151,7 @@
   },
   {
     "key": "{mode} {temp}°",
-    "at": "web/src/ui/panel.js:1225",
+    "at": "web/src/ui/panel.js:1226",
     "placeholders": [
       "mode",
       "temp"
@@ -87,16 +160,115 @@
   },
   {
     "key": "{ms} ms",
-    "at": "web/src/ui/panel.js:674",
+    "at": "web/src/ui/panel.js:675",
     "placeholders": [
       "ms"
     ]
   },
   {
+    "key": "{n} ACs",
+    "at": "web/src/editor/editor.js:621",
+    "plural": true,
+    "one": "{n} AC",
+    "placeholders": [
+      "n"
+    ]
+  },
+  {
+    "key": "{n} additions",
+    "at": "web/src/editor/editor.js:1749",
+    "plural": true,
+    "one": "{n} addition",
+    "placeholders": [
+      "n"
+    ]
+  },
+  {
+    "key": "{n} connected",
+    "at": "web/src/editor/connections.js:94",
+    "placeholders": [
+      "n"
+    ]
+  },
+  {
+    "key": "{n} devices",
+    "at": "web/src/editor/connections.js:113",
+    "plural": true,
+    "one": "{n} device",
+    "placeholders": [
+      "n"
+    ]
+  },
+  {
+    "key": "{n} devices · sent {when}",
+    "at": "web/src/editor/connections.js:336",
+    "plural": true,
+    "one": "{n} device · sent {when}",
+    "placeholders": [
+      "n",
+      "when"
+    ]
+  },
+  {
+    "key": "{n} devices from {name}",
+    "at": "web/src/editor/connections.js:107",
+    "plural": true,
+    "one": "{n} device from {name}",
+    "placeholders": [
+      "n",
+      "name"
+    ]
+  },
+  {
+    "key": "{n} devices from your iPhone",
+    "at": "web/src/editor/connections.js:108",
+    "plural": true,
+    "one": "{n} device from your iPhone",
+    "placeholders": [
+      "n"
+    ]
+  },
+  {
+    "key": "{n} devices in your account",
+    "at": "web/src/editor/editor.js:2024",
+    "plural": true,
+    "one": "{n} device in your account",
+    "placeholders": [
+      "n"
+    ]
+  },
+  {
     "key": "{n} draws",
-    "at": "web/src/ui/panel.js:753",
+    "at": "web/src/ui/panel.js:754",
     "plural": true,
     "one": "{n} draw",
+    "placeholders": [
+      "n"
+    ]
+  },
+  {
+    "key": "{n} floors",
+    "at": "web/src/editor/editor.js:624",
+    "plural": true,
+    "one": "{n} floor",
+    "placeholders": [
+      "n"
+    ]
+  },
+  {
+    "key": "{n} lights",
+    "at": "web/src/editor/editor.js:620",
+    "plural": true,
+    "one": "{n} light",
+    "placeholders": [
+      "n"
+    ]
+  },
+  {
+    "key": "{n} linked to real devices",
+    "at": "web/src/editor/editor.js:622",
+    "plural": true,
+    "one": "{n} linked to a real device",
     "placeholders": [
       "n"
     ]
@@ -109,8 +281,17 @@
     ]
   },
   {
+    "key": "{n} moves",
+    "at": "web/src/editor/editor.js:1749",
+    "plural": true,
+    "one": "{n} move",
+    "placeholders": [
+      "n"
+    ]
+  },
+  {
     "key": "{n} of {total} on",
-    "at": "web/src/ui/panel.js:1296",
+    "at": "web/src/ui/panel.js:1297",
     "plural": true,
     "one": "{n} of {total} on",
     "placeholders": [
@@ -121,14 +302,51 @@
   },
   {
     "key": "{n} on",
-    "at": "web/src/ui/panel.js:1048",
+    "at": "web/src/ui/panel.js:1049",
+    "placeholders": [
+      "n"
+    ]
+  },
+  {
+    "key": "{n} photos",
+    "at": "web/src/editor/editor.js:1751",
+    "plural": true,
+    "one": "{n} photo",
+    "placeholders": [
+      "n"
+    ]
+  },
+  {
+    "key": "{n} rooms",
+    "at": "web/src/editor/editor.js:619",
+    "plural": true,
+    "one": "{n} room",
+    "placeholders": [
+      "n"
+    ]
+  },
+  {
+    "key": "{n} rooms copied from {floor}",
+    "at": "web/src/editor/editor.js:476",
+    "plural": true,
+    "one": "{n} room copied from {floor}",
+    "placeholders": [
+      "floor",
+      "n"
+    ]
+  },
+  {
+    "key": "{n} rules",
+    "at": "web/src/editor/editor.js:723",
+    "plural": true,
+    "one": "{n} rule",
     "placeholders": [
       "n"
     ]
   },
   {
     "key": "{n}/{total} on · hold for controls",
-    "at": "web/src/ui/panel.js:1221",
+    "at": "web/src/ui/panel.js:1222",
     "placeholders": [
       "n",
       "total"
@@ -153,22 +371,43 @@
     ]
   },
   {
+    "key": "{name} · click for its settings",
+    "at": "web/src/editor/editor.js:500",
+    "placeholders": [
+      "name"
+    ]
+  },
+  {
+    "key": "{name} · room",
+    "at": "web/src/editor/connections.js:441",
+    "placeholders": [
+      "name"
+    ]
+  },
+  {
+    "key": "{name} added",
+    "at": "web/src/editor/editor.js:415",
+    "placeholders": [
+      "name"
+    ]
+  },
+  {
     "key": "{name} follows the picture",
-    "at": "web/src/ui/panel.js:858",
+    "at": "web/src/ui/panel.js:859",
     "placeholders": [
       "name"
     ]
   },
   {
     "key": "{name} is a plain switch",
-    "at": "web/src/main.js:148",
+    "at": "web/src/main.js:151",
     "placeholders": [
       "name"
     ]
   },
   {
     "key": "{name} is a plain switch for {devices}",
-    "at": "web/src/main.js:147",
+    "at": "web/src/main.js:150",
     "placeholders": [
       "devices",
       "name"
@@ -176,7 +415,7 @@
   },
   {
     "key": "{name} is powered by {switch}",
-    "at": "web/src/main.js:140",
+    "at": "web/src/main.js:143",
     "placeholders": [
       "name",
       "switch"
@@ -184,7 +423,7 @@
   },
   {
     "key": "{name} is powered by {switch} (a plain switch)",
-    "at": "web/src/main.js:141",
+    "at": "web/src/main.js:144",
     "placeholders": [
       "name",
       "switch"
@@ -198,6 +437,14 @@
     ]
   },
   {
+    "key": "{name} removed · {shortcut} brings it back",
+    "at": "web/src/editor/editor.js:433",
+    "placeholders": [
+      "name",
+      "shortcut"
+    ]
+  },
+  {
     "key": "{name} settings",
     "at": "web/src/ui/panel.js:286",
     "placeholders": [
@@ -206,7 +453,7 @@
   },
   {
     "key": "{name}: {error}",
-    "at": "web/src/ui/panel.js:882",
+    "at": "web/src/ui/panel.js:883",
     "placeholders": [
       "error",
       "name"
@@ -214,7 +461,7 @@
   },
   {
     "key": "{name}: {n} devices · tap to switch, press and hold for brightness and colour",
-    "at": "web/src/ui/panel.js:1360",
+    "at": "web/src/ui/panel.js:1361",
     "plural": true,
     "one": "{name}: {n} device · tap to switch, press and hold for brightness and colour",
     "placeholders": [
@@ -224,14 +471,14 @@
   },
   {
     "key": "{name}: no switch or outlet set for it yet (editor → Powered by)",
-    "at": "web/src/main.js:139",
+    "at": "web/src/main.js:142",
     "placeholders": [
       "name"
     ]
   },
   {
     "key": "{percent} %",
-    "at": "web/src/ui/panel.js:843",
+    "at": "web/src/ui/panel.js:844",
     "placeholders": [
       "percent"
     ]
@@ -244,29 +491,47 @@
     ]
   },
   {
+    "key": "{room} · {moves} · {additions}",
+    "at": "web/src/editor/editor.js:1748",
+    "placeholders": [
+      "additions",
+      "moves",
+      "room"
+    ]
+  },
+  {
     "key": "{room} · drag across a light tile to dim it, or click the lamp in the 3D view to toggle.",
-    "at": "web/src/ui/panel.js:1176",
+    "at": "web/src/ui/panel.js:1177",
     "placeholders": [
       "room"
     ]
   },
   {
     "key": "{room} · drag across a light tile to dim it, or tap the lamp in the 3D view to toggle.",
-    "at": "web/src/ui/panel.js:1175",
+    "at": "web/src/ui/panel.js:1176",
     "placeholders": [
       "room"
     ]
   },
   {
+    "key": "{rooms} · floor {floor} of {total}",
+    "at": "web/src/editor/editor.js:1706",
+    "placeholders": [
+      "floor",
+      "rooms",
+      "total"
+    ]
+  },
+  {
     "key": "{s} s",
-    "at": "web/src/ui/panel.js:842",
+    "at": "web/src/ui/panel.js:843",
     "placeholders": [
       "s"
     ]
   },
   {
     "key": "{s} s + sampling",
-    "at": "web/src/ui/panel.js:872",
+    "at": "web/src/ui/panel.js:873",
     "placeholders": [
       "s"
     ]
@@ -279,8 +544,15 @@
     ]
   },
   {
+    "key": "{service} disconnected",
+    "at": "web/src/editor/connections.js:168",
+    "placeholders": [
+      "service"
+    ]
+  },
+  {
     "key": "{size} at {ratio}×",
-    "at": "web/src/ui/panel.js:755",
+    "at": "web/src/ui/panel.js:756",
     "placeholders": [
       "ratio",
       "size"
@@ -288,7 +560,7 @@
   },
   {
     "key": "**{n} of {total}** lights on",
-    "at": "web/src/ui/panel.js:1267",
+    "at": "web/src/ui/panel.js:1268",
     "plural": true,
     "one": "**{n} of {total}** lights on",
     "placeholders": [
@@ -299,16 +571,29 @@
   },
   {
     "key": "**No** lights on",
-    "at": "web/src/ui/panel.js:1268",
+    "at": "web/src/ui/panel.js:1269",
     "note": "Keep the ** markers around the part drawn in bold."
   },
   {
+    "key": "•••••••• (saved — leave empty to keep)",
+    "at": "web/src/editor/editor.js:2097"
+  },
+  {
+    "key": "← Dashboard",
+    "at": "web/src/editor/editor.js:229"
+  },
+  {
     "key": "15 minutes less",
-    "at": "web/src/ui/panel.js:1082"
+    "at": "web/src/ui/panel.js:1083"
   },
   {
     "key": "15 minutes more",
-    "at": "web/src/ui/panel.js:1084"
+    "at": "web/src/ui/panel.js:1085"
+  },
+  {
+    "key": "3D",
+    "at": "web/src/editor/editor.js:2294",
+    "note": "Button that shows the 3D view."
   },
   {
     "key": "3D swing",
@@ -316,15 +601,51 @@
   },
   {
     "key": "3D view failed to start",
-    "at": "web/src/main.js:163"
+    "at": "web/src/main.js:166"
+  },
+  {
+    "key": "3D view failed to start: {error}",
+    "at": "web/src/editor/editor.js:711",
+    "placeholders": [
+      "error"
+    ]
+  },
+  {
+    "key": "A gap or a window in a wall",
+    "at": "web/src/editor/editor.js:1940"
+  },
+  {
+    "key": "A glowing figure shows who the sensor sees: at the measured distance in the direction it faces (turn it with Rotation or a right-drag), swaying while moving, and lying on the nearest bed when \"in bed\" is on.",
+    "at": "web/src/editor/editor.js:1560"
+  },
+  {
+    "key": "A Hue Bridge on this network. No account needed",
+    "at": "web/src/editor/connections.js:15"
   },
   {
     "key": "a quarter-resolution bloom instead of the full one",
-    "at": "web/src/ui/panel.js:685"
+    "at": "web/src/ui/panel.js:686"
+  },
+  {
+    "key": "A tap turns on the lights set to On; the next tap, while any of them is on, turns them off again.",
+    "at": "web/src/editor/editor.js:1969"
+  },
+  {
+    "key": "A temperature sensor in the same room. Without one, the AC’s own reading is used, or the temperature is estimated.",
+    "at": "web/src/editor/connections.js:432"
+  },
+  {
+    "key": "A wall plate. Link it to its Home Assistant switch below to switch it from the dashboard; unlinked, it is a plain switch that only shows which devices it powers. It snaps to the nearest wall of its room.",
+    "at": "web/src/editor/editor.js:1889"
+  },
+  {
+    "key": "AC",
+    "at": "web/src/editor/editor.js:606",
+    "note": "Short for air conditioner."
   },
   {
     "key": "AC {temp}°",
-    "at": "web/src/ui/panel.js:1274",
+    "at": "web/src/ui/panel.js:1275",
     "placeholders": [
       "temp"
     ]
@@ -363,8 +684,108 @@
     "text": "Heat"
   },
   {
+    "key": "Access ID",
+    "at": "web/src/editor/editor.js:2110"
+  },
+  {
+    "key": "Access ID / Client ID",
+    "at": "web/src/editor/editor.js:2095"
+  },
+  {
+    "key": "Access Secret",
+    "at": "web/src/editor/editor.js:2111"
+  },
+  {
+    "key": "Access Secret / Client Secret",
+    "at": "web/src/editor/editor.js:2097"
+  },
+  {
+    "key": "Access token",
+    "at": "web/src/editor/connections.js:243"
+  },
+  {
+    "key": "Active (part of the smart home)",
+    "at": "web/src/editor/editor.js:1787"
+  },
+  {
+    "key": "Add",
+    "at": "web/src/editor/editor.js:2286"
+  },
+  {
+    "key": "Add a device",
+    "at": "web/src/editor/editor.js:32"
+  },
+  {
+    "key": "Add a door",
+    "at": "web/src/editor/editor.js:32"
+  },
+  {
+    "key": "Add a door or window",
+    "at": "web/src/editor/editor.js:33"
+  },
+  {
+    "key": "Add a floor",
+    "at": "web/src/editor/editor.js:504"
+  },
+  {
+    "key": "Add a lamp",
+    "at": "web/src/editor/editor.js:31"
+  },
+  {
+    "key": "Add a room",
+    "at": "web/src/editor/editor.js:31"
+  },
+  {
+    "key": "Add a room first",
+    "at": "web/src/editor/editor.js:789"
+  },
+  {
+    "key": "Add a room to start.",
+    "at": "web/src/editor/editor.js:515"
+  },
+  {
+    "key": "Add a scene",
+    "at": "web/src/editor/editor.js:33"
+  },
+  {
+    "key": "Add a switch",
+    "at": "web/src/editor/editor.js:31"
+  },
+  {
+    "key": "Add a window",
+    "at": "web/src/editor/editor.js:32"
+  },
+  {
+    "key": "Add an air conditioner",
+    "at": "web/src/editor/editor.js:32"
+  },
+  {
+    "key": "Add an outlet",
+    "at": "web/src/editor/editor.js:31"
+  },
+  {
+    "key": "Add furniture",
+    "at": "web/src/editor/editor.js:33"
+  },
+  {
+    "key": "Add stairs",
+    "at": "web/src/editor/editor.js:33"
+  },
+  {
+    "key": "Add to the plan",
+    "at": "web/src/editor/editor.js:2310"
+  },
+  {
+    "key": "Address",
+    "at": "web/src/editor/connections.js:242"
+  },
+  {
+    "key": "Advanced: Tuya Cloud project instead",
+    "at": "web/src/editor/editor.js:2108"
+  },
+  {
     "key": "after {time}",
-    "at": "web/src/ui/panel.js:1117",
+    "at": "web/src/ui/panel.js:1118",
     "placeholders": [
       "time"
     ]
@@ -379,11 +800,19 @@
   },
   {
     "key": "AI access…",
-    "at": "web/src/main.js:356"
+    "at": "web/src/main.js:360"
+  },
+  {
+    "key": "Air conditioner",
+    "at": "web/src/editor/editor.js:595"
+  },
+  {
+    "key": "Air conditioners",
+    "at": "web/src/editor/connections.js:18"
   },
   {
     "key": "Airflow",
-    "at": "web/src/ui/panel.js:581"
+    "at": "web/src/ui/panel.js:582"
   },
   {
     "key": "airflow|Off",
@@ -405,6 +834,14 @@
     "note": "Room filter: every room of the home."
   },
   {
+    "key": "All ACs",
+    "at": "web/src/editor/editor.js:1976"
+  },
+  {
+    "key": "All lights (default)",
+    "at": "web/src/editor/editor.js:1972"
+  },
+  {
     "key": "All off",
     "at": "web/src/ui/panel.js:115"
   },
@@ -417,8 +854,72 @@
     "at": "web/src/ui/panel.js:102"
   },
   {
+    "key": "Apple lets only iPhone, iPad and App Store apps use HomeKit, so the iPhone app switches these devices. On the Mac they show what you set, but stay simulated.",
+    "at": "web/src/editor/connections.js:345"
+  },
+  {
+    "key": "Appliance",
+    "at": "web/src/editor/editor.js:40"
+  },
+  {
+    "key": "Applied {n} changes — check the plan, then “Save & apply”",
+    "at": "web/src/editor/editor.js:2145",
+    "plural": true,
+    "one": "Applied {n} change — check the plan, then “Save & apply”",
+    "placeholders": [
+      "n"
+    ]
+  },
+  {
+    "key": "Apply",
+    "at": "web/src/editor/editor.js:1766"
+  },
+  {
+    "key": "Apply selected",
+    "at": "web/src/editor/editor.js:1767"
+  },
+  {
+    "key": "Armchair",
+    "at": "web/src/editor/editor.js:44"
+  },
+  {
+    "key": "Arrange",
+    "at": "web/src/editor/editor.js:1725"
+  },
+  {
+    "key": "Arrows · {modifier}arrows",
+    "at": "web/src/editor/editor.js:1686",
+    "placeholders": [
+      "modifier"
+    ]
+  },
+  {
     "key": "as fast as it can",
-    "at": "web/src/ui/panel.js:872"
+    "at": "web/src/ui/panel.js:873"
+  },
+  {
+    "key": "Ask before turning off",
+    "at": "web/src/editor/editor.js:1638"
+  },
+  {
+    "key": "Ask before turning on or off",
+    "at": "web/src/editor/editor.js:1636"
+  },
+  {
+    "key": "Asking for the devices…",
+    "at": "web/src/editor/connections.js:134"
+  },
+  {
+    "key": "Asking: tapping it (tile, 3D or its sheet) shows a confirmation first; bulk actions never ask. Critical (a fridge, a server): bulk actions leave it alone, so it only ever changes when you switch it on purpose.",
+    "at": "web/src/editor/editor.js:1644"
+  },
+  {
+    "key": "at {position} · {photos}",
+    "at": "web/src/editor/editor.js:1764",
+    "placeholders": [
+      "photos",
+      "position"
+    ]
   },
   {
     "key": "Auto-off",
@@ -426,50 +927,141 @@
   },
   {
     "key": "Auto-off {time} after it comes on",
-    "at": "web/src/ui/panel.js:1112",
+    "at": "web/src/ui/panel.js:1113",
     "placeholders": [
       "time"
     ]
   },
   {
     "key": "Auto-off is off",
-    "at": "web/src/ui/panel.js:1113"
+    "at": "web/src/ui/panel.js:1114"
   },
   {
     "key": "Automatic",
-    "at": "web/src/ui/panel.js:653"
+    "at": "web/src/ui/panel.js:654"
+  },
+  {
+    "key": "Automatic (now {quality})",
+    "at": "web/src/editor/editor.js:1668",
+    "placeholders": [
+      "quality"
+    ]
+  },
+  {
+    "key": "Azimuth, °",
+    "at": "web/src/editor/editor.js:1675"
   },
   {
     "key": "Back",
-    "at": "web/src/ui/panel.js:511"
+    "at": "web/src/ui/panel.js:512"
+  },
+  {
+    "key": "Back to the dashboard",
+    "at": "web/src/editor/editor.js:227"
   },
   {
     "key": "Backlight from the picture",
-    "at": "web/src/ui/panel.js:983"
+    "at": "web/src/ui/panel.js:984"
+  },
+  {
+    "key": "Basement",
+    "at": "web/src/editor/editor.js:67"
+  },
+  {
+    "key": "Bathroom vanity",
+    "at": "web/src/editor/editor.js:47"
+  },
+  {
+    "key": "Bathtub",
+    "at": "web/src/editor/editor.js:48"
+  },
+  {
+    "key": "Bed",
+    "at": "web/src/editor/editor.js:46"
   },
   {
     "key": "Benchmark",
-    "at": "web/src/ui/panel.js:708"
+    "at": "web/src/ui/panel.js:709"
+  },
+  {
+    "key": "Bike",
+    "at": "web/src/editor/editor.js:41"
   },
   {
     "key": "bloom around lit lamps",
-    "at": "web/src/ui/panel.js:688"
+    "at": "web/src/ui/panel.js:689"
+  },
+  {
+    "key": "Body colour",
+    "at": "web/src/editor/editor.js:1576"
+  },
+  {
+    "key": "Bookshelf",
+    "at": "web/src/editor/editor.js:48"
+  },
+  {
+    "key": "Bridge",
+    "at": "web/src/editor/connections.js:294"
+  },
+  {
+    "key": "Bridge address",
+    "at": "web/src/editor/connections.js:322"
   },
   {
     "key": "Brighter",
-    "at": "web/src/ui/panel.js:1141"
+    "at": "web/src/ui/panel.js:1142"
+  },
+  {
+    "key": "Brightness",
+    "at": "web/src/editor/connections.js:19"
+  },
+  {
+    "key": "Brightness, temperature and colour per light are kept from the plan file; edit them there for fine control.",
+    "at": "web/src/editor/editor.js:1974"
+  },
+  {
+    "key": "Browser preview: the plan was downloaded instead of applied",
+    "at": "web/src/editor/editor.js:2158"
+  },
+  {
+    "key": "Browser storage is unavailable. This connection will be lost when you leave.",
+    "at": "web/src/editor/connections.js:217"
   },
   {
     "key": "Buffering",
     "at": "web/src/ui/panel.js:23"
   },
   {
+    "key": "Building",
+    "at": "web/src/editor/editor.js:1659"
+  },
+  {
     "key": "Cancel",
-    "at": "web/src/ui/panel.js:433"
+    "at": "web/src/editor/connections.js:305"
+  },
+  {
+    "key": "Car",
+    "at": "web/src/editor/editor.js:41"
+  },
+  {
+    "key": "Ceiling fan",
+    "at": "web/src/editor/editor.js:39"
+  },
+  {
+    "key": "Ceiling height, m",
+    "at": "web/src/editor/editor.js:1719"
+  },
+  {
+    "key": "Ceiling light",
+    "at": "web/src/editor/editor.js:37"
+  },
+  {
+    "key": "Central Europe",
+    "at": "web/src/editor/editor.js:78"
   },
   {
     "key": "Changes reach the TV while it is on. Fastest is about one sample every 0.7 s.",
-    "at": "web/src/ui/panel.js:852"
+    "at": "web/src/ui/panel.js:853"
   },
   {
     "key": "Charging",
@@ -477,7 +1069,7 @@
   },
   {
     "key": "Charging cable connected",
-    "at": "web/src/ui/panel.js:264"
+    "at": "web/src/editor/editor.js:1573"
   },
   {
     "key": "Charging cable connected · charging status unknown",
@@ -488,43 +1080,198 @@
     "at": "web/src/ui/panel.js:265"
   },
   {
+    "key": "Charging in progress",
+    "at": "web/src/editor/editor.js:1573"
+  },
+  {
     "key": "Charging status unknown",
     "at": "web/src/ui/panel.js:265"
   },
   {
+    "key": "China",
+    "at": "web/src/editor/editor.js:79"
+  },
+  {
+    "key": "Choose Home Assistant to connect this browser or home screen app.",
+    "at": "web/src/editor/connections.js:125"
+  },
+  {
+    "key": "Close",
+    "at": "web/src/editor/editor.js:2325"
+  },
+  {
+    "key": "Close details",
+    "at": "web/src/editor/editor.js:2543"
+  },
+  {
+    "key": "Coffee table",
+    "at": "web/src/editor/editor.js:44"
+  },
+  {
     "key": "Colour",
-    "at": "web/src/ui/panel.js:1171"
+    "at": "web/src/editor/connections.js:19"
+  },
+  {
+    "key": "Colour (hex, optional)",
+    "at": "web/src/editor/editor.js:1930"
   },
   {
     "key": "Colour {hex}",
-    "at": "web/src/ui/panel.js:1170",
+    "at": "web/src/ui/panel.js:1171",
     "placeholders": [
       "hex"
     ]
   },
   {
+    "key": "Colour follows",
+    "at": "web/src/editor/editor.js:1606"
+  },
+  {
     "key": "Colour sampled every",
-    "at": "web/src/ui/panel.js:850"
+    "at": "web/src/ui/panel.js:851"
   },
   {
     "key": "Colour temperature",
-    "at": "web/src/ui/panel.js:1150"
+    "at": "web/src/editor/editor.js:1894"
+  },
+  {
+    "key": "compass|N",
+    "at": "web/src/editor/editor.js:1031",
+    "context": "compass",
+    "text": "N"
+  },
+  {
+    "key": "Connect",
+    "at": "web/src/editor/connections.js:231"
+  },
+  {
+    "key": "Connected",
+    "at": "web/src/editor/connections.js:113"
+  },
+  {
+    "key": "Connected to Home Assistant",
+    "at": "web/src/editor/connections.js:222"
+  },
+  {
+    "key": "Connected, but no lamps, air conditioners or temperature sensors were found.",
+    "at": "web/src/editor/connections.js:138"
+  },
+  {
+    "key": "Connected, but this account has no devices yet.",
+    "at": "web/src/editor/editor.js:2022"
+  },
+  {
+    "key": "Connecting works inside the House Control app (this is the browser preview).",
+    "at": "web/src/editor/editor.js:2032"
+  },
+  {
+    "key": "Connecting…",
+    "at": "web/src/editor/connections.js:231"
+  },
+  {
+    "key": "Connections",
+    "at": "web/src/editor/connections.js:93"
   },
   {
     "key": "Cooler",
     "at": "web/src/ui/panel.js:375"
   },
   {
+    "key": "Coordinate rotation, °",
+    "at": "web/src/editor/editor.js:1591"
+  },
+  {
+    "key": "Coordinate scale",
+    "at": "web/src/editor/editor.js:1589"
+  },
+  {
+    "key": "Copy {name}",
+    "at": "web/src/editor/editor.js:517",
+    "placeholders": [
+      "name"
+    ]
+  },
+  {
+    "key": "Copy the rooms of {floor}",
+    "at": "web/src/editor/editor.js:1732",
+    "placeholders": [
+      "floor"
+    ]
+  },
+  {
+    "key": "Copy the rooms of {floor}, or start with one room as big as it and divide it up.",
+    "at": "web/src/editor/editor.js:515",
+    "placeholders": [
+      "floor"
+    ]
+  },
+  {
+    "key": "Could not export the plan: {error}",
+    "at": "web/src/editor/editor.js:2183",
+    "placeholders": [
+      "error"
+    ]
+  },
+  {
+    "key": "Could not fetch devices: {error}",
+    "at": "web/src/editor/editor.js:2020",
+    "placeholders": [
+      "error"
+    ]
+  },
+  {
     "key": "Could not find Home Assistant’s bars here (open it from the House 3D dashboard)",
-    "at": "web/src/main.js:99"
+    "at": "web/src/main.js:100"
+  },
+  {
+    "key": "Could not import the plan: {error}",
+    "at": "web/src/editor/editor.js:2208",
+    "placeholders": [
+      "error"
+    ]
+  },
+  {
+    "key": "Could not load the scan proposal: {error}",
+    "at": "web/src/editor/editor.js:193",
+    "placeholders": [
+      "error"
+    ]
   },
   {
     "key": "Could not open this home",
-    "at": "web/src/main.js:74"
+    "at": "web/src/main.js:75"
+  },
+  {
+    "key": "Could not read the file: {error}",
+    "at": "web/src/editor/editor.js:2213",
+    "placeholders": [
+      "error"
+    ]
+  },
+  {
+    "key": "Could not request a login code: {error}",
+    "at": "web/src/editor/editor.js:2078",
+    "placeholders": [
+      "error"
+    ]
+  },
+  {
+    "key": "Could not save the plan: {error}",
+    "at": "web/src/editor/editor.js:2168",
+    "placeholders": [
+      "error"
+    ]
+  },
+  {
+    "key": "Could not save Tuya Cloud settings: {error}",
+    "at": "web/src/editor/editor.js:2106",
+    "placeholders": [
+      "error"
+    ]
   },
   {
     "key": "CPU {ms} ms",
-    "at": "web/src/ui/panel.js:754",
+    "at": "web/src/ui/panel.js:755",
     "placeholders": [
       "ms"
     ]
@@ -535,31 +1282,91 @@
   },
   {
     "key": "Critical: All on/off, scenes and groups leave it alone",
-    "at": "web/src/ui/panel.js:291"
+    "at": "web/src/editor/editor.js:760"
+  },
+  {
+    "key": "Ctrl+scroll",
+    "at": "web/src/editor/editor.js:582"
+  },
+  {
+    "key": "Data center",
+    "at": "web/src/editor/editor.js:2112"
+  },
+  {
+    "key": "Decoration only",
+    "at": "web/src/editor/editor.js:1924"
+  },
+  {
+    "key": "Default 3000 K",
+    "at": "web/src/editor/editor.js:1876"
+  },
+  {
+    "key": "Default camera",
+    "at": "web/src/editor/editor.js:1674"
   },
   {
     "key": "Demo · Apartment",
-    "at": "web/src/main.js:22"
-  },
-  {
-    "key": "Demo · House on two floors",
-    "at": "web/src/main.js:24"
-  },
-  {
-    "key": "Demo · Studio",
     "at": "web/src/main.js:23"
   },
   {
+    "key": "Demo · House on two floors",
+    "at": "web/src/main.js:25"
+  },
+  {
+    "key": "Demo · Studio",
+    "at": "web/src/main.js:24"
+  },
+  {
+    "key": "Demo mode",
+    "at": "web/src/editor/connections.js:94"
+  },
+  {
+    "key": "Depth",
+    "at": "web/src/editor/editor.js:1808"
+  },
+  {
+    "key": "Deselect · remove",
+    "at": "web/src/editor/editor.js:1690"
+  },
+  {
+    "key": "Desk",
+    "at": "web/src/editor/editor.js:48"
+  },
+  {
+    "key": "Details",
+    "at": "web/src/editor/editor.js:2282"
+  },
+  {
+    "key": "Device",
+    "at": "web/src/editor/connections.js:408"
+  },
+  {
     "key": "Device default",
-    "at": "web/src/ui/panel.js:661"
+    "at": "web/src/ui/panel.js:662"
   },
   {
     "key": "Dimmer",
-    "at": "web/src/ui/panel.js:1139"
+    "at": "web/src/ui/panel.js:1140"
+  },
+  {
+    "key": "Dimming",
+    "at": "web/src/editor/editor.js:1893"
+  },
+  {
+    "key": "Dining set",
+    "at": "web/src/editor/editor.js:45"
+  },
+  {
+    "key": "Discard changes",
+    "at": "web/src/editor/editor.js:2319"
+  },
+  {
+    "key": "Disconnect",
+    "at": "web/src/editor/connections.js:155"
   },
   {
     "key": "Display",
-    "at": "web/src/ui/panel.js:712"
+    "at": "web/src/ui/panel.js:713"
   },
   {
     "key": "Display settings",
@@ -570,12 +1377,62 @@
     "at": "web/src/ui/panel.js:100"
   },
   {
+    "key": "Distance (optional)",
+    "at": "web/src/editor/editor.js:1558"
+  },
+  {
+    "key": "Done",
+    "at": "web/src/editor/editor.js:2304"
+  },
+  {
+    "key": "Door",
+    "at": "web/src/editor/editor.js:53"
+  },
+  {
+    "key": "Doors & windows",
+    "at": "web/src/editor/editor.js:28"
+  },
+  {
     "key": "Down",
-    "at": "web/src/ui/panel.js:963"
+    "at": "web/src/ui/panel.js:964"
+  },
+  {
+    "key": "Download a copy of the plan before closing?",
+    "at": "web/src/editor/editor.js:2316"
+  },
+  {
+    "key": "Drag it along a wall. To turn it, drag it onto a wall that runs the other way: it snaps to that wall and turns with it (hold {key} not to snap). Drag the dots at its ends to make it wider. Windows only show on the far walls; the walls facing the camera are cut away.",
+    "at": "web/src/editor/editor.js:1949",
+    "placeholders": [
+      "key"
+    ]
+  },
+  {
+    "key": "Drag it along a wall. To turn it, drag it onto a wall that runs the other way: it snaps to that wall and turns with it. Drag the dots at its ends to make it wider. Windows only show on the far walls; the walls facing the camera are cut away.",
+    "at": "web/src/editor/editor.js:1948"
+  },
+  {
+    "key": "Drag the dots on its corners and sides to resize it; edges snap to other rooms (hold {key} not to). Rooms that share an edge get an interior wall there; add a door or an open passage to connect them.",
+    "at": "web/src/editor/editor.js:1810",
+    "placeholders": [
+      "key"
+    ]
+  },
+  {
+    "key": "Drag the dots on its corners and sides to resize it. Rooms that share an edge get an interior wall there; add a door or an open passage to connect them.",
+    "at": "web/src/editor/editor.js:1809"
+  },
+  {
+    "key": "Drag the empty plan · middle-drag · Space+drag",
+    "at": "web/src/editor/editor.js:1681"
+  },
+  {
+    "key": "Dragging the unit on the plan snaps it to the nearest wall of its room.",
+    "at": "web/src/editor/editor.js:1918"
   },
   {
     "key": "drawing {size} at {ratio}× (screen {screen}×)",
-    "at": "web/src/ui/panel.js:751",
+    "at": "web/src/ui/panel.js:752",
     "placeholders": [
       "ratio",
       "screen",
@@ -583,29 +1440,121 @@
     ]
   },
   {
+    "key": "Drawn as floor of “{room}”: no wall where they touch, and its lamps count as that room’s.",
+    "at": "web/src/editor/editor.js:1786",
+    "placeholders": [
+      "room"
+    ]
+  },
+  {
     "key": "draws at most 60 times a second, even on 90 / 120 Hz screens: smoother and cooler",
-    "at": "web/src/ui/panel.js:641"
+    "at": "web/src/ui/panel.js:642"
+  },
+  {
+    "key": "Dresser",
+    "at": "web/src/editor/editor.js:47"
+  },
+  {
+    "key": "Dryer",
+    "at": "web/src/editor/editor.js:40"
+  },
+  {
+    "key": "Duplicate",
+    "at": "web/src/editor/editor.js:1805"
+  },
+  {
+    "key": "Duplicate · turn 90° · turn 15°",
+    "at": "web/src/editor/editor.js:1683"
+  },
+  {
+    "key": "Duplicated",
+    "at": "web/src/editor/editor.js:856"
+  },
+  {
+    "key": "e.g. {code}",
+    "at": "web/src/editor/editor.js:2052",
+    "placeholders": [
+      "code"
+    ]
+  },
+  {
+    "key": "e.g. 10.0.0.20",
+    "at": "web/src/editor/connections.js:310"
+  },
+  {
+    "key": "East wall",
+    "at": "web/src/editor/editor.js:52"
+  },
+  {
+    "key": "Eastern America",
+    "at": "web/src/editor/editor.js:78"
   },
   {
     "key": "Eco Mode",
-    "at": "web/src/ui/panel.js:544",
+    "at": "web/src/ui/panel.js:545",
     "note": "AC energy-saving mode."
   },
   {
+    "key": "Edit {name}",
+    "at": "web/src/editor/editor.js:500",
+    "placeholders": [
+      "name"
+    ]
+  },
+  {
     "key": "Edit home…",
-    "at": "web/src/main.js:355"
+    "at": "web/src/main.js:359"
   },
   {
     "key": "Edit the plan and its devices",
     "at": "web/src/ui/panel.js:95"
   },
   {
+    "key": "Editor failed to start",
+    "at": "web/src/main.js:425"
+  },
+  {
+    "key": "Elevation, °",
+    "at": "web/src/editor/editor.js:1676"
+  },
+  {
+    "key": "Empty: the home’s wall height ({height} m). Floors stack in this order; the 3D view shows one floor at a time, with the floors under it.",
+    "at": "web/src/editor/editor.js:1724",
+    "placeholders": [
+      "height"
+    ]
+  },
+  {
+    "key": "Everything already sits where the photos show it.",
+    "at": "web/src/editor/editor.js:1762"
+  },
+  {
+    "key": "Everything it runs: Zigbee, Matter, Nest, Xiaomi, Sonoff…",
+    "at": "web/src/editor/connections.js:14"
+  },
+  {
+    "key": "Expected map ID",
+    "at": "web/src/editor/editor.js:1595"
+  },
+  {
+    "key": "Export…",
+    "at": "web/src/editor/editor.js:233"
+  },
+  {
     "key": "Fade",
-    "at": "web/src/ui/panel.js:845"
+    "at": "web/src/ui/panel.js:846"
+  },
+  {
+    "key": "Fan",
+    "at": "web/src/editor/editor.js:39"
+  },
+  {
+    "key": "Fan pull-string",
+    "at": "web/src/editor/editor.js:1855"
   },
   {
     "key": "Fan speed",
-    "at": "web/src/ui/panel.js:580"
+    "at": "web/src/ui/panel.js:581"
   },
   {
     "key": "fan speed|Auto",
@@ -616,7 +1565,7 @@
   },
   {
     "key": "fan speed|Fan",
-    "at": "web/src/ui/panel.js:580",
+    "at": "web/src/ui/panel.js:581",
     "context": "fan speed",
     "text": "Fan",
     "note": "Short label (iPhone) of the AC fan-speed control; \"Fan speed\" on wider screens."
@@ -647,11 +1596,11 @@
   },
   {
     "key": "Fast lamp shadows",
-    "at": "web/src/ui/panel.js:684"
+    "at": "web/src/ui/panel.js:685"
   },
   {
     "key": "fast shaders {n}/{total}",
-    "at": "web/src/ui/panel.js:756",
+    "at": "web/src/ui/panel.js:757",
     "placeholders": [
       "n",
       "total"
@@ -659,24 +1608,120 @@
   },
   {
     "key": "Fastest",
-    "at": "web/src/ui/panel.js:842"
+    "at": "web/src/ui/panel.js:843"
+  },
+  {
+    "key": "Fifth floor",
+    "at": "web/src/editor/editor.js:66"
+  },
+  {
+    "key": "Film",
+    "at": "web/src/editor/editor.js:73"
+  },
+  {
+    "key": "First floor",
+    "at": "web/src/editor/editor.js:65"
+  },
+  {
+    "key": "Fixture",
+    "at": "web/src/editor/editor.js:1822"
   },
   {
     "key": "Flat controls",
-    "at": "web/src/ui/panel.js:693"
+    "at": "web/src/ui/panel.js:694"
+  },
+  {
+    "key": "Floor",
+    "at": "web/src/editor/editor.js:504",
+    "note": "A storey of the building (ground floor, first floor), not the flooring."
+  },
+  {
+    "key": "Floor {n}",
+    "at": "web/src/editor/editor.js:337",
+    "placeholders": [
+      "n"
+    ]
+  },
+  {
+    "key": "Floor above",
+    "at": "web/src/editor/editor.js:1730"
+  },
+  {
+    "key": "Floor above · below",
+    "at": "web/src/editor/editor.js:1688"
+  },
+  {
+    "key": "Floor fan",
+    "at": "web/src/editor/editor.js:41"
+  },
+  {
+    "key": "Floor lamp",
+    "at": "web/src/editor/editor.js:37"
+  },
+  {
+    "key": "Floor plan",
+    "at": "web/src/editor/editor.js:217"
+  },
+  {
+    "key": "Flooring",
+    "at": "web/src/editor/editor.js:1799"
   },
   {
     "key": "Floors",
-    "at": "web/src/ui/panel.js:134",
+    "at": "web/src/editor/editor.js:211",
     "note": "Storeys of the building."
   },
   {
     "key": "Follow the TV picture",
-    "at": "web/src/ui/panel.js:1159"
+    "at": "web/src/ui/panel.js:1160"
+  },
+  {
+    "key": "For a lock entity, unlocked turns on the vehicle lights; locked turns them off. This does not control the lock.",
+    "at": "web/src/editor/editor.js:1575"
+  },
+  {
+    "key": "Forget saved connection",
+    "at": "web/src/editor/connections.js:250"
+  },
+  {
+    "key": "Forget this list",
+    "at": "web/src/editor/connections.js:337"
+  },
+  {
+    "key": "Found, not on the plan",
+    "at": "web/src/editor/editor.js:1763"
+  },
+  {
+    "key": "Fourth floor",
+    "at": "web/src/editor/editor.js:66"
+  },
+  {
+    "key": "Free and needs no Tuya developer account: this is the same sign-in the Home Assistant integration uses. The session is stored only on this Mac.",
+    "at": "web/src/editor/editor.js:2089"
+  },
+  {
+    "key": "Fridge",
+    "at": "web/src/editor/editor.js:40"
+  },
+  {
+    "key": "From X",
+    "at": "web/src/editor/editor.js:1943"
+  },
+  {
+    "key": "From your iPhone",
+    "at": "web/src/editor/connections.js:335"
+  },
+  {
+    "key": "From Z",
+    "at": "web/src/editor/editor.js:1943"
   },
   {
     "key": "Full",
-    "at": "web/src/ui/panel.js:661"
+    "at": "web/src/ui/panel.js:662"
+  },
+  {
+    "key": "Full (glow, lamp shadows)",
+    "at": "web/src/editor/editor.js:1669"
   },
   {
     "key": "Full screen",
@@ -684,7 +1729,7 @@
   },
   {
     "key": "Full screen off",
-    "at": "web/src/main.js:100"
+    "at": "web/src/main.js:101"
   },
   {
     "key": "Full screen on this device",
@@ -692,58 +1737,70 @@
   },
   {
     "key": "Full screen on this device · tap again to leave",
-    "at": "web/src/main.js:100"
+    "at": "web/src/main.js:101"
+  },
+  {
+    "key": "Furniture",
+    "at": "web/src/editor/editor.js:27"
+  },
+  {
+    "key": "Global settings of this plan",
+    "at": "web/src/editor/editor.js:1656"
   },
   {
     "key": "Glow",
-    "at": "web/src/ui/panel.js:688"
+    "at": "web/src/ui/panel.js:689"
   },
   {
     "key": "Glow smoothing (MSAA; costly on old tablets)",
-    "at": "web/src/ui/panel.js:727"
+    "at": "web/src/ui/panel.js:728"
   },
   {
     "key": "GPU unknown",
-    "at": "web/src/ui/panel.js:741"
+    "at": "web/src/editor/editor.js:1673"
   },
   {
     "key": "Graphics fallback: {reason}. Refresh to try again.",
-    "at": "web/src/ui/panel.js:746",
+    "at": "web/src/ui/panel.js:747",
     "placeholders": [
       "reason"
     ]
   },
   {
     "key": "Graphics on this device",
-    "at": "web/src/ui/panel.js:718"
+    "at": "web/src/editor/editor.js:1666"
   },
   {
     "key": "graphics startup|auto",
-    "at": "web/src/ui/panel.js:742",
+    "at": "web/src/ui/panel.js:743",
     "context": "graphics startup",
     "text": "auto"
   },
   {
     "key": "graphics startup|full",
-    "at": "web/src/ui/panel.js:741",
+    "at": "web/src/editor/editor.js:1668",
     "context": "graphics startup",
     "text": "full"
   },
   {
     "key": "graphics startup|low power",
-    "at": "web/src/ui/panel.js:741",
+    "at": "web/src/editor/editor.js:1668",
     "context": "graphics startup",
     "text": "low power"
   },
   {
     "key": "graphics startup|pinned",
-    "at": "web/src/ui/panel.js:742",
+    "at": "web/src/ui/panel.js:743",
     "context": "graphics startup",
     "text": "pinned"
   },
   {
+    "key": "Ground floor",
+    "at": "web/src/editor/editor.js:65"
+  },
+  {
     "key": "Group · {n} lamps",
-    "at": "web/src/ui/panel.js:1048",
+    "at": "web/src/ui/panel.js:1049",
     "plural": true,
     "one": "Group · {n} lamp",
     "placeholders": [
@@ -751,17 +1808,61 @@
     ]
   },
   {
+    "key": "Has a light",
+    "at": "web/src/editor/editor.js:1849"
+  },
+  {
+    "key": "Head, m",
+    "at": "web/src/editor/editor.js:1946",
+    "note": "Window head: the height of the top of the window, in metres."
+  },
+  {
+    "key": "Height",
+    "at": "web/src/editor/editor.js:1912"
+  },
+  {
+    "key": "Height (auto if empty)",
+    "at": "web/src/editor/editor.js:1836"
+  },
+  {
     "key": "High",
-    "at": "web/src/ui/panel.js:675"
+    "at": "web/src/ui/panel.js:676"
   },
   {
     "key": "Home",
-    "at": "web/src/ui/panel.js:968",
+    "at": "web/src/editor/editor.js:206",
     "note": "The person's home (also the default name of a new plan)."
+  },
+  {
+    "key": "Home name",
+    "at": "web/src/editor/editor.js:206"
+  },
+  {
+    "key": "Home settings",
+    "at": "web/src/editor/editor.js:731"
+  },
+  {
+    "key": "HomeKit and Matter accessories, through your iPhone",
+    "at": "web/src/editor/connections.js:16"
   },
   {
     "key": "Horizontal swing",
     "at": "web/src/ui/panel.js:20"
+  },
+  {
+    "key": "How it works",
+    "at": "web/src/editor/connections.js:340"
+  },
+  {
+    "key": "Icon",
+    "at": "web/src/editor/editor.js:1962"
+  },
+  {
+    "key": "id: {id}",
+    "at": "web/src/editor/editor.js:1775",
+    "placeholders": [
+      "id"
+    ]
   },
   {
     "key": "Idle",
@@ -769,168 +1870,438 @@
     "note": "An AC that is on but not running right now (its thermostat is satisfied)."
   },
   {
+    "key": "Import…",
+    "at": "web/src/editor/editor.js:232"
+  },
+  {
+    "key": "In bed (optional)",
+    "at": "web/src/editor/editor.js:1559"
+  },
+  {
+    "key": "In Home Assistant, open your profile → Security.",
+    "at": "web/src/editor/connections.js:245"
+  },
+  {
+    "key": "In the Smart Life app open Me → ⚙ Settings → Account and Security and copy the User Code at the bottom.",
+    "at": "web/src/editor/editor.js:2083"
+  },
+  {
+    "key": "India",
+    "at": "web/src/editor/editor.js:79"
+  },
+  {
+    "key": "Inner walls shown, m",
+    "at": "web/src/editor/editor.js:1661"
+  },
+  {
     "key": "Input",
-    "at": "web/src/ui/panel.js:902"
+    "at": "web/src/ui/panel.js:903"
   },
   {
     "key": "input {source}",
-    "at": "web/src/ui/panel.js:1030",
+    "at": "web/src/ui/panel.js:1031",
     "placeholders": [
       "source"
     ]
   },
   {
     "key": "Instant",
-    "at": "web/src/ui/panel.js:674"
+    "at": "web/src/ui/panel.js:675"
+  },
+  {
+    "key": "Invert map Y axis",
+    "at": "web/src/editor/editor.js:1594"
+  },
+  {
+    "key": "Items",
+    "at": "web/src/editor/editor.js:2285"
   },
   {
     "key": "its colour comes from the top of the TV screen",
-    "at": "web/src/ui/panel.js:1159"
+    "at": "web/src/ui/panel.js:1160"
+  },
+  {
+    "key": "Its lamps, air conditioners and thermometers appear here. Link them like any other device.",
+    "at": "web/src/editor/connections.js:344"
+  },
+  {
+    "key": "Keep editing",
+    "at": "web/src/editor/editor.js:2320"
+  },
+  {
+    "key": "Kitchen cabinets",
+    "at": "web/src/editor/editor.js:46"
+  },
+  {
+    "key": "Kitchen island",
+    "at": "web/src/editor/editor.js:46"
+  },
+  {
+    "key": "Lamp",
+    "at": "web/src/editor/editor.js:591"
   },
   {
     "key": "Lamp shadows",
-    "at": "web/src/ui/panel.js:689"
+    "at": "web/src/ui/panel.js:690"
   },
   {
     "key": "lamp shadows off for this session (GL error {error})",
-    "at": "web/src/ui/panel.js:747",
+    "at": "web/src/ui/panel.js:748",
     "placeholders": [
       "error"
     ]
   },
   {
+    "key": "Lamps and ACs stay simulated until you link them: pick one on the plan, then choose its device under “Real device”. One home can mix them all.",
+    "at": "web/src/editor/connections.js:124"
+  },
+  {
     "key": "Lamps casting shadows, at most",
-    "at": "web/src/ui/panel.js:726"
+    "at": "web/src/ui/panel.js:727"
   },
   {
     "key": "lamps that are off and the sun at night cost nothing; same picture; after a refresh",
-    "at": "web/src/ui/panel.js:683"
+    "at": "web/src/ui/panel.js:684"
   },
   {
     "key": "lamps that are off leave the shaders; lamp shadows go to lamps that are on",
-    "at": "web/src/ui/panel.js:682"
+    "at": "web/src/ui/panel.js:683"
   },
   {
     "key": "Language",
-    "at": "web/src/ui/panel.js:714"
+    "at": "web/src/ui/panel.js:715"
   },
   {
     "key": "language|Automatic",
-    "at": "web/src/ui/panel.js:655",
+    "at": "web/src/ui/panel.js:656",
     "context": "language",
     "text": "Automatic"
   },
   {
     "key": "Layout",
-    "at": "web/src/ui/panel.js:713"
+    "at": "web/src/ui/panel.js:714"
   },
   {
     "key": "Lean glow",
-    "at": "web/src/ui/panel.js:685"
+    "at": "web/src/ui/panel.js:686"
+  },
+  {
+    "key": "Leave all three off for a lamp on a plain smart plug: it is then a simple on/off switch.",
+    "at": "web/src/editor/editor.js:1896"
+  },
+  {
+    "key": "Leave as is",
+    "at": "web/src/editor/editor.js:1960"
+  },
+  {
+    "key": "LED colour",
+    "at": "web/src/editor/editor.js:1873"
   },
   {
     "key": "Left",
-    "at": "web/src/ui/panel.js:961"
+    "at": "web/src/ui/panel.js:962"
+  },
+  {
+    "key": "Length, m",
+    "at": "web/src/editor/editor.js:1930"
+  },
+  {
+    "key": "Light",
+    "at": "web/src/editor/editor.js:1819"
   },
   {
     "key": "Light budget",
-    "at": "web/src/ui/panel.js:682"
-  },
-  {
-    "key": "Light culling",
     "at": "web/src/ui/panel.js:683"
   },
   {
+    "key": "Light culling",
+    "at": "web/src/ui/panel.js:684"
+  },
+  {
+    "key": "Light pull-string",
+    "at": "web/src/editor/editor.js:1852"
+  },
+  {
+    "key": "Light strip",
+    "at": "web/src/editor/editor.js:38"
+  },
+  {
     "key": "Light that follows",
-    "at": "web/src/ui/panel.js:811"
+    "at": "web/src/ui/panel.js:812"
+  },
+  {
+    "key": "Lights",
+    "at": "web/src/editor/editor.js:27"
+  },
+  {
+    "key": "Lights and plugs",
+    "at": "web/src/editor/connections.js:18"
+  },
+  {
+    "key": "Lights off",
+    "at": "web/src/editor/editor.js:686"
+  },
+  {
+    "key": "Lights on",
+    "at": "web/src/editor/editor.js:686"
+  },
+  {
+    "key": "Linked to a real device",
+    "at": "web/src/editor/editor.js:758"
   },
   {
     "key": "Load floor plan…",
-    "at": "web/src/main.js:357"
+    "at": "web/src/main.js:361"
+  },
+  {
+    "key": "Loading your devices…",
+    "at": "web/src/editor/connections.js:405"
   },
   {
     "key": "Lock to 60 fps",
-    "at": "web/src/ui/panel.js:641"
+    "at": "web/src/ui/panel.js:642"
+  },
+  {
+    "key": "Long-lived access token",
+    "at": "web/src/editor/connections.js:206"
+  },
+  {
+    "key": "Look again",
+    "at": "web/src/editor/connections.js:240"
+  },
+  {
+    "key": "Looking for Home Assistant…",
+    "at": "web/src/editor/connections.js:235"
+  },
+  {
+    "key": "Looking for Hue Bridges…",
+    "at": "web/src/editor/connections.js:315"
   },
   {
     "key": "Louder",
-    "at": "web/src/ui/panel.js:894"
+    "at": "web/src/ui/panel.js:895"
   },
   {
     "key": "Low",
-    "at": "web/src/ui/panel.js:675"
+    "at": "web/src/ui/panel.js:676"
   },
   {
     "key": "Low power",
-    "at": "web/src/ui/panel.js:661"
+    "at": "web/src/ui/panel.js:662"
+  },
+  {
+    "key": "Low power (old tablets)",
+    "at": "web/src/editor/editor.js:1669"
+  },
+  {
+    "key": "Map ID attribute (optional)",
+    "at": "web/src/editor/editor.js:1595"
+  },
+  {
+    "key": "Matched what it can do: {capabilities}",
+    "at": "web/src/editor/connections.js:396",
+    "placeholders": [
+      "capabilities"
+    ]
+  },
+  {
+    "key": "Matched: an on/off switch",
+    "at": "web/src/editor/connections.js:397"
   },
   {
     "key": "measuring for 4 s…",
-    "at": "web/src/ui/panel.js:703"
+    "at": "web/src/ui/panel.js:704"
   },
   {
     "key": "Medium",
-    "at": "web/src/ui/panel.js:675"
+    "at": "web/src/ui/panel.js:676"
   },
   {
     "key": "Merge static parts",
-    "at": "web/src/ui/panel.js:681"
+    "at": "web/src/ui/panel.js:682"
+  },
+  {
+    "key": "Min / max °C",
+    "at": "web/src/editor/editor.js:1913"
   },
   {
     "key": "Mode",
-    "at": "web/src/ui/panel.js:579"
+    "at": "web/src/ui/panel.js:580"
+  },
+  {
+    "key": "Model scale, %",
+    "at": "web/src/editor/editor.js:1841"
+  },
+  {
+    "key": "Moon",
+    "at": "web/src/editor/editor.js:73"
+  },
+  {
+    "key": "Mounted on wall",
+    "at": "web/src/editor/editor.js:1909"
+  },
+  {
+    "key": "Move around",
+    "at": "web/src/editor/editor.js:1681"
+  },
+  {
+    "key": "Move around · zoom",
+    "at": "web/src/editor/editor.js:1680"
+  },
+  {
+    "key": "Move down",
+    "at": "web/src/editor/editor.js:1728"
+  },
+  {
+    "key": "Move up",
+    "at": "web/src/editor/editor.js:1727"
+  },
+  {
+    "key": "Moves",
+    "at": "web/src/editor/editor.js:1759"
+  },
+  {
+    "key": "Moving (optional)",
+    "at": "web/src/editor/editor.js:1557"
   },
   {
     "key": "MSAA; after a refresh",
-    "at": "web/src/ui/panel.js:692"
+    "at": "web/src/ui/panel.js:693"
   },
   {
     "key": "Mute",
-    "at": "web/src/ui/panel.js:892"
+    "at": "web/src/ui/panel.js:893"
   },
   {
     "key": "Mute: {error}",
-    "at": "web/src/ui/panel.js:939",
+    "at": "web/src/ui/panel.js:940",
     "placeholders": [
       "error"
     ]
   },
   {
     "key": "muted",
-    "at": "web/src/ui/panel.js:1020"
+    "at": "web/src/ui/panel.js:1021"
   },
   {
     "key": "My home",
-    "at": "web/src/main.js:347"
+    "at": "web/src/main.js:351"
+  },
+  {
+    "key": "Name",
+    "at": "web/src/editor/editor.js:1718"
   },
   {
     "key": "Next",
-    "at": "web/src/ui/panel.js:898"
+    "at": "web/src/ui/panel.js:899"
+  },
+  {
+    "key": "Nightstand",
+    "at": "web/src/editor/editor.js:47"
   },
   {
     "key": "no blur or shadows on the buttons over the 3D view; much faster on old tablets",
-    "at": "web/src/ui/panel.js:693"
+    "at": "web/src/ui/panel.js:694"
+  },
+  {
+    "key": "No bridge found by itself. Type its address below (the Hue app shows it under Settings → My Hue system).",
+    "at": "web/src/editor/connections.js:319"
   },
   {
     "key": "No devices in this room yet",
     "at": "web/src/ui/panel.js:460"
   },
   {
+    "key": "No functions reported",
+    "at": "web/src/editor/editor.js:2026"
+  },
+  {
+    "key": "No snapping",
+    "at": "web/src/editor/editor.js:1687"
+  },
+  {
     "key": "No timer running",
-    "at": "web/src/ui/panel.js:1113"
+    "at": "web/src/ui/panel.js:1114"
+  },
+  {
+    "key": "Nobody pressed the button in time. Try again.",
+    "at": "web/src/editor/connections.js:265"
+  },
+  {
+    "key": "None — estimated",
+    "at": "web/src/editor/connections.js:362"
+  },
+  {
+    "key": "None found by itself. Type its address below.",
+    "at": "web/src/editor/connections.js:239"
+  },
+  {
+    "key": "North wall",
+    "at": "web/src/editor/editor.js:52"
+  },
+  {
+    "key": "Not a valid plan: {error}",
+    "at": "web/src/editor/editor.js:629",
+    "placeholders": [
+      "error"
+    ]
+  },
+  {
+    "key": "Not active: dimmed in 3D (its furniture still shows) and left out of the dashboard’s room filter.",
+    "at": "web/src/editor/editor.js:1792"
   },
   {
     "key": "Not charging",
     "at": "web/src/ui/panel.js:46"
   },
   {
+    "key": "Not connected",
+    "at": "web/src/editor/connections.js:110"
+  },
+  {
     "key": "Not found",
-    "at": "web/src/ui/panel.js:998"
+    "at": "web/src/ui/panel.js:999"
+  },
+  {
+    "key": "Not linked",
+    "at": "web/src/editor/editor.js:1567"
+  },
+  {
+    "key": "Not linked — simulated",
+    "at": "web/src/editor/connections.js:362"
+  },
+  {
+    "key": "Nothing new.",
+    "at": "web/src/editor/editor.js:1765"
+  },
+  {
+    "key": "Nothing selected",
+    "at": "web/src/editor/editor.js:1772"
+  },
+  {
+    "key": "Nothing under it: it stands at its own height.",
+    "at": "web/src/editor/editor.js:1833"
+  },
+  {
+    "key": "Nudge 5 cm · 50 cm",
+    "at": "web/src/editor/editor.js:1686"
+  },
+  {
+    "key": "Oak",
+    "at": "web/src/editor/editor.js:51"
   },
   {
     "key": "Off",
-    "at": "web/src/ui/panel.js:22",
+    "at": "web/src/editor/editor.js:1960",
     "note": "State of a lamp or an AC (switched off). The airflow position is \"airflow|Off\"."
+  },
+  {
+    "key": "Off (blades stay still)",
+    "at": "web/src/editor/editor.js:1855"
+  },
+  {
+    "key": "Off (light stays dark)",
+    "at": "web/src/editor/editor.js:1852"
   },
   {
     "key": "off in {time}",
@@ -941,15 +2312,15 @@
   },
   {
     "key": "Offline",
-    "at": "web/src/ui/panel.js:24"
+    "at": "web/src/editor/connections.js:144"
   },
   {
     "key": "OK",
-    "at": "web/src/ui/panel.js:964"
+    "at": "web/src/ui/panel.js:965"
   },
   {
     "key": "On",
-    "at": "web/src/ui/panel.js:22",
+    "at": "web/src/editor/editor.js:1960",
     "note": "State of a lamp or an AC (switched on); also a scene rule (\"turn it on\")."
   },
   {
@@ -969,90 +2340,365 @@
     "at": "web/src/ui/panel.js:52"
   },
   {
+    "key": "On (blades turn when powered)",
+    "at": "web/src/editor/editor.js:1855"
+  },
+  {
+    "key": "On (light runs when powered)",
+    "at": "web/src/editor/editor.js:1852"
+  },
+  {
+    "key": "On floor",
+    "at": "web/src/editor/editor.js:1800"
+  },
+  {
+    "key": "On the iPhone: House Control → Settings → Apple Home → Connect, and allow access to your Home data.",
+    "at": "web/src/editor/connections.js:343"
+  },
+  {
+    "key": "On your network",
+    "at": "web/src/editor/connections.js:234"
+  },
+  {
+    "key": "On/off button",
+    "at": "web/src/editor/editor.js:1963"
+  },
+  {
+    "key": "On/off sends the linked Smart Life Tap-to-Run IR commands. Power state is estimated.",
+    "at": "web/src/editor/connections.js:410"
+  },
+  {
+    "key": "One big room",
+    "at": "web/src/editor/editor.js:518"
+  },
+  {
     "key": "one shadow sample per lamp instead of five; after a refresh",
-    "at": "web/src/ui/panel.js:684"
+    "at": "web/src/ui/panel.js:685"
+  },
+  {
+    "key": "Online",
+    "at": "web/src/editor/connections.js:144"
+  },
+  {
+    "key": "Only if you already have a project on platform.tuya.com with your app account linked. The QR sign-in above takes priority when both are set.",
+    "at": "web/src/editor/editor.js:2109"
   },
   {
     "key": "Open at login",
-    "at": "web/src/main.js:361"
+    "at": "web/src/main.js:365"
   },
   {
     "key": "Open at login — allow in Settings…",
-    "at": "web/src/main.js:361"
+    "at": "web/src/main.js:365"
+  },
+  {
+    "key": "Open Connections",
+    "at": "web/src/editor/connections.js:375"
+  },
+  {
+    "key": "Open House 3D directly in your browser to connect, or sign in through the Home Assistant dashboard.",
+    "at": "web/src/editor/connections.js:203"
+  },
+  {
+    "key": "Open passage",
+    "at": "web/src/editor/editor.js:53"
+  },
+  {
+    "key": "Open URL on click (optional)",
+    "at": "web/src/editor/editor.js:1596"
+  },
+  {
+    "key": "Opening",
+    "at": "web/src/editor/editor.js:1941"
+  },
+  {
+    "key": "Optional. A device with no smart chip of its own (a plain lamp, a fan, a washer, a fridge) can sit behind a smart plug or a switch either way: link it straight to the plug under “Real device” (its tile and a tap switch the plug), or add an Outlet / Switch item and pick it here (a tap then highlights it). With neither, it is only drawn.",
+    "at": "web/src/editor/editor.js:1890"
+  },
+  {
+    "key": "Or a colour (a tinted bulb or shade)",
+    "at": "web/src/editor/editor.js:1875"
+  },
+  {
+    "key": "Or by address",
+    "at": "web/src/editor/connections.js:321"
+  },
+  {
+    "key": "Orientation",
+    "at": "web/src/editor/editor.js:1663"
+  },
+  {
+    "key": "Outdoor temperature, °C",
+    "at": "web/src/editor/editor.js:1662"
+  },
+  {
+    "key": "Outlet",
+    "at": "web/src/editor/editor.js:38"
+  },
+  {
+    "key": "Over {furniture}, but placed by its own height.",
+    "at": "web/src/editor/editor.js:1833",
+    "placeholders": [
+      "furniture"
+    ]
   },
   {
     "key": "p90 {ms} ms",
-    "at": "web/src/ui/panel.js:752",
+    "at": "web/src/ui/panel.js:753",
     "placeholders": [
       "ms"
     ]
+  },
+  {
+    "key": "Pair",
+    "at": "web/src/editor/connections.js:311",
+    "note": "Button: pair with this Hue Bridge."
+  },
+  {
+    "key": "Pair your iPhone with this Mac: right-click the menu bar icon → Pair Phone….",
+    "at": "web/src/editor/connections.js:342"
+  },
+  {
+    "key": "Paired with {device}",
+    "at": "web/src/editor/connections.js:275",
+    "placeholders": [
+      "device"
+    ]
+  },
+  {
+    "key": "Pairing",
+    "at": "web/src/editor/connections.js:299"
+  },
+  {
+    "key": "Part of room",
+    "at": "web/src/editor/editor.js:1780"
   },
   {
     "key": "Paused",
     "at": "web/src/ui/panel.js:23"
   },
   {
+    "key": "Pendant light",
+    "at": "web/src/editor/editor.js:37"
+  },
+  {
     "key": "Performance",
-    "at": "web/src/ui/panel.js:724"
+    "at": "web/src/ui/panel.js:725"
+  },
+  {
+    "key": "Pick a lamp or an AC on the plan, choose its device under “Smart Life device”, then press “Save & apply”.",
+    "at": "web/src/editor/editor.js:2046"
+  },
+  {
+    "key": "Pick anything on the plan or in the list to edit it. “Save & apply” writes the plan to disk and reloads the menu bar panel. Coordinates are metres: x grows to the right (east), z grows downwards (south).",
+    "at": "web/src/editor/editor.js:1699"
+  },
+  {
+    "key": "Pick anything on the plan or in the list to edit it. Saving applies the plan in Home Assistant. Coordinates are metres: x grows to the right (east), z grows downwards (south).",
+    "at": "web/src/editor/editor.js:1694"
+  },
+  {
+    "key": "Pick anything on the plan or in the list to edit it. Saving downloads the plan file. Coordinates are metres: x grows to the right (east), z grows downwards (south).",
+    "at": "web/src/editor/editor.js:1696"
+  },
+  {
+    "key": "pinch",
+    "at": "web/src/editor/editor.js:582"
+  },
+  {
+    "key": "Place the anchor at the centre of the robot when docked. Enter relative coordinate attribute names (for example, map_data.x_to_dock). Set both map ID fields or leave both empty. The editor preview shows the robot docked.",
+    "at": "web/src/editor/editor.js:1599"
+  },
+  {
+    "key": "Plan",
+    "at": "web/src/editor/editor.js:2395",
+    "note": "Button that shows the 2D floor plan."
+  },
+  {
+    "key": "Plan exported",
+    "at": "web/src/editor/editor.js:2182"
+  },
+  {
+    "key": "Plan imported — review it and press “Save & apply”",
+    "at": "web/src/editor/editor.js:2202"
+  },
+  {
+    "key": "Plant",
+    "at": "web/src/editor/editor.js:47"
   },
   {
     "key": "Play or pause",
-    "at": "web/src/ui/panel.js:897"
+    "at": "web/src/ui/panel.js:898"
   },
   {
     "key": "Playback",
-    "at": "web/src/ui/panel.js:981"
+    "at": "web/src/ui/panel.js:982"
   },
   {
     "key": "Playing",
     "at": "web/src/ui/panel.js:22"
   },
   {
+    "key": "Position & size, m",
+    "at": "web/src/editor/editor.js:1806"
+  },
+  {
+    "key": "Position, m",
+    "at": "web/src/editor/editor.js:1823"
+  },
+  {
     "key": "Power",
-    "at": "web/src/ui/panel.js:542"
+    "at": "web/src/editor/editor.js:75"
+  },
+  {
+    "key": "Powered by",
+    "at": "web/src/editor/editor.js:1879"
+  },
+  {
+    "key": "Presence sensor",
+    "at": "web/src/editor/editor.js:41"
+  },
+  {
+    "key": "Press the round button on the bridge",
+    "at": "web/src/editor/connections.js:302"
   },
   {
     "key": "Previous",
-    "at": "web/src/ui/panel.js:896"
+    "at": "web/src/ui/panel.js:897"
+  },
+  {
+    "key": "Quality",
+    "at": "web/src/editor/editor.js:1667"
   },
   {
     "key": "Quit House Control",
-    "at": "web/src/main.js:366"
+    "at": "web/src/main.js:370"
+  },
+  {
+    "key": "Real device",
+    "at": "web/src/editor/connections.js:373"
+  },
+  {
+    "key": "Real devices",
+    "at": "web/src/editor/editor.js:1658"
+  },
+  {
+    "key": "Redo",
+    "at": "web/src/editor/editor.js:231"
+  },
+  {
+    "key": "Redo ({shortcut})",
+    "at": "web/src/editor/editor.js:231",
+    "placeholders": [
+      "shortcut"
+    ]
   },
   {
     "key": "Refresh dashboard (load updates)",
-    "at": "web/src/ui/panel.js:711"
+    "at": "web/src/ui/panel.js:712"
+  },
+  {
+    "key": "Refresh devices",
+    "at": "web/src/editor/connections.js:154"
+  },
+  {
+    "key": "Relative X attribute",
+    "at": "web/src/editor/editor.js:1588"
+  },
+  {
+    "key": "Relative Y attribute",
+    "at": "web/src/editor/editor.js:1588"
+  },
+  {
+    "key": "Reload the dashboard on this device to apply",
+    "at": "web/src/editor/editor.js:1671"
   },
   {
     "key": "Remote",
-    "at": "web/src/ui/panel.js:982"
+    "at": "web/src/ui/panel.js:983"
+  },
+  {
+    "key": "Remote entity (keys: arrows, OK, Back, Home)",
+    "at": "web/src/editor/editor.js:1626"
   },
   {
     "key": "Remote: {error}",
-    "at": "web/src/ui/panel.js:911",
+    "at": "web/src/ui/panel.js:912",
     "placeholders": [
       "error"
     ]
+  },
+  {
+    "key": "Remove",
+    "at": "web/src/editor/editor.js:761"
+  },
+  {
+    "key": "Remove {name}",
+    "at": "web/src/editor/editor.js:744",
+    "placeholders": [
+      "name"
+    ]
+  },
+  {
+    "key": "Remove this floor",
+    "at": "web/src/editor/editor.js:744"
+  },
+  {
+    "key": "Removes its {n} rooms with their lamps, ACs, furniture, doors and windows.",
+    "at": "web/src/editor/editor.js:1736",
+    "plural": true,
+    "one": "Removes its {n} room with its lamps, ACs, furniture, doors and windows.",
+    "placeholders": [
+      "n"
+    ]
+  },
+  {
+    "key": "Reopen the editor to load the connected server’s plan before saving. Export any edits you want to keep.",
+    "at": "web/src/editor/editor.js:2153"
+  },
+  {
+    "key": "Requesting a login code…",
+    "at": "web/src/editor/editor.js:2058"
   },
   {
     "key": "Reset view",
     "at": "web/src/ui/panel.js:144"
   },
   {
-    "key": "Resolution when still (pixels per screen point)",
-    "at": "web/src/ui/panel.js:719"
+    "key": "Resize details",
+    "at": "web/src/editor/editor.js:2283"
   },
   {
-    "key": "Resolution while moving",
+    "key": "Resolution when still (pixels per screen point)",
     "at": "web/src/ui/panel.js:720"
   },
   {
+    "key": "Resolution while moving",
+    "at": "web/src/ui/panel.js:721"
+  },
+  {
     "key": "Reveal plan file",
-    "at": "web/src/main.js:358"
+    "at": "web/src/main.js:362"
   },
   {
     "key": "Right",
-    "at": "web/src/ui/panel.js:962"
+    "at": "web/src/ui/panel.js:963"
+  },
+  {
+    "key": "Right-drag",
+    "at": "web/src/editor/editor.js:1684"
+  },
+  {
+    "key": "Robot vacuum",
+    "at": "web/src/editor/editor.js:41"
+  },
+  {
+    "key": "Robot vacuum position",
+    "at": "web/src/editor/editor.js:1584"
+  },
+  {
+    "key": "Room",
+    "at": "web/src/editor/editor.js:590"
   },
   {
     "key": "Room {temp}°",
@@ -1064,7 +2710,7 @@
   },
   {
     "key": "Room **{temp}°C**",
-    "at": "web/src/ui/panel.js:608",
+    "at": "web/src/ui/panel.js:609",
     "placeholders": [
       "temp"
     ],
@@ -1072,15 +2718,91 @@
   },
   {
     "key": "Room on this device",
-    "at": "web/src/ui/panel.js:715"
+    "at": "web/src/ui/panel.js:716"
+  },
+  {
+    "key": "Room temperature",
+    "at": "web/src/editor/connections.js:430"
+  },
+  {
+    "key": "Rooms",
+    "at": "web/src/editor/editor.js:27"
+  },
+  {
+    "key": "Rotation, °",
+    "at": "web/src/editor/editor.js:1837"
+  },
+  {
+    "key": "Rug",
+    "at": "web/src/editor/editor.js:44"
+  },
+  {
+    "key": "Safety",
+    "at": "web/src/editor/editor.js:1635"
   },
   {
     "key": "Same",
-    "at": "web/src/ui/panel.js:671"
+    "at": "web/src/ui/panel.js:672"
+  },
+  {
+    "key": "Save",
+    "at": "web/src/editor/editor.js:2547"
+  },
+  {
+    "key": "Save & apply",
+    "at": "web/src/editor/editor.js:209"
+  },
+  {
+    "key": "Save & fetch devices",
+    "at": "web/src/editor/editor.js:2113"
+  },
+  {
+    "key": "Save and close",
+    "at": "web/src/editor/editor.js:2318"
+  },
+  {
+    "key": "Save the plan to Home Assistant before closing?",
+    "at": "web/src/editor/editor.js:2315"
+  },
+  {
+    "key": "Save them before closing? Saved plans reach your paired computer too.",
+    "at": "web/src/editor/editor.js:2316"
+  },
+  {
+    "key": "Saved",
+    "at": "web/src/editor/editor.js:2166"
+  },
+  {
+    "key": "Saved — the menu bar panel now shows this home",
+    "at": "web/src/editor/editor.js:2166"
+  },
+  {
+    "key": "Saved to Home Assistant",
+    "at": "web/src/editor/editor.js:2166"
   },
   {
     "key": "Scan a room with photos",
     "at": "web/src/ui/panel.js:97"
+  },
+  {
+    "key": "Scan proposal",
+    "at": "web/src/editor/editor.js:734"
+  },
+  {
+    "key": "Scan the code with the Smart Life app and confirm.",
+    "at": "web/src/editor/editor.js:2085"
+  },
+  {
+    "key": "Scan this code with the Smart Life app (the scan icon on the Home tab) and confirm the login. Waiting…",
+    "at": "web/src/editor/editor.js:2064"
+  },
+  {
+    "key": "Scene",
+    "at": "web/src/editor/editor.js:1961"
+  },
+  {
+    "key": "Scenes",
+    "at": "web/src/editor/editor.js:28"
   },
   {
     "key": "Screen off",
@@ -1098,120 +2820,443 @@
     ]
   },
   {
+    "key": "Scroll · ⌘ scroll or pinch",
+    "at": "web/src/editor/editor.js:1680"
+  },
+  {
+    "key": "Scroll · Ctrl+scroll",
+    "at": "web/src/editor/editor.js:1680"
+  },
+  {
+    "key": "Second floor",
+    "at": "web/src/editor/editor.js:65"
+  },
+  {
+    "key": "Selected",
+    "at": "web/src/editor/connections.js:238"
+  },
+  {
+    "key": "Server",
+    "at": "web/src/editor/connections.js:192"
+  },
+  {
+    "key": "Set it up on your iPhone",
+    "at": "web/src/editor/connections.js:340"
+  },
+  {
+    "key": "Set up on your iPhone",
+    "at": "web/src/editor/connections.js:106"
+  },
+  {
     "key": "Settings…",
-    "at": "web/src/main.js:365"
+    "at": "web/src/main.js:369"
   },
   {
     "key": "Sharpen after moving",
-    "at": "web/src/ui/panel.js:721"
+    "at": "web/src/ui/panel.js:722"
+  },
+  {
+    "key": "Shortcuts",
+    "at": "web/src/editor/editor.js:1678"
+  },
+  {
+    "key": "Show cooktop and hood",
+    "at": "web/src/editor/editor.js:1933"
   },
   {
     "key": "Show group controls and their zones on the 3D floor plan",
-    "at": "web/src/ui/panel.js:652"
+    "at": "web/src/ui/panel.js:653"
   },
   {
     "key": "Show Home Assistant groups",
-    "at": "web/src/ui/panel.js:649"
+    "at": "web/src/ui/panel.js:650"
+  },
+  {
+    "key": "Show human (presence sensors)",
+    "at": "web/src/editor/editor.js:1794"
+  },
+  {
+    "key": "Show QR code",
+    "at": "web/src/editor/editor.js:2087"
+  },
+  {
+    "key": "Show sink",
+    "at": "web/src/editor/editor.js:1932"
+  },
+  {
+    "key": "Show the whole floor",
+    "at": "web/src/editor/editor.js:584"
+  },
+  {
+    "key": "Show the whole floor ({shortcut})",
+    "at": "web/src/editor/editor.js:584",
+    "placeholders": [
+      "shortcut"
+    ]
+  },
+  {
+    "key": "Shows a remote in its sheet. Keys go through remote.send_command (Android TV Remote names: DPAD_UP, DPAD_CENTER, BACK, HOME…). Without a volume script, its own media-player volume is used.",
+    "at": "web/src/editor/editor.js:1628"
+  },
+  {
+    "key": "Shows this switch in the lamp’s sheet. A Home Assistant automation does the following (e.g. the TV backlight taking the top colour of the TV picture).",
+    "at": "web/src/editor/editor.js:1611"
   },
   {
     "key": "Side by side",
-    "at": "web/src/ui/panel.js:653"
+    "at": "web/src/ui/panel.js:654"
+  },
+  {
+    "key": "Sideboard",
+    "at": "web/src/editor/editor.js:45"
+  },
+  {
+    "key": "Sign in with the Smart Life app",
+    "at": "web/src/editor/editor.js:2081"
+  },
+  {
+    "key": "Sign out",
+    "at": "web/src/editor/editor.js:2045"
+  },
+  {
+    "key": "Signed in",
+    "at": "web/src/editor/editor.js:2036"
+  },
+  {
+    "key": "Signed in as you, through the dashboard",
+    "at": "web/src/editor/connections.js:193"
+  },
+  {
+    "key": "Sill, m",
+    "at": "web/src/editor/editor.js:1945",
+    "note": "Window sill height, in metres."
+  },
+  {
+    "key": "Simulated. Connect Smart Life, Home Assistant, Philips Hue or Apple Home to control the real one.",
+    "at": "web/src/editor/connections.js:374"
+  },
+  {
+    "key": "Singapore",
+    "at": "web/src/editor/editor.js:79"
+  },
+  {
+    "key": "Sit on the furniture under it",
+    "at": "web/src/editor/editor.js:1829"
   },
   {
     "key": "Sleep",
-    "at": "web/src/ui/panel.js:585",
+    "at": "web/src/ui/panel.js:586",
     "note": "AC sleep mode."
   },
   {
+    "key": "Smart Life account",
+    "at": "web/src/editor/editor.js:2035"
+  },
+  {
+    "key": "Smart Life login QR code",
+    "at": "web/src/editor/editor.js:2063"
+  },
+  {
     "key": "Smooth edges",
-    "at": "web/src/ui/panel.js:692"
+    "at": "web/src/ui/panel.js:693"
+  },
+  {
+    "key": "Sofa",
+    "at": "web/src/editor/editor.js:44"
   },
   {
     "key": "soft daylight beams",
-    "at": "web/src/ui/panel.js:691"
+    "at": "web/src/ui/panel.js:692"
+  },
+  {
+    "key": "Someone there (occupancy)",
+    "at": "web/src/editor/editor.js:1556"
   },
   {
     "key": "Sound mode",
-    "at": "web/src/ui/panel.js:903"
+    "at": "web/src/ui/panel.js:904"
+  },
+  {
+    "key": "Soundbar",
+    "at": "web/src/editor/editor.js:39"
+  },
+  {
+    "key": "South wall",
+    "at": "web/src/editor/editor.js:52"
+  },
+  {
+    "key": "Sparkles",
+    "at": "web/src/editor/editor.js:75"
+  },
+  {
+    "key": "Speaker",
+    "at": "web/src/editor/editor.js:39"
+  },
+  {
+    "key": "Split in two",
+    "at": "web/src/editor/editor.js:1804"
+  },
+  {
+    "key": "Split in two, with a door between",
+    "at": "web/src/editor/editor.js:895"
+  },
+  {
+    "key": "Spotlights",
+    "at": "web/src/editor/editor.js:37"
   },
   {
     "key": "Stacked",
-    "at": "web/src/ui/panel.js:653"
+    "at": "web/src/ui/panel.js:654"
+  },
+  {
+    "key": "Stairs",
+    "at": "web/src/editor/editor.js:49"
+  },
+  {
+    "key": "Stairs climb in the direction of the arrow and reach the floor above; the floor above shows them faintly, to line its landing up.",
+    "at": "web/src/editor/editor.js:1937"
   },
   {
     "key": "Standby",
     "at": "web/src/ui/panel.js:23"
   },
   {
+    "key": "Stands on the {furniture} (top at {height} m); its height follows it.",
+    "at": "web/src/editor/editor.js:1832",
+    "placeholders": [
+      "furniture",
+      "height"
+    ]
+  },
+  {
+    "key": "Stone",
+    "at": "web/src/editor/editor.js:51"
+  },
+  {
     "key": "Stored on this device only. Refresh reloads Home Assistant and House 3D, so a new version shows without clearing the app cache.",
-    "at": "web/src/ui/panel.js:731"
+    "at": "web/src/ui/panel.js:732"
+  },
+  {
+    "key": "Strip length, m",
+    "at": "web/src/editor/editor.js:1838"
+  },
+  {
+    "key": "Sun",
+    "at": "web/src/editor/editor.js:73"
   },
   {
     "key": "Sun shadow detail",
-    "at": "web/src/ui/panel.js:723"
+    "at": "web/src/ui/panel.js:724"
   },
   {
     "key": "Sun shadows",
-    "at": "web/src/ui/panel.js:690"
+    "at": "web/src/ui/panel.js:691"
+  },
+  {
+    "key": "Switch",
+    "at": "web/src/editor/editor.js:592"
+  },
+  {
+    "key": "Switch (input_boolean)",
+    "at": "web/src/editor/editor.js:1608"
+  },
+  {
+    "key": "Switch or outlet",
+    "at": "web/src/editor/editor.js:1880"
+  },
+  {
+    "key": "Switched from your iPhone; simulated on this Mac.",
+    "at": "web/src/editor/connections.js:411"
   },
   {
     "key": "Switched off by an automation after a while",
-    "at": "web/src/ui/panel.js:1113"
+    "at": "web/src/ui/panel.js:1114"
+  },
+  {
+    "key": "Table",
+    "at": "web/src/editor/editor.js:74"
+  },
+  {
+    "key": "Table lamp",
+    "at": "web/src/editor/editor.js:38"
   },
   {
     "key": "takes the colour of the top of the screen",
-    "at": "web/src/ui/panel.js:802"
+    "at": "web/src/ui/panel.js:803"
+  },
+  {
+    "key": "Talking to Smart Life…",
+    "at": "web/src/editor/editor.js:2019"
+  },
+  {
+    "key": "Tap a room, a lamp or anything else on the plan.",
+    "at": "web/src/editor/editor.js:1773"
+  },
+  {
+    "key": "Tap again to remove",
+    "at": "web/src/editor/editor.js:1533"
+  },
+  {
+    "key": "Tap anything on the plan, or find it under Items, to edit it. “Save” keeps the plan on this iPhone and sends it to your paired computer. Coordinates are metres: x grows to the right (east), z grows downwards (south).",
+    "at": "web/src/editor/editor.js:1698"
+  },
+  {
+    "key": "Tap to select · drag what is selected · drag its round handle to turn it · pinch to zoom",
+    "at": "web/src/editor/editor.js:210"
+  },
+  {
+    "key": "Temperature sensors",
+    "at": "web/src/editor/connections.js:18"
+  },
+  {
+    "key": "The big button on top of the Hue Bridge lets one app in for 30 seconds. House Control keeps the key it gets, on this Mac.",
+    "at": "web/src/editor/connections.js:306"
+  },
+  {
+    "key": "The code expired. Press “Show QR code” again.",
+    "at": "web/src/editor/editor.js:2067"
   },
   {
     "key": "The controls open on it and come back to it after 2 minutes without a touch.",
-    "at": "web/src/ui/panel.js:716"
+    "at": "web/src/ui/panel.js:717"
   },
   {
     "key": "the costliest: each lamp re-checks shadows every frame",
-    "at": "web/src/ui/panel.js:689"
+    "at": "web/src/ui/panel.js:690"
   },
   {
     "key": "The floor plan could not be loaded. Fix the file and reload, or pick another plan from the menu bar icon.",
-    "at": "web/src/main.js:62"
+    "at": "web/src/main.js:63"
+  },
+  {
+    "key": "the Hue Bridge",
+    "at": "web/src/editor/connections.js:275"
   },
   {
     "key": "the plug switches itself off after a while",
-    "at": "web/src/ui/panel.js:1069"
+    "at": "web/src/ui/panel.js:1070"
+  },
+  {
+    "key": "The short line on the plan marks the front. Rotation 0° faces south (towards the bottom of the plan).",
+    "at": "web/src/editor/editor.js:1938"
+  },
+  {
+    "key": "The wall switch (or smart switch) powers the whole fixture; the pull-strings decide what runs. Light on and fan off = a ceiling light that happens to be a fan.",
+    "at": "web/src/editor/editor.js:1858"
+  },
+  {
+    "key": "Thermometer",
+    "at": "web/src/editor/connections.js:431"
+  },
+  {
+    "key": "Thermostat",
+    "at": "web/src/editor/editor.js:1903"
+  },
+  {
+    "key": "Thermostat (wall screen)",
+    "at": "web/src/editor/editor.js:54"
+  },
+  {
+    "key": "Third floor",
+    "at": "web/src/editor/editor.js:66"
+  },
+  {
+    "key": "This device was not found in its platform right now.",
+    "at": "web/src/editor/connections.js:404"
+  },
+  {
+    "key": "This device's graphics chip: {gpu}. Low power draws at normal resolution without the glow effect and lamp shadows (the sun still casts them). Stored on this device only.",
+    "at": "web/src/editor/editor.js:1673",
+    "placeholders": [
+      "gpu"
+    ]
+  },
+  {
+    "key": "This Home Assistant",
+    "at": "web/src/editor/connections.js:50"
   },
   {
     "key": "This lamp can’t fade; steps only.",
-    "at": "web/src/ui/panel.js:846"
+    "at": "web/src/ui/panel.js:847"
+  },
+  {
+    "key": "This lamp cannot change colour itself, so pick what its bulb looks like: the 3D view and its tile glow in this colour.",
+    "at": "web/src/editor/editor.js:1877"
   },
   {
     "key": "This lamp fades 0.4 s through its step script, on green-safe paths only.",
-    "at": "web/src/ui/panel.js:866"
+    "at": "web/src/ui/panel.js:867"
   },
   {
     "key": "This one takes effect after a refresh (button below)",
-    "at": "web/src/ui/panel.js:630"
+    "at": "web/src/ui/panel.js:631"
   },
   {
     "key": "This screen is not set up in Browser Mod",
     "at": "web/src/ui/panel.js:251"
   },
   {
+    "key": "Tick it for a room button: one tap on, the next tap off.",
+    "at": "web/src/editor/editor.js:1970"
+  },
+  {
+    "key": "Ticked by default: moves seen in 2+ photos. Applying only edits the plan here; check it, then “Save & apply”. Fit to the room: {walls}% of the walls matched, {cameras}% of the camera spots inside.",
+    "at": "web/src/editor/editor.js:1768",
+    "placeholders": [
+      "cameras",
+      "walls"
+    ]
+  },
+  {
+    "key": "Tile",
+    "at": "web/src/editor/editor.js:51"
+  },
+  {
     "key": "Timer",
     "at": "web/src/timers.js:121"
   },
   {
+    "key": "To X",
+    "at": "web/src/editor/editor.js:1944"
+  },
+  {
+    "key": "To Z",
+    "at": "web/src/editor/editor.js:1944"
+  },
+  {
+    "key": "Toilet",
+    "at": "web/src/editor/editor.js:48"
+  },
+  {
+    "key": "Too small to split",
+    "at": "web/src/editor/editor.js:873"
+  },
+  {
     "key": "top {percent} %",
-    "at": "web/src/ui/panel.js:873",
+    "at": "web/src/ui/panel.js:874",
     "placeholders": [
       "percent"
     ]
   },
   {
     "key": "Top band of the picture",
-    "at": "web/src/ui/panel.js:851"
+    "at": "web/src/ui/panel.js:852"
   },
   {
     "key": "Touch and hold a light for brightness and colour",
     "at": "web/src/ui/panel.js:462"
+  },
+  {
+    "key": "Touch: hold it + twist a second finger",
+    "at": "web/src/editor/editor.js:1685"
+  },
+  {
+    "key": "True north, ° (clockwise from the plan’s up)",
+    "at": "web/src/editor/editor.js:1664"
+  },
+  {
+    "key": "Try again",
+    "at": "web/src/editor/connections.js:304"
   },
   {
     "key": "Turn {name} off?",
@@ -1228,22 +3273,84 @@
     ]
   },
   {
+    "key": "Turn 90°",
+    "at": "web/src/editor/editor.js:1935"
+  },
+  {
+    "key": "Turn it (15° steps; hold {key}: free)",
+    "at": "web/src/editor/editor.js:1684",
+    "placeholders": [
+      "key"
+    ]
+  },
+  {
+    "key": "Turn it (sticks at 15° steps)",
+    "at": "web/src/editor/editor.js:1685"
+  },
+  {
     "key": "Turn off",
-    "at": "web/src/ui/panel.js:434"
+    "at": "web/src/editor/editor.js:1976"
   },
   {
     "key": "Turn off in",
-    "at": "web/src/ui/panel.js:1092"
+    "at": "web/src/ui/panel.js:1093"
   },
   {
     "key": "Turn on",
-    "at": "web/src/ui/panel.js:434"
+    "at": "web/src/editor/editor.js:1976"
   },
   {
     "key": "Turns off in {time}",
-    "at": "web/src/ui/panel.js:1104",
+    "at": "web/src/ui/panel.js:1105",
     "placeholders": [
       "time"
+    ]
+  },
+  {
+    "key": "Turns the sunlight: the 3D view follows Home Assistant’s sun (sun.sun) from this heading. The red compass mark on the plan and on the 3D model’s base shows it.",
+    "at": "web/src/editor/editor.js:1665"
+  },
+  {
+    "key": "Tuya, Smart Life and the many brands built on them",
+    "at": "web/src/editor/connections.js:13"
+  },
+  {
+    "key": "TV",
+    "at": "web/src/editor/editor.js:39"
+  },
+  {
+    "key": "TV remote",
+    "at": "web/src/editor/editor.js:1624"
+  },
+  {
+    "key": "TV stand",
+    "at": "web/src/editor/editor.js:45"
+  },
+  {
+    "key": "Type",
+    "at": "web/src/editor/editor.js:1905"
+  },
+  {
+    "key": "Type it here and press “Show QR code”.",
+    "at": "web/src/editor/editor.js:2084"
+  },
+  {
+    "key": "Under “Long-lived access tokens”, create a token and paste it here.",
+    "at": "web/src/editor/connections.js:246"
+  },
+  {
+    "key": "Undo",
+    "at": "web/src/editor/editor.js:230"
+  },
+  {
+    "key": "Undo · redo",
+    "at": "web/src/editor/editor.js:1682"
+  },
+  {
+    "key": "Undo ({shortcut})",
+    "at": "web/src/editor/editor.js:230",
+    "placeholders": [
+      "shortcut"
     ]
   },
   {
@@ -1251,8 +3358,70 @@
     "at": "web/src/ui/panel.js:24"
   },
   {
+    "key": "Unsaved changes",
+    "at": "web/src/editor/editor.js:625"
+  },
+  {
+    "key": "Unsaved changes — press again to leave without saving",
+    "at": "web/src/editor/editor.js:246"
+  },
+  {
     "key": "Up",
-    "at": "web/src/ui/panel.js:960"
+    "at": "web/src/ui/panel.js:961"
+  },
+  {
+    "key": "Up to the floor above",
+    "at": "web/src/editor/editor.js:1924"
+  },
+  {
+    "key": "Updated from {device}",
+    "at": "web/src/editor/editor.js:2583",
+    "placeholders": [
+      "device"
+    ]
+  },
+  {
+    "key": "Use",
+    "at": "web/src/editor/connections.js:238",
+    "note": "Button: use this server address."
+  },
+  {
+    "key": "Use HTTPS where possible. For a different origin, Home Assistant must allow this site in its CORS configuration. The token is stored unencrypted on this device; disconnect removes the local copy. Revoke it in Home Assistant to invalidate it.",
+    "at": "web/src/editor/connections.js:249"
+  },
+  {
+    "key": "User Code",
+    "at": "web/src/editor/editor.js:2086"
+  },
+  {
+    "key": "User Code {code}",
+    "at": "web/src/editor/editor.js:2036",
+    "placeholders": [
+      "code"
+    ]
+  },
+  {
+    "key": "Vacuum entity",
+    "at": "web/src/editor/editor.js:1585"
+  },
+  {
+    "key": "Vehicle charging",
+    "at": "web/src/editor/editor.js:1572"
+  },
+  {
+    "key": "Vehicle powered on",
+    "at": "web/src/editor/editor.js:1574"
+  },
+  {
+    "key": "Vehicle size",
+    "at": "web/src/editor/editor.js:1840"
+  },
+  {
+    "key": "version {version}",
+    "at": "web/src/editor/connections.js:199",
+    "placeholders": [
+      "version"
+    ]
   },
   {
     "key": "Vertical swing",
@@ -1260,34 +3429,90 @@
   },
   {
     "key": "Volume",
-    "at": "web/src/ui/panel.js:980"
+    "at": "web/src/ui/panel.js:981"
   },
   {
     "key": "Volume down",
-    "at": "web/src/ui/panel.js:976"
+    "at": "web/src/ui/panel.js:977"
+  },
+  {
+    "key": "Volume script (called with steps: ±1)",
+    "at": "web/src/editor/editor.js:1627"
   },
   {
     "key": "Volume up",
-    "at": "web/src/ui/panel.js:974"
+    "at": "web/src/ui/panel.js:975"
   },
   {
     "key": "Volume: {error}",
-    "at": "web/src/ui/panel.js:914",
+    "at": "web/src/ui/panel.js:915",
     "placeholders": [
       "error"
     ]
   },
   {
+    "key": "Wall air conditioner",
+    "at": "web/src/editor/editor.js:54"
+  },
+  {
+    "key": "Wall height, m",
+    "at": "web/src/editor/editor.js:1660"
+  },
+  {
+    "key": "Wall switch",
+    "at": "web/src/editor/editor.js:38"
+  },
+  {
+    "key": "Walls facing the camera are cut away, so the azimuth decides which side of the home is open.",
+    "at": "web/src/editor/editor.js:1677"
+  },
+  {
     "key": "walls, furniture and fixtures in a few draw calls; after a refresh",
-    "at": "web/src/ui/panel.js:681"
+    "at": "web/src/ui/panel.js:682"
+  },
+  {
+    "key": "Walnut",
+    "at": "web/src/editor/editor.js:51"
+  },
+  {
+    "key": "Wardrobe",
+    "at": "web/src/editor/editor.js:48"
   },
   {
     "key": "Warmer",
     "at": "web/src/ui/panel.js:377"
   },
   {
+    "key": "Warmth (K) — 2200 candle-warm · 6500 daylight",
+    "at": "web/src/editor/editor.js:1874"
+  },
+  {
+    "key": "Washing machine",
+    "at": "web/src/editor/editor.js:40"
+  },
+  {
+    "key": "West wall",
+    "at": "web/src/editor/editor.js:52"
+  },
+  {
+    "key": "Western America",
+    "at": "web/src/editor/editor.js:78"
+  },
+  {
+    "key": "Western Europe",
+    "at": "web/src/editor/editor.js:78"
+  },
+  {
+    "key": "What it can do",
+    "at": "web/src/editor/editor.js:1891"
+  },
+  {
+    "key": "Where your real lamps and air conditioners live",
+    "at": "web/src/editor/editor.js:1738"
+  },
+  {
     "key": "while moving at {ratio}× ({size})",
-    "at": "web/src/ui/panel.js:755",
+    "at": "web/src/ui/panel.js:756",
     "placeholders": [
       "ratio",
       "size"
@@ -1295,14 +3520,58 @@
   },
   {
     "key": "White",
-    "at": "web/src/ui/panel.js:1195"
+    "at": "web/src/ui/panel.js:1196"
+  },
+  {
+    "key": "White temperature",
+    "at": "web/src/editor/connections.js:19"
+  },
+  {
+    "key": "Whole floor · zoom in / out",
+    "at": "web/src/editor/editor.js:1689"
   },
   {
     "key": "Whole home",
-    "at": "web/src/ui/panel.js:659"
+    "at": "web/src/ui/panel.js:660"
+  },
+  {
+    "key": "Width",
+    "at": "web/src/editor/editor.js:1808"
+  },
+  {
+    "key": "Width, m",
+    "at": "web/src/editor/editor.js:1929"
+  },
+  {
+    "key": "Window",
+    "at": "web/src/editor/editor.js:53"
   },
   {
     "key": "Window light",
-    "at": "web/src/ui/panel.js:691"
+    "at": "web/src/ui/panel.js:692"
+  },
+  {
+    "key": "your other device",
+    "at": "web/src/editor/editor.js:2583"
+  },
+  {
+    "key": "Your other device",
+    "at": "web/src/editor/editor.js:2571"
+  },
+  {
+    "key": "Zoom in",
+    "at": "web/src/editor/editor.js:582"
+  },
+  {
+    "key": "Zoom in ({shortcut} or {gesture})",
+    "at": "web/src/editor/editor.js:582",
+    "placeholders": [
+      "gesture",
+      "shortcut"
+    ]
+  },
+  {
+    "key": "Zoom out",
+    "at": "web/src/editor/editor.js:583"
   }
 ]

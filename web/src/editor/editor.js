@@ -12,6 +12,7 @@ import { isNative, isPhone, call, post, haptic, incoming, canCommand } from '../
 import { createConnections, entityPicker } from './connections.js';
 import { getHass, listDevices, standaloneInfo } from '../ha.js';
 import { QUALITY, pinnedQuality, pinQuality } from '../three/quality.js';
+import { t, tc, tn } from '../i18n.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const sv = (tag, attrs = {}, ...kids) => {
@@ -22,16 +23,60 @@ const sv = (tag, attrs = {}, ...kids) => {
 };
 
 const KEYS = { room: 'rooms', light: 'lights', ac: 'acs', furniture: 'furniture', opening: 'openings', scene: 'scenes' };
-const TITLES = { room: 'Rooms', light: 'Lights', ac: 'Air conditioners', furniture: 'Furniture', opening: 'Doors & windows', scene: 'Scenes' };
+const TITLES = {
+  room: t('Rooms'), light: t('Lights'), ac: t('Air conditioners'), furniture: t('Furniture'),
+  opening: t('Doors & windows'), scene: t('Scenes'),
+};
+const ADD_LABELS = {
+  room: t('Add a room'), light: t('Add a lamp'), switch: t('Add a switch'), outlet: t('Add an outlet'),
+  device: t('Add a device'), ac: t('Add an air conditioner'), door: t('Add a door'), window: t('Add a window'),
+  stairs: t('Add stairs'), furniture: t('Add furniture'), opening: t('Add a door or window'), scene: t('Add a scene'),
+};
+// Display names only: option values and the names stored in plans stay unchanged.
+const FIXTURE_LABELS = {
+  ceiling: t('Ceiling light'), pendant: t('Pendant light'), spots: t('Spotlights'), floor: t('Floor lamp'),
+  table: t('Table lamp'), strip: t('Light strip'), switch: t('Wall switch'), outlet: t('Outlet'),
+  ceilingFan: t('Ceiling fan'), fan: t('Fan'), tv: t('TV'), soundbar: t('Soundbar'), speaker: t('Speaker'),
+  appliance: t('Appliance'), washer: t('Washing machine'), dryer: t('Dryer'), fridge: t('Fridge'),
+  presence: t('Presence sensor'), bike: t('Bike'), car: t('Car'), vacuum: t('Robot vacuum'), floorFan: t('Floor fan'),
+};
+const FURNITURE_LABELS = {
+  rug: t('Rug'), sofa: t('Sofa'), armchair: t('Armchair'), coffeeTable: t('Coffee table'),
+  tv: FIXTURE_LABELS.tv, tvStand: t('TV stand'), sideboard: t('Sideboard'), diningSet: t('Dining set'),
+  island: t('Kitchen island'), kitchen: t('Kitchen cabinets'), fridge: FIXTURE_LABELS.fridge, bed: t('Bed'),
+  nightstand: t('Nightstand'), dresser: t('Dresser'), plant: t('Plant'), vanity: t('Bathroom vanity'),
+  bathtub: t('Bathtub'), toilet: t('Toilet'), desk: t('Desk'), wardrobe: t('Wardrobe'), bookshelf: t('Bookshelf'),
+  stairs: t('Stairs'),
+};
+const FLOOR_LABELS = { oak: t('Oak'), walnut: t('Walnut'), tile: t('Tile'), stone: t('Stone') };
+const WALL_LABELS = { north: t('North wall'), east: t('East wall'), south: t('South wall'), west: t('West wall') };
+const OPENING_LABELS = { door: t('Door'), open: t('Open passage'), window: t('Window') };
+const AC_LABELS = { ac: t('Wall air conditioner'), thermostat: t('Thermostat (wall screen)') };
+const SCAN_LABELS = { ...FIXTURE_LABELS, ...FURNITURE_LABELS, ...AC_LABELS, bicycle: FIXTURE_LABELS.bike };
+const labelFor = (labels, id) => Object.hasOwn(labels, id) ? labels[id] : id;
+const labeled = (ids, labels) => ids.map((id) => [id, labelFor(labels, id)]);
 const FLOOR_FILL = { oak: '#4a3d2e', walnut: '#3c2f28', tile: '#39424b', stone: '#30353c' };
 const WALLS = ['north', 'east', 'south', 'west'];
 const LEVEL_NAMES = ['Ground floor', 'First floor', 'Second floor', 'Third floor', 'Fourth floor', 'Fifth floor'];
+// Floors are added with one of these English names and the plan keeps it as written; this is how
+// those names read in the app's language. The match is on the name alone, so a floor renamed by
+// hand to one of them reads the same way.
+const LEVEL_LABELS = {
+  'Ground floor': t('Ground floor'), 'First floor': t('First floor'), 'Second floor': t('Second floor'),
+  'Third floor': t('Third floor'), 'Fourth floor': t('Fourth floor'), 'Fifth floor': t('Fifth floor'),
+  'Basement': t('Basement'),
+};
+const FLOOR_NUMBER = /^Floor (\d+)$/; // the name past the five above
 const HANDLES = { nw: [0, 0], n: [0.5, 0], ne: [1, 0], e: [1, 0.5], se: [1, 1], s: [0.5, 1], sw: [0, 1], w: [0, 0.5] };
 const MIN_ROOM = 0.6; // metres, either way
-const SCENE_ICONS = ['sun', 'sofa', 'film', 'moon', 'door', 'table', 'bed', 'tv', 'power', 'sparkles'];
+const SCENE_ICONS = [
+  ['sun', t('Sun')], ['sofa', FURNITURE_LABELS.sofa], ['film', t('Film')], ['moon', t('Moon')],
+  ['door', OPENING_LABELS.door], ['table', t('Table')], ['bed', FURNITURE_LABELS.bed], ['tv', FIXTURE_LABELS.tv],
+  ['power', t('Power')], ['sparkles', t('Sparkles')],
+];
 const REGIONS = [
-  ['eu', 'Central Europe'], ['eu-w', 'Western Europe'], ['us', 'Western America'], ['us-e', 'Eastern America'],
-  ['cn', 'China'], ['in', 'India'], ['sg', 'Singapore'],
+  ['eu', t('Central Europe')], ['eu-w', t('Western Europe')], ['us', t('Western America')], ['us-e', t('Eastern America')],
+  ['cn', t('China')], ['in', t('India')], ['sg', t('Singapore')],
 ];
 
 const round = (v, step = 0.05) => Math.round(v / step) * step;
@@ -145,7 +190,7 @@ export async function bootEditor(root) {
         const cfg = await getHass().callWS({ type: 'lovelace/config', url_path: 'house3d-scans' });
         proposal = (cfg.jobs || []).find((j) => j.id === q.get('proposal'))?.proposal || null;
       }
-    } catch (e) { toast(`Could not load the scan proposal: ${e.message || e}`, true); }
+    } catch (e) { toast(t('Could not load the scan proposal: {error}', { error: e.message || e }), true); }
     if (proposal) {
       for (const m of proposal.moves || []) m.take ??= m.views >= 2;
       for (const a of proposal.adds || []) a.take ??= false;
@@ -158,18 +203,18 @@ export async function bootEditor(root) {
 
   /* ---------- layout ---------- */
 
-  const nameInput = h('input.title-input', { value: doc.name || 'Home', spellcheck: 'false', 'aria-label': 'Home name' });
+  const nameInput = h('input.title-input', { value: doc.name || t('Home'), spellcheck: 'false', 'aria-label': t('Home name') });
   nameInput.addEventListener('input', () => { snapshot('name'); doc.name = nameInput.value; touch({ inspector: sel.kind === 'home' }); });
   const status = h('div.status');
-  const saveBtn = h('button.btn.primary', { onclick: save }, icon('check', 15, 2.4), 'Save & apply');
-  const hint = h('div.hint', 'Tap to select · drag what is selected · drag its round handle to turn it · pinch to zoom');
-  const levelBar = h('div.levels', { role: 'tablist', 'aria-label': 'Floors' });
+  const saveBtn = h('button.btn.primary', { onclick: save }, icon('check', 15, 2.4), t('Save & apply'));
+  const hint = h('div.hint', t('Tap to select · drag what is selected · drag its round handle to turn it · pinch to zoom'));
+  const levelBar = h('div.levels', { role: 'tablist', 'aria-label': t('Floors') });
   // An empty floor says how to start it.
   const emptyCard = h('div.empty-card');
   const toastEl = h('div.toast');
 
   const sidebar = h('aside.side');
-  const plan = sv('svg', { class: 'plan', tabindex: 0 });
+  const plan = sv('svg', { class: 'plan', tabindex: 0, 'aria-label': t('Floor plan') });
   const inspector = h('div.inspector');
   const previewHost = h('div.preview');
   const previewToggle = h('button.chip', { onclick: () => { previewLights = !previewLights; schedulePreview(0); } });
@@ -179,13 +224,13 @@ export async function bootEditor(root) {
     h('header.bar',
       h('div.bar-title', icon('home', 17), nameInput),
       h('div.bar-actions',
-        h('button.btn', { title: 'Back to the dashboard', onclick: () => {
+        h('button.btn', { title: t('Back to the dashboard'), onclick: () => {
           if (!dirty || confirmLeave()) closeEditor();
-        } }, '← Dashboard'),
-        h('button.btn', { title: `Undo (${K.cmd}Z)`, onclick: () => stepHistory(undo, redo) }, 'Undo'),
-        h('button.btn', { title: `Redo (${K.redo})`, onclick: () => stepHistory(redo, undo) }, 'Redo'),
-        h('button.btn', { onclick: importPlan }, 'Import…'),
-        h('button.btn', { onclick: exportPlan }, 'Export…'),
+        } }, t('← Dashboard')),
+        h('button.btn', { title: t('Undo ({shortcut})', { shortcut: `${K.cmd}Z` }), onclick: () => stepHistory(undo, redo) }, t('Undo')),
+        h('button.btn', { title: t('Redo ({shortcut})', { shortcut: K.redo }), onclick: () => stepHistory(redo, undo) }, t('Redo')),
+        h('button.btn', { onclick: importPlan }, t('Import…')),
+        h('button.btn', { onclick: exportPlan }, t('Export…')),
         saveBtn)),
     sidebar,
     h('main.canvas', plan, levelBar, emptyCard, addBar(), zoomBar()),
@@ -198,7 +243,7 @@ export async function bootEditor(root) {
   function confirmLeave() {
     if (Date.now() - leaveArmed < 4000) return true;
     leaveArmed = Date.now();
-    toast('Unsaved changes — press again to leave without saving', true);
+    toast(t('Unsaved changes — press again to leave without saving'), true);
     return false;
   }
 
@@ -285,7 +330,12 @@ export async function bootEditor(root) {
 
   const levelList = () => levelsOf(doc);
   const firstLevel = () => levelList()[0].id;
-  const levelName = (id) => levelList().find((l) => l.id === id)?.name || id;
+  function levelLabel(l) {
+    const name = l?.name || '';
+    if (Object.hasOwn(LEVEL_LABELS, name)) return LEVEL_LABELS[name];
+    const number = FLOOR_NUMBER.exec(name);
+    return number ? t('Floor {n}', { n: number[1] }) : name || l?.id || '';
+  }
   const roomLevel = (id) => doc.rooms.find((r) => r.id === id)?.level ?? firstLevel();
   const levelRooms = (id = level) => doc.rooms.filter((r) => (r.level ?? firstLevel()) === id);
   // The floor an item is on; null for a scene, which is for the whole home.
@@ -354,14 +404,15 @@ export async function bootEditor(root) {
     while (ids.has(`floor${n}`)) n++;
     const id = `floor${n}`;
     const name = where === 'below' ? 'Basement' : LEVEL_NAMES[doc.levels.length] || `Floor ${doc.levels.length + 1}`;
-    doc.levels.splice(where === 'below' ? 0 : doc.levels.length, 0, { id, name });
+    const entry = { id, name };
+    doc.levels.splice(where === 'below' ? 0 : doc.levels.length, 0, entry);
     level = id;
     view = null;
     sel = { kind: 'level', id };
     world?.dispose();
     world = null;
     touch();
-    toast(`${name} added`);
+    toast(t('{name} added', { name: levelLabel(entry) }));
   }
 
   function removeLevel(id) {
@@ -372,14 +423,14 @@ export async function bootEditor(root) {
     dropRooms(gone);
     doc.furniture = doc.furniture.filter((f) => f.level !== id);
     doc.openings = doc.openings.filter((o) => o.level !== id);
-    const name = levelName(id);
+    const name = levelLabel(doc.levels.find((l) => l.id === id));
     doc.levels = doc.levels.filter((l) => l.id !== id);
     if (doc.levels.length === 1) unpinLevels();
     checkLevel();
     sel = { kind: 'home' };
     view = null;
     touch();
-    toast(`${name} removed · ${isPhone ? 'Undo' : `${K.cmd}Z`} brings it back`);
+    toast(t('{name} removed · {shortcut} brings it back', { name, shortcut: isPhone ? t('Undo') : `${K.cmd}Z` }));
   }
 
   function moveLevel(id, step) {
@@ -422,7 +473,7 @@ export async function bootEditor(root) {
     }
     view = null;
     touch();
-    toast(`${rooms.length} rooms copied from ${from.name}`);
+    toast(tn(rooms.length, '{n} room copied from {floor}', '{n} rooms copied from {floor}', { floor: levelLabel(from) }));
   }
 
   // One room as big as the floor below (or the whole home), to divide up.
@@ -442,12 +493,15 @@ export async function bootEditor(root) {
   function renderLevels() {
     const list = levelList();
     levelBar.replaceChildren(
-      ...list.map((l) => h(`button.level-tab${l.id === level ? '.active' : ''}`, {
-        role: 'tab', 'aria-selected': String(l.id === level),
-        title: l.id === level ? `${l.name} · click for its settings` : `Edit ${l.name}`,
-        onclick: () => { if (l.id === level) select({ kind: 'level', id: l.id }); else setLevel(l.id); },
-      }, l.name, h('span.n', levelRooms(l.id).length))),
-      h('button.level-add', { title: 'Add a floor', 'aria-label': 'Add a floor', onclick: () => addLevel() }, icon('plus', 14, 2.4), isPhone ? null : 'Floor'));
+      ...list.map((l) => {
+        const name = levelLabel(l);
+        return h(`button.level-tab${l.id === level ? '.active' : ''}`, {
+          role: 'tab', 'aria-selected': String(l.id === level),
+          title: l.id === level ? t('{name} · click for its settings', { name }) : t('Edit {name}', { name }),
+          onclick: () => { if (l.id === level) select({ kind: 'level', id: l.id }); else setLevel(l.id); },
+        }, name, h('span.n', levelRooms(l.id).length));
+      }),
+      h('button.level-add', { title: t('Add a floor'), 'aria-label': t('Add a floor'), onclick: () => addLevel() }, icon('plus', 14, 2.4), isPhone ? null : t('Floor')));
     if (renderLevels.shown !== level) { // a forced layout on every render otherwise
       renderLevels.shown = level;
       levelBar.querySelector('.active')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
@@ -457,11 +511,11 @@ export async function bootEditor(root) {
     emptyCard.hidden = !empty;
     if (empty) {
       const under = below();
-      emptyCard.replaceChildren(h('b', `${levelName(level)} is empty`),
-        h('p', under ? `Copy the rooms of ${under.name}, or start with one room as big as it and divide it up.` : 'Add a room to start.'),
+      emptyCard.replaceChildren(h('b', t('{floor} is empty', { floor: levelLabel(list.find((l) => l.id === level)) })),
+        h('p', under ? t('Copy the rooms of {floor}, or start with one room as big as it and divide it up.', { floor: levelLabel(under) }) : t('Add a room to start.')),
         h('div.empty-actions',
-          under ? h('button.btn.primary', { onclick: () => copyRoomsFromBelow() }, icon('copy', 14, 2.2), `Copy ${under.name}`) : null,
-          h('button.btn', { onclick: () => fillLevel() }, icon('room', 14, 2.2), under ? 'One big room' : 'Add a room')));
+          under ? h('button.btn.primary', { onclick: () => copyRoomsFromBelow() }, icon('copy', 14, 2.2), t('Copy {name}', { name: levelLabel(under) })) : null,
+          h('button.btn', { onclick: () => fillLevel() }, icon('room', 14, 2.2), under ? t('One big room') : t('Add a room'))));
     }
   }
 
@@ -525,31 +579,31 @@ export async function bootEditor(root) {
 
   function zoomBar() {
     return h('div.zoom',
-      h('button', { title: `Zoom in (${K.plus}+ or ${MAC ? 'pinch' : 'Ctrl+scroll'})`, 'aria-label': 'Zoom in', onclick: () => zoomBy(1.35) }, icon('zoomIn', 16, 2)),
-      h('button', { title: 'Zoom out', 'aria-label': 'Zoom out', onclick: () => zoomBy(1 / 1.35) }, icon('zoomOut', 16, 2)),
-      h('button', { title: `Show the whole floor (${K.cmd}0)`, 'aria-label': 'Show the whole floor', onclick: reveal }, icon('fit', 16, 2)));
+      h('button', { title: t('Zoom in ({shortcut} or {gesture})', { shortcut: `${K.plus}+`, gesture: MAC ? t('pinch') : t('Ctrl+scroll') }), 'aria-label': t('Zoom in'), onclick: () => zoomBy(1.35) }, icon('zoomIn', 16, 2)),
+      h('button', { title: t('Zoom out'), 'aria-label': t('Zoom out'), onclick: () => zoomBy(1 / 1.35) }, icon('zoomOut', 16, 2)),
+      h('button', { title: t('Show the whole floor ({shortcut})', { shortcut: `${K.cmd}0` }), 'aria-label': t('Show the whole floor'), onclick: reveal }, icon('fit', 16, 2)));
   }
 
   // What can be added, for the bar under the plan (Mac) and the Add sheet (phone).
   function addable() {
     return [
-      ['room', 'room', 'Room', () => add('room')],
-      ['light', 'bulb', 'Lamp', () => add('light')],
-      ['switch', 'switch', 'Switch', () => add('light', { type: 'switch' })],
-      ['outlet', 'outlet', 'Outlet', () => add('light', { type: 'outlet' })],
-      ['device', 'appliance', 'Device', () => add('light', { type: 'ceilingFan' })],
-      ['ac', 'ac', 'Air conditioner', () => add('ac')],
-      ['door', 'opening', 'Door', () => add('opening', { type: 'door' })],
-      ['window', 'window', 'Window', () => add('opening', { type: 'window' })],
-      ['stairs', 'stairs', 'Stairs', () => add('furniture', { type: 'stairs' })],
-      ['furniture', 'furniture', 'Furniture', () => add('furniture')],
+      ['room', 'room', t('Room'), () => add('room')],
+      ['light', 'bulb', t('Lamp'), () => add('light')],
+      ['switch', 'switch', t('Switch'), () => add('light', { type: 'switch' })],
+      ['outlet', 'outlet', FIXTURE_LABELS.outlet, () => add('light', { type: 'outlet' })],
+      ['device', 'appliance', t('Device'), () => add('light', { type: 'ceilingFan' })],
+      ['ac', 'ac', t('Air conditioner'), () => add('ac')],
+      ['door', 'opening', OPENING_LABELS.door, () => add('opening', { type: 'door' })],
+      ['window', 'window', OPENING_LABELS.window, () => add('opening', { type: 'window' })],
+      ['stairs', 'stairs', FURNITURE_LABELS.stairs, () => add('furniture', { type: 'stairs' })],
+      ['furniture', 'furniture', TITLES.furniture, () => add('furniture')],
     ];
   }
 
   function addBar() {
     return h('div.add-bar', addable().map(([key, name, label, run]) => h('button', {
-      title: `Add ${label.toLowerCase()}`, 'data-add': key, onclick: () => { run(); },
-    }, icon(name, 18, 1.9), h('span', key === 'ac' ? 'AC' : label))));
+      title: ADD_LABELS[key], 'data-add': key, onclick: () => { run(); },
+    }, icon(name, 18, 1.9), h('span', key === 'ac' ? t('AC') : label))));
   }
 
   /* ---------- validation + preview ---------- */
@@ -560,13 +614,19 @@ export async function bootEditor(root) {
       valid = normalize(structuredClone(doc));
       const linked = [...doc.lights, ...doc.acs].filter(isLinked).length;
       status.className = 'status';
-      const floors = levelList().length > 1 ? `${levelList().length} floors · ` : '';
-      status.replaceChildren(h('span.ok', '●'), ` ${floors}${doc.rooms.length} rooms · ${doc.lights.length} lights · ${doc.acs.length} ACs · `,
-        `${linked} linked to real devices`, dirty ? h('span.dirty', ' · unsaved changes') : '');
+      const floors = levelList().length;
+      const counts = [
+        tn(doc.rooms.length, '{n} room', '{n} rooms'),
+        tn(doc.lights.length, '{n} light', '{n} lights'),
+        tn(doc.acs.length, '{n} AC', '{n} ACs'),
+        tn(linked, '{n} linked to a real device', '{n} linked to real devices'),
+      ];
+      if (floors > 1) counts.unshift(tn(floors, '{n} floor', '{n} floors'));
+      status.replaceChildren(h('span.ok', '●'), ` ${counts.join(' · ')}`, dirty ? h('span.dirty', ` · ${t('Unsaved changes')}`) : '');
     } catch (e) {
       valid = null;
       status.className = 'status bad';
-      status.textContent = `⚠ ${e.message}`;
+      status.textContent = `⚠ ${t('Not a valid plan: {error}', { error: e.message })}`;
     }
     saveBtn.disabled = !valid;
     if (isPhone) phone.refresh();
@@ -623,7 +683,7 @@ export async function bootEditor(root) {
   }
 
   function buildPreview() {
-    previewToggle.replaceChildren(icon(previewLights ? 'bright' : 'moon', 14), previewLights ? 'Lights on' : 'Lights off');
+    previewToggle.replaceChildren(icon(previewLights ? 'bright' : 'moon', 14), previewLights ? t('Lights on') : t('Lights off'));
     if (!valid) return;
     if (isPhone && !phone.show3D) { dropPreview(); return; }
     const old = world;
@@ -648,7 +708,7 @@ export async function bootEditor(root) {
       world.settle();
       old?.dispose({ keepRenderer: true });
     } catch (e) {
-      dropPreview(h('div.preview-error', String(e.message || e)));
+      dropPreview(h('div.preview-error', t('3D view failed to start: {error}', { error: e.message || e })));
     }
   }
 
@@ -656,12 +716,11 @@ export async function bootEditor(root) {
 
   function rowLabel(kind, item) {
     if (kind === 'room') return [`${item.partOf ? '↳ ' : ''}${item.name || item.id}`, `${fix(item.rect[2])} × ${fix(item.rect[3])} m`];
-    if (kind === 'light') return [item.name || item.id, `${roomName(item.room)} · ${item.type}`];
-    if (kind === 'ac') return [item.name || item.id, `${roomName(item.room)} · ${item.wall} wall`];
-    if (kind === 'furniture') return [item.type, roomName(roomAt(item.pos)?.id) || '—'];
-    if (kind === 'opening' && !item.to) return [item.type || 'door', ''];
-    if (kind === 'opening') return [item.type || 'door', `${fix(Math.hypot(item.to[0] - item.from[0], item.to[1] - item.from[1]))} m`];
-    return [item.name || item.id, `${Object.keys(item.lights || {}).length} rules`];
+    if (kind === 'light') return [item.name || item.id, `${roomName(item.room)} · ${labelFor(FIXTURE_LABELS, item.type)}`];
+    if (kind === 'ac') return [item.name || item.id, `${roomName(item.room)} · ${labelFor(WALL_LABELS, item.wall || 'north')}`];
+    if (kind === 'furniture') return [labelFor(FURNITURE_LABELS, item.type), roomName(roomAt(item.pos)?.id) || '—'];
+    if (kind === 'opening') return [labelFor(OPENING_LABELS, item.type || 'door'), item.to ? `${fix(Math.hypot(item.to[0] - item.from[0], item.to[1] - item.from[1]))} m` : ''];
+    return [item.name || item.id, tn(Object.keys(item.lights || {}).length, '{n} rule', '{n} rules')];
   }
 
   const roomName = (id) => doc.rooms.find((r) => r.id === id)?.name || id || '';
@@ -669,37 +728,37 @@ export async function bootEditor(root) {
 
   function renderSidebar() {
     const nodes = [h(`button.row.home-row${sel.kind === 'home' ? '.active' : ''}`, { onclick: () => select({ kind: 'home' }) },
-      icon('home', 15), h('span.row-name', 'Home settings')),
+      icon('home', 15), h('span.row-name', t('Home settings'))),
     links.sidebarRow(sel.kind === 'connections' || sel.kind === 'service', () => select({ kind: 'connections' }))];
     if (proposal) nodes.push(h(`button.row.home-row${sel.kind === 'proposal' ? '.active' : ''}`, { onclick: () => select({ kind: 'proposal' }) },
-      icon('camera', 15), h('span.row-name', 'Scan proposal'),
+      icon('camera', 15), h('span.row-name', t('Scan proposal')),
       h('span.pill.on', `${(proposal.moves || []).length + (proposal.adds || []).length}`)));
     const list = levelList();
-    nodes.push(h('div.group', h('span', 'Floors'), h('span.n', list.length),
-      h('button.add', { title: 'Add a floor', 'aria-label': 'Add a floor', onclick: () => addLevel() }, icon('plus', 14, 2.4))));
+    nodes.push(h('div.group', h('span', t('Floors')), h('span.n', list.length),
+      h('button.add', { title: t('Add a floor'), 'aria-label': t('Add a floor'), onclick: () => addLevel() }, icon('plus', 14, 2.4))));
     for (const l of [...list].reverse()) {
       const active = sel.kind === 'level' && sel.id === l.id;
       nodes.push(h(`div.row.level-row${active ? '.active' : ''}${l.id === level ? '.current' : ''}`, {
         role: 'button', tabindex: 0, onclick: () => { setLevel(l.id); select({ kind: 'level', id: l.id }); },
-      }, icon('layers', 14, 2), h('span.row-name', l.name), h('span.row-sub', `${levelRooms(l.id).length} rooms`),
-      list.length > 1 ? h('button.del', { title: 'Remove this floor', 'aria-label': `Remove ${l.name}`, onclick: (e) => { e.stopPropagation(); removeLevel(l.id); } }, icon('close', 13, 2.4)) : null));
+      }, icon('layers', 14, 2), h('span.row-name', levelLabel(l)), h('span.row-sub', tn(levelRooms(l.id).length, '{n} room', '{n} rooms')),
+      list.length > 1 ? h('button.del', { title: t('Remove this floor'), 'aria-label': t('Remove {name}', { name: levelLabel(l) }), onclick: (e) => { e.stopPropagation(); removeLevel(l.id); } }, icon('close', 13, 2.4)) : null));
     }
     for (const kind of Object.keys(KEYS)) {
       const items = doc[KEYS[kind]];
       const shown = items.filter((item) => here(kind, item)).length;
       nodes.push(h('div.group',
-        h('span', `${TITLES[kind]}`), h('span.n', shown),
-        h('button.add', { title: `Add to ${TITLES[kind].toLowerCase()}`, 'aria-label': `Add ${kind}`, onclick: () => add(kind) }, icon('plus', 14, 2.4))));
+        h('span', TITLES[kind]), h('span.n', shown),
+        h('button.add', { title: ADD_LABELS[kind], 'aria-label': ADD_LABELS[kind], onclick: () => add(kind) }, icon('plus', 14, 2.4))));
       items.forEach((item, index) => {
         if (!here(kind, item)) return;
         const [name, sub] = rowLabel(kind, item);
         const active = sel.kind === kind && sel.index === index;
         nodes.push(h(`div.row${active ? '.active' : ''}`, { role: 'button', tabindex: 0, onclick: () => select({ kind, index }) },
           h('span.row-name', name),
-          isLinked(item) ? h('span.linked', { title: 'Linked to a real device' }, icon('link', 12, 2.2)) : null,
+          isLinked(item) ? h('span.linked', { title: t('Linked to a real device') }, icon('link', 12, 2.2)) : null,
           h('span.row-sub', sub),
-          item.critical ? h('span.critical', { title: 'Critical: bulk actions leave it alone' }, icon('lock', 12, 2.2)) : null, // house3d
-          h('button.del', { title: 'Remove', 'aria-label': `Remove ${name}`, onclick: (e) => { e.stopPropagation(); remove(kind, index); } }, icon('close', 13, 2.4))));
+          item.critical ? h('span.critical', { title: t('Critical: All on/off, scenes and groups leave it alone') }, icon('lock', 12, 2.2)) : null, // house3d
+          h('button.del', { title: t('Remove'), 'aria-label': t('Remove {name}', { name }), onclick: (e) => { e.stopPropagation(); remove(kind, index); } }, icon('close', 13, 2.4))));
       });
     }
     const top = sidebar.scrollTop;
@@ -727,20 +786,20 @@ export async function bootEditor(root) {
       const minZ = Math.min(...rooms.map((r) => r.rect[1]), 0);
       list.push(stamp({ id: uniqueId('room'), name: 'New room', rect: [fix(maxX), fix(rooms.length ? minZ : 0), 3, 3], floor: 'oak' }));
     } else if (kind === 'light') {
-      if (!room) return toast('Add a room first', true);
-      const t = type || 'ceiling';
+      if (!room) return toast(t('Add a room first'), true);
+      const fixture = type || 'ceiling';
       const names = { switch: 'Wall switch', outlet: 'Outlet', ceilingFan: 'Ceiling fan', bike: 'Bike', car: 'Car', vacuum: 'Robot vacuum', floorFan: 'Floor fan' };
-      const base = t === 'switch' || t === 'outlet' ? t : t === 'ceiling' ? 'light' : 'device';
+      const base = fixture === 'switch' || fixture === 'outlet' ? fixture : fixture === 'ceiling' ? 'light' : 'device';
       // A plate starts on the room's north wall (it snaps to the nearest wall when moved).
-      const pos = t === 'switch' || t === 'outlet' ? [center[0], room.rect[1]] : freeSpot(room, center);
-      list.push({ id: uniqueId(`${room.id}.${base}`), name: names[t] || 'New light', room: room.id, type: t, pos, capabilities: [] });
+      const pos = fixture === 'switch' || fixture === 'outlet' ? [center[0], room.rect[1]] : freeSpot(room, center);
+      list.push({ id: uniqueId(`${room.id}.${base}`), name: names[fixture] || 'New light', room: room.id, type: fixture, pos, capabilities: [] });
     } else if (kind === 'ac') {
-      if (!room) return toast('Add a room first', true);
+      if (!room) return toast(t('Add a room first'), true);
       list.push({ id: uniqueId(`${room.id}.ac`), name: `${room.name} AC`, room: room.id, wall: 'north', pos: [center[0], room.rect[1]], y: 2.2 });
     } else if (kind === 'furniture') {
       list.push(stamp(type === 'stairs' ? { type, pos: center, rot: 0, width: 1, depth: 2.8 } : { type: type || 'sofa', pos: center, rot: 0 }));
     } else if (kind === 'opening') {
-      if (!room) return toast('Add a room first', true);
+      if (!room) return toast(t('Add a room first'), true);
       // A door on the near (south) wall; a window on the far (north) one, where the 3D model shows it.
       const half = type === 'window' ? 0.6 : 0.45;
       const z = type === 'window' ? room.rect[1] : room.rect[1] + room.rect[3];
@@ -794,7 +853,7 @@ export async function bootEditor(root) {
     doc[KEYS[kind]].push(copy);
     sel = { kind, index: doc[KEYS[kind]].length - 1 };
     touch();
-    toast('Duplicated');
+    toast(t('Duplicated'));
   }
 
   // Turns furniture or a lamp a quarter (or, with `step`, a little).
@@ -811,7 +870,7 @@ export async function bootEditor(root) {
     const room = doc.rooms[index];
     if (!room) return;
     const [x, z, w, d] = room.rect;
-    if (Math.max(w, d) < MIN_ROOM * 2) { toast('Too small to split', true); return; }
+    if (Math.max(w, d) < MIN_ROOM * 2) { toast(t('Too small to split'), true); return; }
     snapshot();
     const across = w >= d;
     const cut = round((across ? w : d) / 2, 0.05);
@@ -833,7 +892,7 @@ export async function bootEditor(root) {
     doc.openings.push(stamp({ type: 'door', ...door, ...(room.level ? { level: room.level } : {}) }));
     sel = { kind: 'room', index: doc.rooms.length - 1 };
     touch();
-    toast('Split in two, with a door between');
+    toast(t('Split in two, with a door between'));
   }
 
   // Moves a room, and what stands in it, to another floor.
@@ -969,7 +1028,7 @@ export async function bootEditor(root) {
         kids.push(sv('g', { class: 'p-compass', transform: `translate(${mx} ${mz}) rotate(${doc.north || 0})` },
           sv('circle', { r: 0.42 }),
           sv('path', { d: 'M0 -0.36L0.13 0.05L0 -0.02L-0.13 0.05Z', class: 'needle' }),
-          svText({ x: 0, y: -0.48, class: 'p-compass-n' }, 'N')));
+          svText({ x: 0, y: -0.48, class: 'p-compass-n' }, tc('compass', 'N'))));
       }
     }
 
@@ -1453,7 +1512,7 @@ export async function bootEditor(root) {
   const number = (step = 0.05) => h('input', { type: 'number', step, inputmode: 'decimal' });
   const parseNum = (v) => (v === '' || Number.isNaN(Number(v)) ? undefined : Number(v));
   const text = () => h('input', { type: 'text', spellcheck: 'false' });
-  const choice = (options) => h('select', options.map((o) => (Array.isArray(o) ? h('option', { value: o[0] }, o[1]) : h('option', { value: o }, o))));
+  const choice = (options) => h('select', options.map(([value, label]) => h('option', { value }, label)));
 
   const prop = (obj, key, fallback) => ({ get: () => obj[key] ?? fallback, set: (v) => { obj[key] = v; } });
   const at = (obj, key, i) => ({ get: () => obj[key][i], set: (v) => { obj[key][i] = v; } });
@@ -1471,7 +1530,7 @@ export async function bootEditor(root) {
       onclick: () => {
         if (b.dataset.armed) { run(); return; }
         b.dataset.armed = '1';
-        b.textContent = 'Tap again to remove';
+        b.textContent = t('Tap again to remove');
         haptic('medium');
         setTimeout(() => { delete b.dataset.armed; b.textContent = label; }, 3000);
       },
@@ -1492,29 +1551,29 @@ export async function bootEditor(root) {
     const field = (label, key, dl, placeholder) => bind(label, h('input', { type: 'text', spellcheck: 'false', list: dl, placeholder }), {
       get: () => item[key] || '', set: (v) => { if (v.trim()) item[key] = v.trim(); else delete item[key]; }, event: 'change',
     });
-    return section('Presence sensor',
+    return section(FIXTURE_LABELS.presence,
       list('dl-bin', (e) => e.startsWith('binary_sensor.')), list('dl-dist', (e) => e.startsWith('sensor.') && /distance/.test(e)),
-      field('Someone there (occupancy)', 'presence', 'dl-bin', 'binary_sensor.…_presence'),
-      field('Moving (optional)', 'moving', 'dl-bin', 'binary_sensor.…_moving_target'),
-      field('Distance (optional)', 'distance', 'dl-dist', 'sensor.…_detection_distance'),
-      field('In bed (optional)', 'inBed', 'dl-bin', 'binary_sensor.…_in_bed'),
-      h('p.note', 'A glowing figure shows who the sensor sees: at the measured distance in the direction it faces (turn it with Rotation or a right-drag), swaying while moving, and lying on the nearest bed when "in bed" is on.'));
+      field(t('Someone there (occupancy)'), 'presence', 'dl-bin', 'binary_sensor.…_presence'),
+      field(t('Moving (optional)'), 'moving', 'dl-bin', 'binary_sensor.…_moving_target'),
+      field(t('Distance (optional)'), 'distance', 'dl-dist', 'sensor.…_detection_distance'),
+      field(t('In bed (optional)'), 'inBed', 'dl-bin', 'binary_sensor.…_in_bed'),
+      h('p.note', t('A glowing figure shows who the sensor sees: at the measured distance in the direction it faces (turn it with Rotation or a right-drag), swaying while moving, and lying on the nearest bed when "in bed" is on.')));
   }
 
   function carSection(item) {
     const entities = listDevices({ domains: ['binary_sensor', 'lock'] });
     const binary = entities.filter((d) => d.id.startsWith('binary_sensor.'));
     const field = (label, key, options = binary) => {
-      const select = entityPicker([['homeassistant', options]], item[key] || '', 'Not linked');
+      const select = entityPicker([['homeassistant', options]], item[key] || '', t('Not linked'));
       return bind(label, select, {
         get: () => item[key] || '', set: (v) => { if (v) item[key] = v; else delete item[key]; }, event: 'change',
       });
     };
-    return section('Vehicle charging',
-      field('Charging cable connected', 'plugConnected'), field('Charging in progress', 'charging'),
-      field('Vehicle powered on', 'powered', entities),
-      h('p.note', 'For a lock entity, unlocked turns on the vehicle lights; locked turns them off. This does not control the lock.'),
-      bind('Body colour', h('input', { type: 'color' }), { ...prop(item, 'color', '#303540'), event: 'change' }));
+    return section(t('Vehicle charging'),
+      field(t('Charging cable connected'), 'plugConnected'), field(t('Charging in progress'), 'charging'),
+      field(t('Vehicle powered on'), 'powered', entities),
+      h('p.note', t('For a lock entity, unlocked turns on the vehicle lights; locked turns them off. This does not control the lock.')),
+      bind(t('Body colour'), h('input', { type: 'color' }), { ...prop(item, 'color', '#303540'), event: 'change' }));
   }
 
   function vacuumSection(item) {
@@ -1522,34 +1581,34 @@ export async function bootEditor(root) {
     const field = (label, key) => bind(label, text(), {
       ...optional(item, key), parse: (v) => v.trim(), event: 'change',
     });
-    return section('Robot vacuum position',
-      bind('Vacuum entity', entityPicker([['homeassistant', entities]], item.vacuumEntity || '', 'Not linked'), {
+    return section(t('Robot vacuum position'),
+      bind(t('Vacuum entity'), entityPicker([['homeassistant', entities]], item.vacuumEntity || '', t('Not linked')), {
         ...optional(item, 'vacuumEntity'), event: 'change',
       }),
-      row(field('Relative X attribute', 'xAttribute'), field('Relative Y attribute', 'yAttribute')),
-      row(bind('Coordinate scale', h('input', { type: 'number', step: 'any', inputmode: 'decimal' }), {
+      row(field(t('Relative X attribute'), 'xAttribute'), field(t('Relative Y attribute'), 'yAttribute')),
+      row(bind(t('Coordinate scale'), h('input', { type: 'number', step: 'any', inputmode: 'decimal' }), {
         ...prop(item, 'coordinateScale', 1), parse: (v) => v === '' ? 1 : parseNum(v), event: 'change',
-      }), bind('Coordinate rotation, °', number(1), {
+      }), bind(t('Coordinate rotation, °'), number(1), {
         ...prop(item, 'coordinateRotation', 0), parse: (v) => v === '' ? 0 : parseNum(v), event: 'change',
       })),
-      bind('Invert map Y axis', h('input', { type: 'checkbox' }), { ...prop(item, 'invertY', false), event: 'change' }),
-      row(field('Map ID attribute (optional)', 'mapAttribute'), field('Expected map ID', 'mapId')),
-      bind('Open URL on click (optional)', h('input', { type: 'text', inputmode: 'url', spellcheck: 'false', placeholder: '/vacuum-dashboard' }), {
+      bind(t('Invert map Y axis'), h('input', { type: 'checkbox' }), { ...prop(item, 'invertY', false), event: 'change' }),
+      row(field(t('Map ID attribute (optional)'), 'mapAttribute'), field(t('Expected map ID'), 'mapId')),
+      bind(t('Open URL on click (optional)'), h('input', { type: 'text', inputmode: 'url', spellcheck: 'false', placeholder: '/vacuum-dashboard' }), {
         ...optional(item, 'url'), parse: (v) => v.trim(), event: 'change',
       }),
-      h('p.note', 'Place the anchor at the centre of the robot when docked. Enter relative coordinate attribute names (for example, map_data.x_to_dock). Set both map ID fields or leave both empty. The editor preview shows the robot docked.'));
+      h('p.note', t('Place the anchor at the centre of the robot when docked. Enter relative coordinate attribute names (for example, map_data.x_to_dock). Set both map ID fields or leave both empty. The editor preview shows the robot docked.')));
   }
 
   // house3d: a switch (input_boolean) that makes this lamp's colour follow something (e.g. the TV picture)
   function followSection(item) {
     if (!(item.capabilities || []).includes('color')) return null;
     const hass = getHass();
-    return section('Colour follows',
+    return section(t('Colour follows'),
       h('datalist', { id: 'dl-ib' }, Object.keys(hass?.states || {}).filter((e) => e.startsWith('input_boolean.')).sort().map((e) => h('option', { value: e }))),
-      bind('Switch (input_boolean)', h('input', { type: 'text', spellcheck: 'false', list: 'dl-ib', placeholder: 'input_boolean.tv_backlight_follows_screen' }), {
+      bind(t('Switch (input_boolean)'), h('input', { type: 'text', spellcheck: 'false', list: 'dl-ib', placeholder: 'input_boolean.tv_backlight_follows_screen' }), {
         get: () => item.follow || '', set: (v) => { if (v.trim()) item.follow = v.trim(); else delete item.follow; }, event: 'change',
       }),
-      h('p.note', 'Shows this switch in the lamp’s sheet. A Home Assistant automation does the following (e.g. the TV backlight taking the top colour of the TV picture).'));
+      h('p.note', t('Shows this switch in the lamp’s sheet. A Home Assistant automation does the following (e.g. the TV backlight taking the top colour of the TV picture).')));
   }
 
   // house3d: a TV's remote: the remote entity its keys go to, and a script for volume steps.
@@ -1562,27 +1621,27 @@ export async function bootEditor(root) {
       const input = h('input', { type: 'text', spellcheck: 'false', list: `dl-${prefix}`, placeholder });
       return bind(label, input, { get: () => item[key] || '', set: (v) => { if (v.trim()) item[key] = v.trim(); else delete item[key]; }, event: 'change' });
     };
-    return section('TV remote',
+    return section(t('TV remote'),
       list('remote'), list('script'),
-      field('Remote entity (keys: arrows, OK, Back, Home)', 'remote', 'remote', 'remote.living_room_tv'),
-      field('Volume script (called with steps: ±1)', 'volumeScript', 'script', 'script.soundbar_volume_step'),
-      h('p.note', 'Shows a remote in its sheet. Keys go through remote.send_command (Android TV Remote names: DPAD_UP, DPAD_CENTER, BACK, HOME…). Without a volume script, its own media-player volume is used.'));
+      field(t('Remote entity (keys: arrows, OK, Back, Home)'), 'remote', 'remote', 'remote.living_room_tv'),
+      field(t('Volume script (called with steps: ±1)'), 'volumeScript', 'script', 'script.soundbar_volume_step'),
+      h('p.note', t('Shows a remote in its sheet. Keys go through remote.send_command (Android TV Remote names: DPAD_UP, DPAD_CENTER, BACK, HOME…). Without a volume script, its own media-player volume is used.')));
   }
 
   function confirmSection(item) {
     if (!isLinked(item)) return null;
     const media = ['tv', 'soundbar'].includes(item.type) || String(item.link?.id || '').startsWith('media_player.');
     const checkbox = () => h('input', { type: 'checkbox' });
-    return section('Safety',
-      media ? bind('Ask before turning on or off', checkbox(), {
+    return section(t('Safety'),
+      media ? bind(t('Ask before turning on or off'), checkbox(), {
         get: () => item.confirm !== false, set: (on) => { if (on) delete item.confirm; else item.confirm = false; }, event: 'change',
-      }) : bind('Ask before turning off', checkbox(), {
+      }) : bind(t('Ask before turning off'), checkbox(), {
         get: () => item.confirmOff === true, set: (on) => { if (on) item.confirmOff = true; else delete item.confirmOff; }, event: 'change',
       }),
-      bind('Critical: never switched by All on / All off, scenes or groups', checkbox(), {
+      bind(t('Critical: All on/off, scenes and groups leave it alone'), checkbox(), {
         get: () => item.critical === true, set: (on) => { if (on) item.critical = true; else delete item.critical; }, event: 'change',
       }),
-      h('p.note', 'Asking: tapping it (tile, 3D or its sheet) shows a confirmation first; bulk actions never ask. Critical (a fridge, a server): bulk actions leave it alone, so it only ever changes when you switch it on purpose.'));
+      h('p.note', t('Asking: tapping it (tile, 3D or its sheet) shows a confirmation first; bulk actions never ask. Critical (a fridge, a server): bulk actions leave it alone, so it only ever changes when you switch it on purpose.')));
   }
 
   function renderInspector() {
@@ -1594,50 +1653,57 @@ export async function bootEditor(root) {
       : h('div.insp-head', h('h2', title), sub ? h('span', sub) : null));
 
     if (kind === 'home') {
-      head('Home', 'Global settings of this plan');
+      head(t('Home'), t('Global settings of this plan'));
       doc.camera ||= { azimuth: 34, elevation: 47 };
-      if (isPhone) nodes.push(section('Real devices', links.sidebarRow(false, () => select({ kind: 'connections' }))));
-      nodes.push(section('Building',
-        row(bind('Wall height, m', number(0.1), { ...prop(doc, 'wallHeight', 2.6), parse: parseNum }),
-          bind('Inner walls shown, m', number(0.05), { ...prop(doc, 'interiorWallHeight', 1.25), parse: parseNum })),
-        bind('Outdoor temperature, °C', number(1), { ...prop(doc, 'outdoorTemp', 27), parse: parseNum })),
-      section('Orientation',
-        bind('True north, ° (clockwise from the plan’s up)', number(1), { ...prop(doc, 'north', 0), parse: parseNum }),
-        h('p.note', 'Turns the sunlight: the 3D view follows Home Assistant’s sun (sun.sun) from this heading. The red N on the plan and on the 3D model’s base shows it.')),
-      section('Graphics on this device',
-        bind('Quality', choice([['auto', `Automatic (now ${QUALITY.low ? 'low power' : 'full'})`], ['low', 'Low power (old tablets)'], ['high', 'Full (glow, lamp shadows)']]), {
-          get: () => pinnedQuality() || 'auto', set: (v) => { pinQuality(v === 'auto' ? null : v); toast('Reload the dashboard on this device to apply'); }, event: 'change',
+      if (isPhone) nodes.push(section(t('Real devices'), links.sidebarRow(false, () => select({ kind: 'connections' }))));
+      nodes.push(section(t('Building'),
+        row(bind(t('Wall height, m'), number(0.1), { ...prop(doc, 'wallHeight', 2.6), parse: parseNum }),
+          bind(t('Inner walls shown, m'), number(0.05), { ...prop(doc, 'interiorWallHeight', 1.25), parse: parseNum })),
+        bind(t('Outdoor temperature, °C'), number(1), { ...prop(doc, 'outdoorTemp', 27), parse: parseNum })),
+      section(t('Orientation'),
+        bind(t('True north, ° (clockwise from the plan’s up)'), number(1), { ...prop(doc, 'north', 0), parse: parseNum }),
+        h('p.note', t('Turns the sunlight: the 3D view follows Home Assistant’s sun (sun.sun) from this heading. The red compass mark on the plan and on the 3D model’s base shows it.'))),
+      section(t('Graphics on this device'),
+        bind(t('Quality'), choice([
+          ['auto', t('Automatic (now {quality})', { quality: QUALITY.low ? tc('graphics startup', 'low power') : tc('graphics startup', 'full') })],
+          ['low', t('Low power (old tablets)')], ['high', t('Full (glow, lamp shadows)')],
+        ]), {
+          get: () => pinnedQuality() || 'auto', set: (v) => { pinQuality(v === 'auto' ? null : v); toast(t('Reload the dashboard on this device to apply')); }, event: 'change',
         }),
-        h('p.note', `This device's graphics chip: ${QUALITY.gpu || 'unknown'}. Low power draws at normal resolution without the glow effect and lamp shadows (the sun still casts them). Stored on this device only.`)),
-      section('Default camera',
-        row(bind('Azimuth, °', number(1), { ...prop(doc.camera, 'azimuth', 34), parse: parseNum }),
-          bind('Elevation, °', number(1), { ...prop(doc.camera, 'elevation', 47), parse: parseNum })),
-        h('p.note', 'Walls facing the camera are cut away, so the azimuth decides which side of the home is open.')),
-      isPhone ? null : section('Shortcuts',
+        h('p.note', t("This device's graphics chip: {gpu}. Low power draws at normal resolution without the glow effect and lamp shadows (the sun still casts them). Stored on this device only.", { gpu: QUALITY.gpu || t('GPU unknown') }))),
+      section(t('Default camera'),
+        row(bind(t('Azimuth, °'), number(1), { ...prop(doc.camera, 'azimuth', 34), parse: parseNum }),
+          bind(t('Elevation, °'), number(1), { ...prop(doc.camera, 'elevation', 47), parse: parseNum })),
+        h('p.note', t('Walls facing the camera are cut away, so the azimuth decides which side of the home is open.'))),
+      isPhone ? null : section(t('Shortcuts'),
         h('dl.keys',
-          h('dt', MAC ? 'Scroll · ⌘ scroll or pinch' : 'Scroll · Ctrl+scroll'), h('dd', 'Move around · zoom'),
-          h('dt', 'Drag the empty plan · middle-drag · Space+drag'), h('dd', 'Move around'),
-          h('dt', `${K.cmd}Z · ${K.redo}`), h('dd', 'Undo · redo'),
-          h('dt', `${K.cmd}D · R · ${K.shift}R`), h('dd', 'Duplicate · turn 90° · turn 15°'),
-          h('dt', 'Right-drag'), h('dd', `Turn it (15° steps; hold ${K.alt}: free)`),
-          h('dt', 'Touch: hold it + twist a second finger'), h('dd', 'Turn it (sticks at 15° steps)'),
-          h('dt', `Arrows · ${K.shift}arrows`), h('dd', 'Nudge 5 cm · 50 cm'),
-          h('dt', `${K.alt} while dragging`), h('dd', 'No snapping'),
-          h('dt', 'Page Up · Page Down'), h('dd', 'Floor above · below'),
-          h('dt', `${K.cmd}0 · ${K.cmd}+ / ${K.cmd}−`), h('dd', 'Whole floor · zoom in / out'),
-          h('dt', `Esc · ${K.del}`), h('dd', 'Deselect · remove'),
-          h('dt', `${K.cmd}S`), h('dd', 'Save & apply'))),
-      section('How it works',
-        h('p.note', isPhone
-          ? 'Tap anything on the plan, or find it under Items, to edit it. “Save” keeps the plan on this iPhone and sends it to your paired computer. Coordinates are metres: x grows to the right (east), z grows downwards (south).'
-          : 'Pick anything on the plan or in the list to edit it. “Save & apply” writes the plan to disk and reloads the menu bar panel. Coordinates are metres: x grows to the right (east), z grows downwards (south).')));
+          h('dt', MAC ? t('Scroll · ⌘ scroll or pinch') : t('Scroll · Ctrl+scroll')), h('dd', t('Move around · zoom')),
+          h('dt', t('Drag the empty plan · middle-drag · Space+drag')), h('dd', t('Move around')),
+          h('dt', `${K.cmd}Z · ${K.redo}`), h('dd', t('Undo · redo')),
+          h('dt', `${K.cmd}D · R · ${K.shift}R`), h('dd', t('Duplicate · turn 90° · turn 15°')),
+          h('dt', t('Right-drag')), h('dd', t('Turn it (15° steps; hold {key}: free)', { key: K.alt })),
+          h('dt', t('Touch: hold it + twist a second finger')), h('dd', t('Turn it (sticks at 15° steps)')),
+          h('dt', t('Arrows · {modifier}arrows', { modifier: K.shift })), h('dd', t('Nudge 5 cm · 50 cm')),
+          h('dt', t('{key} while dragging', { key: K.alt })), h('dd', t('No snapping')),
+          h('dt', 'Page Up · Page Down'), h('dd', t('Floor above · below')),
+          h('dt', `${K.cmd}0 · ${K.cmd}+ / ${K.cmd}−`), h('dd', t('Whole floor · zoom in / out')),
+          h('dt', `Esc · ${K.del}`), h('dd', t('Deselect · remove')),
+          h('dt', `${K.cmd}S`), h('dd', t('Save & apply')))),
+      section(t('How it works'),
+        h('p.note', canCommand()
+          ? t('Pick anything on the plan or in the list to edit it. Saving applies the plan in Home Assistant. Coordinates are metres: x grows to the right (east), z grows downwards (south).')
+          : !isNative
+            ? t('Pick anything on the plan or in the list to edit it. Saving downloads the plan file. Coordinates are metres: x grows to the right (east), z grows downwards (south).')
+            : isPhone
+              ? t('Tap anything on the plan, or find it under Items, to edit it. “Save” keeps the plan on this iPhone and sends it to your paired computer. Coordinates are metres: x grows to the right (east), z grows downwards (south).')
+              : t('Pick anything on the plan or in the list to edit it. “Save & apply” writes the plan to disk and reloads the menu bar panel. Coordinates are metres: x grows to the right (east), z grows downwards (south).'))));
     } else if (kind === 'level') {
       const l = levelList().find((x) => x.id === sel.id) || levelList().find((x) => x.id === level);
       const list = levelList();
       const i = list.indexOf(l);
       const rooms = levelRooms(l.id);
       const under = below(l.id);
-      head(l.name, `${rooms.length} rooms · floor ${i + 1} of ${list.length}`);
+      head(levelLabel(l), t('{rooms} · floor {floor} of {total}', { rooms: tn(rooms.length, '{n} room', '{n} rooms'), floor: i + 1, total: list.length }));
       const own = Array.isArray(doc.levels) ? doc.levels.find((x) => x.id === l.id) : null;
       // A home without "levels" gets them as soon as its one floor is named or given a height.
       const editable = () => {
@@ -1648,38 +1714,41 @@ export async function bootEditor(root) {
         }
         return doc.levels.find((x) => x.id === sel.id);
       };
-      nodes.push(section('Floor',
-        bind('Name', text(), { get: () => l.name, set: (v) => { editable().name = v; } }),
-        bind('Ceiling height, m', number(0.1), {
+      nodes.push(section(t('Floor'),
+        bind(t('Name'), text(), { get: () => l.name, set: (v) => { editable().name = v; } }),
+        bind(t('Ceiling height, m'), number(0.1), {
           get: () => own?.wallHeight ?? '',
           set: (v) => { const x = editable(); if (v === '') delete x.wallHeight; else x.wallHeight = v; },
           parse: optNum,
         }),
-        h('p.note', `Empty: the home’s wall height (${doc.wallHeight ?? 2.6} m). Floors stack in this order; the 3D view shows one floor at a time, with the floors under it.`)),
-      section('Arrange',
+        h('p.note', t('Empty: the home’s wall height ({height} m). Floors stack in this order; the 3D view shows one floor at a time, with the floors under it.', { height: doc.wallHeight ?? 2.6 }))),
+      section(t('Arrange'),
         h('div.fields',
-          h('button.btn', { disabled: i === list.length - 1, onclick: () => moveLevel(l.id, 1) }, icon('stairs', 14, 2.2), 'Move up'),
-          h('button.btn', { disabled: i === 0, onclick: () => moveLevel(l.id, -1) }, icon('down', 14, 2.2), 'Move down')),
+          h('button.btn', { disabled: i === list.length - 1, onclick: () => moveLevel(l.id, 1) }, icon('stairs', 14, 2.2), t('Move up')),
+          h('button.btn', { disabled: i === 0, onclick: () => moveLevel(l.id, -1) }, icon('down', 14, 2.2), t('Move down'))),
         h('div.fields',
-          h('button.btn', { onclick: () => addLevel('above') }, icon('plus', 14, 2.2), 'Floor above'),
-          i === 0 ? h('button.btn', { onclick: () => addLevel('below') }, icon('plus', 14, 2.2), 'Basement') : null),
-        under && !rooms.length ? h('button.btn.primary.wide', { onclick: () => copyRoomsFromBelow(l.id) }, icon('copy', 14, 2.2), `Copy the rooms of ${under.name}`) : null,
-        under ? h('p.note', `${under.name} shows faintly under this floor, with its stairs, so walls and stairs line up.`) : null),
-      list.length > 1 ? section('Remove',
-        confirmButton(`Remove ${l.name}`, () => removeLevel(l.id)),
-        h('p.note', `Takes its ${rooms.length} rooms with their lamps, ACs, furniture, doors and windows.`)) : null);
+          h('button.btn', { onclick: () => addLevel('above') }, icon('plus', 14, 2.2), t('Floor above')),
+          i === 0 ? h('button.btn', { onclick: () => addLevel('below') }, icon('plus', 14, 2.2), t('Basement')) : null),
+        under && !rooms.length ? h('button.btn.primary.wide', { onclick: () => copyRoomsFromBelow(l.id) }, icon('copy', 14, 2.2), t('Copy the rooms of {floor}', { floor: levelLabel(under) })) : null,
+        under ? h('p.note', t('{floor} shows faintly under this floor, with its stairs, so walls and stairs line up.', { floor: levelLabel(under) })) : null),
+      list.length > 1 ? section(t('Remove'),
+        confirmButton(t('Remove {name}', { name: levelLabel(l) }), () => removeLevel(l.id)),
+        h('p.note', tn(rooms.length, 'Removes its {n} room with its lamps, ACs, furniture, doors and windows.', 'Removes its {n} rooms with their lamps, ACs, furniture, doors and windows.'))) : null);
     } else if (kind === 'connections') {
-      head('Connections', 'Where your real lamps and air conditioners live');
-      if (isPhone) nodes.push(h('button.back-link', { onclick: () => select({ kind: 'home' }) }, icon('back', 14, 2.2), 'Home'));
+      head(t('Connections'), t('Where your real lamps and air conditioners live'));
+      if (isPhone) nodes.push(h('button.back-link', { onclick: () => select({ kind: 'home' }) }, icon('back', 14, 2.2), t('Home')));
       nodes.push(...links.overview());
     } else if (kind === 'service') {
-      nodes.push(h('button.back-link', { onclick: () => { links.stopPairing(); select({ kind: 'connections' }); } }, icon('back', 14, 2.2), 'Connections'));
+      nodes.push(h('button.back-link', { onclick: () => { links.stopPairing(); select({ kind: 'connections' }); } }, icon('back', 14, 2.2), t('Connections')));
       nodes.push(h('div.insp-head.svc-head', links.tile(sel.service, 40),
         h('div', h('h2', links.title(sel.service)), h('span', links.blurb(sel.service)))));
       nodes.push(...[links.detail(sel.service, tuyaPanel)].flat());
     } else if (kind === 'proposal' && proposal) {
       const p = proposal;
-      head('Scan proposal', `${roomName(p.room)} · ${p.moves.length} moves · ${p.adds.length} additions`);
+      head(t('Scan proposal'), t('{room} · {moves} · {additions}', {
+        room: roomName(p.room), moves: tn(p.moves.length, '{n} move', '{n} moves'), additions: tn(p.adds.length, '{n} addition', '{n} additions'),
+      }));
+      const photos = (n) => tn(n, '{n} photo', '{n} photos');
       const al = p.alignment || {};
       const check = (o, label, sub) => {
         const box = h('input', { type: 'checkbox' });
@@ -1687,103 +1756,106 @@ export async function bootEditor(root) {
         box.addEventListener('change', () => { o.take = box.checked; });
         return h('label.prop-row', box, h('span', h('b', label), h('span.row-sub', ` ${sub}`)));
       };
-      nodes.push(section('Moves',
-        p.moves.length ? p.moves.map((m) => check(m, m.name || m.cat, `${m.moved} m · seen in ${m.views} photo${m.views === 1 ? '' : 's'}`))
-          : h('p.note', 'Everything already sits where the photos show it.')),
-      section('Found, not on the plan',
-        p.adds.length ? p.adds.map((a) => check(a, a.cat, `at ${a.pos.map((v) => v.toFixed(1)).join(', ')} · ${a.views} photo${a.views === 1 ? '' : 's'}`))
-          : h('p.note', 'Nothing new.')),
-      section('Apply',
-        h('button.btn.primary.wide', { onclick: applyProposal }, icon('check', 14, 2.4), 'Apply selected'),
-        h('p.note', `Ticked by default: moves seen in 2+ photos. Applying only edits the plan here; check it, then “Save & apply”. Fit to the room: ${Math.round((al.outline_covered ?? 0) * 100)}% of the walls matched, ${Math.round((al.cameras_inside ?? 0) * 100)}% of the camera spots inside.`)));
+      nodes.push(section(t('Moves'),
+        p.moves.length ? p.moves.map((m) => check(m, m.kind === 'furniture' ? labelFor(FURNITURE_LABELS, m.cat) : m.name || labelFor(SCAN_LABELS, m.cat),
+          t('{distance} m · seen in {photos}', { distance: m.moved, photos: photos(m.views) })))
+          : h('p.note', t('Everything already sits where the photos show it.'))),
+      section(t('Found, not on the plan'),
+        p.adds.length ? p.adds.map((a) => check(a, labelFor(SCAN_LABELS, a.cat), t('at {position} · {photos}', { position: a.pos.map((v) => v.toFixed(1)).join(', '), photos: photos(a.views) })))
+          : h('p.note', t('Nothing new.'))),
+      section(t('Apply'),
+        h('button.btn.primary.wide', { onclick: applyProposal }, icon('check', 14, 2.4), t('Apply selected')),
+        h('p.note', t('Ticked by default: moves seen in 2+ photos. Applying only edits the plan here; check it, then “Save & apply”. Fit to the room: {walls}% of the walls matched, {cameras}% of the camera spots inside.', {
+          walls: Math.round((al.outline_covered ?? 0) * 100), cameras: Math.round((al.cameras_inside ?? 0) * 100),
+        }))));
     } else if (!item) {
-      head('Nothing selected');
-      if (isPhone) nodes.push(h('p.note', 'Tap a room, a lamp or anything else on the plan.'));
+      head(t('Nothing selected'));
+      if (isPhone) nodes.push(h('p.note', t('Tap a room, a lamp or anything else on the plan.')));
     } else if (kind === 'room') {
-      head(item.name || item.id, `id: ${item.id}`);
+      head(item.name || item.id, t('id: {id}', { id: item.id }));
       const list = levelList();
-      nodes.push(section('Room',
-        bind('Name', text(), prop(item, 'name', '')),
+      nodes.push(section(t('Room'),
+        bind(t('Name'), text(), prop(item, 'name', '')),
         // house3d: a rectangle can be part of another room (an L-shaped room): no wall between them
-        bind('Part of room', choice([['', '— its own room —'],
+        bind(t('Part of room'), choice([['', t('— its own room —')],
           ...doc.rooms.filter((r) => r !== item && !r.partOf && r.id !== item.id).map((r) => [r.id, r.name || r.id])]), {
           get: () => item.partOf || '',
           set: (v) => { if (v) item.partOf = v; else delete item.partOf; },
           event: 'change',
         }),
-        item.partOf ? h('p.note', `Drawn as floor of “${roomName(item.partOf)}”: no wall where they touch, and its lamps count as that room's.`) : null,
-        item.partOf ? null : bind('Active (part of the smart home)', h('input', { type: 'checkbox' }), {
+        item.partOf ? h('p.note', t('Drawn as floor of “{room}”: no wall where they touch, and its lamps count as that room’s.', { room: roomName(item.partOf) })) : null,
+        item.partOf ? null : bind(t('Active (part of the smart home)'), h('input', { type: 'checkbox' }), {
           get: () => item.active !== false,
           set: (on) => { if (on) delete item.active; else item.active = false; },
           event: 'change',
         }),
-        item.partOf || item.active !== false ? null : h('p.note', 'Not active: dimmed in 3D (its furniture still shows) and left out of the dashboard’s room filter.'),
+        item.partOf || item.active !== false ? null : h('p.note', t('Not active: dimmed in 3D (its furniture still shows) and left out of the dashboard’s room filter.')),
         // house3d: whether presence sensors in this room draw a person in 3D
-        item.partOf ? null : bind('Show human (presence sensors)', h('input', { type: 'checkbox' }), {
+        item.partOf ? null : bind(t('Show human (presence sensors)'), h('input', { type: 'checkbox' }), {
           get: () => item.showHuman !== false,
           set: (on) => { if (on) delete item.showHuman; else item.showHuman = false; },
           event: 'change',
         }),
-        row(bind('Flooring', choice(FLOOR_KINDS), { ...prop(item, 'floor', 'oak'), event: 'change' }),
-          list.length > 1 ? bind('On floor', choice(list.map((l) => [l.id, l.name])), {
+        row(bind(t('Flooring'), choice(labeled(FLOOR_KINDS, FLOOR_LABELS)), { ...prop(item, 'floor', 'oak'), event: 'change' }),
+          list.length > 1 ? bind(t('On floor'), choice(list.map((l) => [l.id, levelLabel(l)])), {
             get: () => item.level ?? firstLevel(), set: (v) => moveRoomToLevel(sel.index, v), event: 'change',
           }) : null),
         h('div.fields',
-          h('button.btn', { onclick: () => splitRoom(sel.index) }, icon('split', 14, 2.2), 'Split in two'),
-          h('button.btn', { onclick: duplicate }, icon('duplicate', 14, 2.2), 'Duplicate'))),
-      section('Position & size, m',
+          h('button.btn', { onclick: () => splitRoom(sel.index) }, icon('split', 14, 2.2), t('Split in two')),
+          h('button.btn', { onclick: duplicate }, icon('duplicate', 14, 2.2), t('Duplicate')))),
+      section(t('Position & size, m'),
         row(bind('X', number(0.1), { ...at(item, 'rect', 0), parse: parseNum }), bind('Z', number(0.1), { ...at(item, 'rect', 1), parse: parseNum })),
-        row(bind('Width', number(0.1), { ...at(item, 'rect', 2), parse: parseNum }), bind('Depth', number(0.1), { ...at(item, 'rect', 3), parse: parseNum })),
-        h('p.note', isPhone ? 'Drag the dots on its corners and sides to resize it. Rooms that share an edge get an interior wall there; add a door or an “open” gap to connect them.'
-          : `Drag the dots on its corners and sides to resize it; edges snap to other rooms (hold ${K.alt} not to). Rooms that share an edge get an interior wall there; add a door or an “open” gap to connect them.`)));
+        row(bind(t('Width'), number(0.1), { ...at(item, 'rect', 2), parse: parseNum }), bind(t('Depth'), number(0.1), { ...at(item, 'rect', 3), parse: parseNum })),
+        h('p.note', isPhone ? t('Drag the dots on its corners and sides to resize it. Rooms that share an edge get an interior wall there; add a door or an open passage to connect them.')
+          : t('Drag the dots on its corners and sides to resize it; edges snap to other rooms (hold {key} not to). Rooms that share an edge get an interior wall there; add a door or an open passage to connect them.', { key: K.alt }))));
     } else if (kind === 'light') {
-      head(item.name || item.id, `id: ${item.id}`);
+      head(item.name || item.id, t('id: {id}', { id: item.id }));
       item.capabilities ||= [];
       const readOnly = item.type === 'car' || item.type === 'vacuum';
       const cap = (name) => ({
         get: () => item.capabilities.includes(name),
         set: (on) => { item.capabilities = item.capabilities.filter((c) => c !== name); if (on) item.capabilities.push(name); },
       });
-      nodes.push(section('Light',
-        bind('Name', text(), prop(item, 'name', '')),
-        row(bind('Room', choice(doc.rooms.map((r) => [r.id, r.name || r.id])), { ...prop(item, 'room'), event: 'change' }),
-          bind('Fixture', choice(LIGHT_KINDS), { ...prop(item, 'type'), event: 'change' }))),
-      section('Position, m',
+      nodes.push(section(t('Light'),
+        bind(t('Name'), text(), prop(item, 'name', '')),
+        row(bind(t('Room'), choice(doc.rooms.map((r) => [r.id, r.name || r.id])), { ...prop(item, 'room'), event: 'change' }),
+          bind(t('Fixture'), choice(labeled(LIGHT_KINDS, FIXTURE_LABELS)), { ...prop(item, 'type'), event: 'change' }))),
+      section(t('Position, m'),
         row(bind('X', number(), { ...at(item, 'pos', 0), parse: parseNum }), bind('Z', number(), { ...at(item, 'pos', 1), parse: parseNum })),
         ...(() => {
           if (!RESTING[item.type]) return [];
           const s = surfaceUnder(item.pos, doc.furniture);
           return [
-            bind('Sit on the furniture under it', h('input', { type: 'checkbox' }), {
+            bind(t('Sit on the furniture under it'), h('input', { type: 'checkbox' }), {
               get: () => item.ySnap !== false, set: (on) => { if (on) delete item.ySnap; else item.ySnap = false; }, event: 'change',
             }),
-            h('p.note', s && item.ySnap !== false ? `Stands on the ${s.type} (top at ${s.top} m); its height follows it.`
-              : s ? `Over a ${s.type}, but placed by its own height.` : 'Nothing under it: it stands at its own height.'),
+            h('p.note', s && item.ySnap !== false ? t('Stands on the {furniture} (top at {height} m); its height follows it.', { furniture: labelFor(FURNITURE_LABELS, s.type), height: s.top })
+              : s ? t('Over {furniture}, but placed by its own height.', { furniture: labelFor(FURNITURE_LABELS, s.type) }) : t('Nothing under it: it stands at its own height.')),
           ];
         })(),
-        row(bind('Height (auto if empty)', number(), { ...optional(item, 'y'), parse: optNum }),
-          bind('Rotation, °', number(15), { ...prop(item, 'rot', 0), parse: parseNum })),
-        item.type === 'strip' ? bind('Strip length, m', number(0.1), { ...prop(item, 'length', 1), parse: parseNum }) : null),
+        row(bind(t('Height (auto if empty)'), number(), { ...optional(item, 'y'), parse: optNum }),
+          bind(t('Rotation, °'), number(15), { ...prop(item, 'rot', 0), parse: parseNum })),
+        item.type === 'strip' ? bind(t('Strip length, m'), number(0.1), { ...prop(item, 'length', 1), parse: parseNum }) : null),
       item.type === 'presence' ? presenceSection(item) : null,
-      item.type === 'car' ? section('Vehicle size',
-        bind('Model scale, %', h('input', { type: 'number', min: 25, max: 200, step: 1, inputmode: 'numeric' }), {
+      item.type === 'car' ? section(t('Vehicle size'),
+        bind(t('Model scale, %'), h('input', { type: 'number', min: 25, max: 200, step: 1, inputmode: 'numeric' }), {
           get: () => Math.round((item.scale ?? 1) * 100),
           set: (v) => { item.scale = v / 100; },
           parse: parseNum, event: 'change',
         })) : null,
       item.type === 'car' ? carSection(item) : null,
       item.type === 'vacuum' ? vacuumSection(item) : null,
-      item.type === 'ceilingFan' ? section('Ceiling fan',
-        bind('Has a light', h('input', { type: 'checkbox' }), {
+      item.type === 'ceilingFan' ? section(FIXTURE_LABELS.ceilingFan,
+        bind(t('Has a light'), h('input', { type: 'checkbox' }), {
           get: () => item.hasLight !== false, set: (on) => { if (on) delete item.hasLight; else item.hasLight = false; }, event: 'change',
         }),
-        item.hasLight === false ? null : bind('Light pull-string', choice([['on', 'On (light runs when powered)'], ['off', 'Off (light stays dark)']]), {
+        item.hasLight === false ? null : bind(t('Light pull-string'), choice([['on', t('On (light runs when powered)')], ['off', t('Off (light stays dark)')]]), {
           get: () => item.lightString || 'on', set: (v) => { if (v === 'off') item.lightString = 'off'; else delete item.lightString; }, event: 'change',
         }),
-        bind('Fan pull-string', choice([['on', 'On (blades turn when powered)'], ['off', 'Off (blades stay still)']]), {
+        bind(t('Fan pull-string'), choice([['on', t('On (blades turn when powered)')], ['off', t('Off (blades stay still)')]]), {
           get: () => item.fanString || 'on', set: (v) => { if (v === 'off') item.fanString = 'off'; else delete item.fanString; }, event: 'change',
         }),
-        h('p.note', 'The wall switch (or smart switch) powers the whole fixture; the pull-strings decide what runs. Light on and fan off = a ceiling light that happens to be a fan.')) : null,
+        h('p.note', t('The wall switch (or smart switch) powers the whole fixture; the pull-strings decide what runs. Light on and fan off = a ceiling light that happens to be a fan.'))) : null,
       hasFixedColour(item) ? (() => {
         const kelvin = h('input', { type: 'range', min: 2200, max: 6500, step: 100 });
         const picker = h('input', { type: 'color' });
@@ -1798,86 +1870,85 @@ export async function bootEditor(root) {
         kelvin.addEventListener('input', () => { snapshot(`led${sel.index}`); item.led = Number(kelvin.value); show(); touch({ inspector: false }); });
         picker.addEventListener('input', () => { snapshot(`led${sel.index}`); item.led = picker.value; show(); touch({ inspector: false }); });
         show();
-        return section('LED colour',
-          h('label.field', h('span', 'Warmth (K) — 2200 candle-warm · 6500 daylight'), kelvin),
-          h('label.field', h('span', 'Or a colour (a tinted bulb or shade)'), picker),
-          h('div.fields', readout, h('button.btn', { onclick: () => { snapshot(); delete item.led; kelvin.value = 3000; show(); touch({ inspector: false }); } }, 'Default 3000 K')),
-          h('p.note', 'This lamp cannot change colour itself, so pick what its bulb looks like: the 3D view and its tile glow in this colour.'));
+        return section(t('LED colour'),
+          h('label.field', h('span', t('Warmth (K) — 2200 candle-warm · 6500 daylight')), kelvin),
+          h('label.field', h('span', t('Or a colour (a tinted bulb or shade)')), picker),
+          h('div.fields', readout, h('button.btn', { onclick: () => { snapshot(); delete item.led; kelvin.value = 3000; show(); touch({ inspector: false }); } }, t('Default 3000 K'))),
+          h('p.note', t('This lamp cannot change colour itself, so pick what its bulb looks like: the 3D view and its tile glow in this colour.')));
       })() : null,
-      readOnly ? null : section('Powered by',
-        bind('Switch or outlet', choice([['', '— none / its own —'],
+      readOnly ? null : section(t('Powered by'),
+        bind(t('Switch or outlet'), choice([['', t('— none / its own —')],
           ...doc.lights.filter((l) => l.id !== item.id && l.poweredBy !== item.id)
             .sort((a, b) => (['switch', 'outlet'].includes(b.type) ? 1 : 0) - (['switch', 'outlet'].includes(a.type) ? 1 : 0))
-            .map((l) => [l.id, `${l.name || l.id} · ${l.type}`])]), {
+            .map((l) => [l.id, `${l.name || l.id} · ${labelFor(FIXTURE_LABELS, l.type)}`])]), {
           get: () => item.poweredBy || '',
           set: (v) => { if (v) item.poweredBy = v; else delete item.poweredBy; },
           event: 'change',
         }),
         h('p.note', ['switch', 'outlet'].includes(item.type)
-          ? 'A wall plate. Link it to its Home Assistant switch below to switch it from the dashboard; unlinked, it is a plain switch that only shows which devices it powers. It snaps to the nearest wall of its room.'
-          : 'Optional. A device with no smart chip of its own (a plain lamp, a fan, a washer, a fridge) can sit behind a smart plug or a switch either way: link it straight to the plug under “Real device” (its tile and a tap switch the plug), or add an Outlet / Switch item and pick it here (a tap then highlights it). With neither, it is only drawn.')),
-      ['switch', 'outlet', 'ceilingFan', 'fan', 'tv', 'soundbar', 'speaker', 'appliance', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'vacuum', 'floorFan'].includes(item.type) ? null : section('What it can do',
+          ? t('A wall plate. Link it to its Home Assistant switch below to switch it from the dashboard; unlinked, it is a plain switch that only shows which devices it powers. It snaps to the nearest wall of its room.')
+          : t('Optional. A device with no smart chip of its own (a plain lamp, a fan, a washer, a fridge) can sit behind a smart plug or a switch either way: link it straight to the plug under “Real device” (its tile and a tap switch the plug), or add an Outlet / Switch item and pick it here (a tap then highlights it). With neither, it is only drawn.'))),
+      ['switch', 'outlet', 'ceilingFan', 'fan', 'tv', 'soundbar', 'speaker', 'appliance', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'vacuum', 'floorFan'].includes(item.type) ? null : section(t('What it can do'),
         h('div.checks',
-          bind('Dimming', h('input', { type: 'checkbox' }), { ...cap('brightness'), event: 'change' }),
-          bind('White temperature', h('input', { type: 'checkbox' }), { ...cap('temp'), event: 'change' }),
-          bind('Colour', h('input', { type: 'checkbox' }), { ...cap('color'), event: 'change' })),
-        h('p.note', 'Leave all three off for a lamp on a plain smart plug: it is then a simple on/off switch.')),
+          bind(t('Dimming'), h('input', { type: 'checkbox' }), { ...cap('brightness'), event: 'change' }),
+          bind(t('Colour temperature'), h('input', { type: 'checkbox' }), { ...cap('temp'), event: 'change' }),
+          bind(t('Colour'), h('input', { type: 'checkbox' }), { ...cap('color'), event: 'change' })),
+        h('p.note', t('Leave all three off for a lamp on a plain smart plug: it is then a simple on/off switch.'))),
       readOnly ? null : links.deviceSection(item, 'light', linkHooks),
       readOnly ? null : remoteSection(item),
       readOnly ? null : followSection(item),
       readOnly ? null : confirmSection(item));
     } else if (kind === 'ac') {
-      head(item.name || item.id, `id: ${item.id}`);
-      nodes.push(section(item.type === 'thermostat' ? 'Thermostat' : 'Air conditioner',
-        bind('Name', text(), prop(item, 'name', '')),
-        bind('Type', choice([['ac', 'Wall air conditioner'], ['thermostat', 'Thermostat (wall screen)']]), {
+      head(item.name || item.id, t('id: {id}', { id: item.id }));
+      nodes.push(section(item.type === 'thermostat' ? t('Thermostat') : t('Air conditioner'),
+        bind(t('Name'), text(), prop(item, 'name', '')),
+        bind(t('Type'), choice(Object.entries(AC_LABELS)), {
           get: () => item.type || 'ac', set: (v) => { if (v === 'ac') delete item.type; else item.type = v; }, event: 'change',
         }),
-        row(bind('Room', choice(doc.rooms.map((r) => [r.id, r.name || r.id])), { ...prop(item, 'room'), event: 'change' }),
-          bind('Mounted on wall', choice(WALLS), { ...prop(item, 'wall', 'north'), event: 'change' }))),
-      section('Position, m',
+        row(bind(t('Room'), choice(doc.rooms.map((r) => [r.id, r.name || r.id])), { ...prop(item, 'room'), event: 'change' }),
+          bind(t('Mounted on wall'), choice(labeled(WALLS, WALL_LABELS)), { ...prop(item, 'wall', 'north'), event: 'change' }))),
+      section(t('Position, m'),
         row(bind('X', number(), { ...at(item, 'pos', 0), parse: parseNum }), bind('Z', number(), { ...at(item, 'pos', 1), parse: parseNum })),
-        row(bind('Height', number(), { ...prop(item, 'y', 2.2), parse: parseNum }),
-          bind('Min / max °C', text(), {
+        row(bind(t('Height'), number(), { ...prop(item, 'y', 2.2), parse: parseNum }),
+          bind(t('Min / max °C'), text(), {
             get: () => `${item.min ?? 16}-${item.max ?? 30}`,
             set: ([a, b]) => { item.min = a; item.max = b; },
             parse: (v) => { const m = /^(\d+)\s*-\s*(\d+)$/.exec(v.trim()); return m && +m[1] < +m[2] ? [+m[1], +m[2]] : undefined; },
           })),
-        h('p.note', 'Dragging the unit on the plan snaps it to the nearest wall of its room.')),
+        h('p.note', t('Dragging the unit on the plan snaps it to the nearest wall of its room.'))),
       links.deviceSection(item, 'ac', linkHooks),
       links.sensorSection(item, linkHooks),
       confirmSection(item));
     } else if (kind === 'furniture') {
       const stairs = item.type === 'stairs';
-      head(stairs ? 'Stairs' : item.type, stairs ? 'Up to the floor above' : 'Decoration only');
-      nodes.push(section('Furniture',
-        bind('Type', choice(FURNITURE_TYPES), { ...prop(item, 'type'), event: 'change' }),
+      head(labelFor(FURNITURE_LABELS, item.type), stairs ? t('Up to the floor above') : t('Decoration only'));
+      nodes.push(section(TITLES.furniture,
+        bind(t('Type'), choice(labeled(FURNITURE_TYPES, FURNITURE_LABELS)), { ...prop(item, 'type'), event: 'change' }),
         row(bind('X', number(), { ...at(item, 'pos', 0), parse: parseNum }), bind('Z', number(), { ...at(item, 'pos', 1), parse: parseNum })),
-        row(bind('Rotation, °', number(15), { ...prop(item, 'rot', 0), parse: parseNum }),
-          bind('Width, m', number(0.1), { ...optional(item, 'width'), parse: optNum })),
-        stairs ? bind('Length, m', number(0.1), { ...optional(item, 'depth'), parse: optNum }) : bind('Colour (hex, optional)', text(), optional(item, 'color')),
+        row(bind(t('Rotation, °'), number(15), { ...prop(item, 'rot', 0), parse: parseNum }),
+          bind(t('Width, m'), number(0.1), { ...optional(item, 'width'), parse: optNum })),
+        stairs ? bind(t('Length, m'), number(0.1), { ...optional(item, 'depth'), parse: optNum }) : bind(t('Colour (hex, optional)'), text(), optional(item, 'color')),
         item.type === 'kitchen' ? row(
-          bind('Show sink', h('input', { type: 'checkbox' }), { ...prop(item, 'sink', true), event: 'change' }),
-          bind('Show cooktop and hood', h('input', { type: 'checkbox' }), { ...prop(item, 'cooktop', true), event: 'change' })) : null,
+          bind(t('Show sink'), h('input', { type: 'checkbox' }), { ...prop(item, 'sink', true), event: 'change' }),
+          bind(t('Show cooktop and hood'), h('input', { type: 'checkbox' }), { ...prop(item, 'cooktop', true), event: 'change' })) : null,
         h('div.fields',
-          h('button.btn', { onclick: () => rotate(90) }, icon('rotateCw', 14, 2.2), 'Turn 90°'),
-          h('button.btn', { onclick: duplicate }, icon('duplicate', 14, 2.2), 'Duplicate')),
-        h('p.note', stairs ? 'Stairs climb in the direction of the arrow and reach the floor above; the floor above shows them faintly, to line its landing up.'
-          : 'The short line on the plan marks the front. Rotation 0° faces south (towards the bottom of the plan).')));
+          h('button.btn', { onclick: () => rotate(90) }, icon('rotateCw', 14, 2.2), t('Turn 90°')),
+          h('button.btn', { onclick: duplicate }, icon('duplicate', 14, 2.2), t('Duplicate'))),
+        h('p.note', stairs ? t('Stairs climb in the direction of the arrow and reach the floor above; the floor above shows them faintly, to line its landing up.')
+          : t('The short line on the plan marks the front. Rotation 0° faces south (towards the bottom of the plan).'))));
     } else if (kind === 'opening') {
-      head(item.type || 'door', 'A gap or a window in a wall');
-      nodes.push(section('Opening',
-        bind('Type', choice([['door', 'Door'], ['open', 'Open passage'], ['window', 'Window']]), { ...prop(item, 'type', 'door'), event: 'change' }),
-        row(bind('From X', number(), { ...at(item, 'from', 0), parse: parseNum }), bind('From Z', number(), { ...at(item, 'from', 1), parse: parseNum })),
-        row(bind('To X', number(), { ...at(item, 'to', 0), parse: parseNum }), bind('To Z', number(), { ...at(item, 'to', 1), parse: parseNum })),
-        item.type === 'window' ? row(bind('Sill, m', number(), { ...prop(item, 'sill', 0.85), parse: parseNum }),
-          bind('Head, m', number(), { ...prop(item, 'head', 2.1), parse: parseNum })) : null,
-        h('p.note', (isPhone
-          ? 'Drag it along a wall. To turn it, drag it onto a wall that runs the other way: it snaps to that wall and turns with it. Drag the dots at its ends to make it wider.'
-          : `Drag it along a wall. To turn it, drag it onto a wall that runs the other way: it snaps to that wall and turns with it (hold ${K.alt} not to snap). Drag the dots at its ends to make it wider.`)
-          + ' Windows only show on the far walls; the walls facing the camera are cut away.')));
+      head(labelFor(OPENING_LABELS, item.type || 'door'), t('A gap or a window in a wall'));
+      nodes.push(section(t('Opening'),
+        bind(t('Type'), choice(Object.entries(OPENING_LABELS)), { ...prop(item, 'type', 'door'), event: 'change' }),
+        row(bind(t('From X'), number(), { ...at(item, 'from', 0), parse: parseNum }), bind(t('From Z'), number(), { ...at(item, 'from', 1), parse: parseNum })),
+        row(bind(t('To X'), number(), { ...at(item, 'to', 0), parse: parseNum }), bind(t('To Z'), number(), { ...at(item, 'to', 1), parse: parseNum })),
+        item.type === 'window' ? row(bind(t('Sill, m'), number(), { ...prop(item, 'sill', 0.85), parse: parseNum }),
+          bind(t('Head, m'), number(), { ...prop(item, 'head', 2.1), parse: parseNum })) : null,
+        h('p.note', isPhone
+          ? t('Drag it along a wall. To turn it, drag it onto a wall that runs the other way: it snaps to that wall and turns with it. Drag the dots at its ends to make it wider. Windows only show on the far walls; the walls facing the camera are cut away.')
+          : t('Drag it along a wall. To turn it, drag it onto a wall that runs the other way: it snaps to that wall and turns with it (hold {key} not to snap). Drag the dots at its ends to make it wider. Windows only show on the far walls; the walls facing the camera are cut away.', { key: K.alt }))));
     } else if (kind === 'scene') {
-      head(item.name || item.id, `id: ${item.id}`);
+      head(item.name || item.id, t('id: {id}', { id: item.id }));
       item.lights ||= {};
       const rule = (id) => ({
         get: () => (item.lights[id]?.on === true ? 'on' : item.lights[id]?.on === false ? 'off' : ''),
@@ -1886,23 +1957,23 @@ export async function bootEditor(root) {
           else item.lights[id] = { ...(item.lights[id] || {}), on: v === 'on' };
         },
       });
-      const tri = () => choice([['', 'Leave as is'], ['on', 'On'], ['off', 'Off']]);
-      nodes.push(section('Scene',
-        row(bind('Name', text(), prop(item, 'name', '')), bind('Icon', choice(SCENE_ICONS), { ...prop(item, 'icon', 'sun'), event: 'change' })),
-        bind('On/off button', h('input', { type: 'checkbox' }), {
+      const tri = () => choice([['', t('Leave as is')], ['on', t('On')], ['off', t('Off')]]);
+      nodes.push(section(t('Scene'),
+        row(bind(t('Name'), text(), prop(item, 'name', '')), bind(t('Icon'), choice(SCENE_ICONS), { ...prop(item, 'icon', 'sun'), event: 'change' })),
+        bind(t('On/off button'), h('input', { type: 'checkbox' }), {
           get: () => item.toggle === true,
           set: (v) => { if (v) item.toggle = true; else delete item.toggle; },
           event: 'change',
         }),
         h('p.note', item.toggle
-          ? 'A tap turns on the lights set to On; the next tap, while any of them is on, turns them off again.'
-          : 'Tick it for a room button: one tap on, the next tap off.')),
-      section('Lights',
-        bind('All lights (default)', tri(), { ...rule('*'), event: 'change' }),
+          ? t('A tap turns on the lights set to On; the next tap, while any of them is on, turns them off again.')
+          : t('Tick it for a room button: one tap on, the next tap off.'))),
+      section(TITLES.light,
+        bind(t('All lights (default)'), tri(), { ...rule('*'), event: 'change' }),
         doc.lights.map((l) => bind(`${l.name} · ${roomName(l.room)}`, tri(), { ...rule(l.id), event: 'change' })),
-        h('p.note', 'Brightness, temperature and colour per light are kept from the plan file; edit them there for fine control.')),
-      section('Air conditioners',
-        bind('All ACs', choice([['', 'Leave as is'], ['off', 'Turn off'], ['on', 'Turn on']]), {
+        h('p.note', t('Brightness, temperature and colour per light are kept from the plan file; edit them there for fine control.'))),
+      section(TITLES.ac,
+        bind(t('All ACs'), choice([['', t('Leave as is')], ['off', t('Turn off')], ['on', t('Turn on')]]), {
           get: () => (item.acs?.['*']?.on === true ? 'on' : item.acs?.['*']?.on === false ? 'off' : ''),
           set: (v) => { item.acs ||= {}; if (v === '') delete item.acs['*']; else item.acs['*'] = { on: v === 'on' }; },
           event: 'change',
@@ -1945,55 +2016,55 @@ export async function bootEditor(root) {
   }
 
   function deviceList() {
-    if (tuya.busy) return h('p.note', 'Talking to Smart Life…');
-    if (tuya.error) return h('p.note.bad', tuya.error);
+    if (tuya.busy) return h('p.note', t('Talking to Smart Life…'));
+    if (tuya.error) return h('p.note.bad', t('Could not fetch devices: {error}', { error: tuya.error }));
     if (!tuya.devices) return null;
-    if (!tuya.devices.length) return h('p.note.bad', 'Connected, but this account has no devices yet.');
+    if (!tuya.devices.length) return h('p.note.bad', t('Connected, but this account has no devices yet.'));
     const used = new Map([...doc.lights, ...doc.acs].filter((d) => d.tuya?.deviceId).map((d) => [d.tuya.deviceId, d.name]));
-    return h('div.devices-list', h('h3', `${tuya.devices.length} devices in your account`), tuya.devices.map((d) => h('div.device',
+    return h('div.devices-list', h('h3', tn(tuya.devices.length, '{n} device in your account', '{n} devices in your account')), tuya.devices.map((d) => h('div.device',
       h(`span.dot${d.online ? '.on' : ''}`),
-      h('div', h('b', d.name), h('span', `${d.product || d.category || 'device'} · ${d.codes.join(', ') || 'no functions reported'}`)),
+      h('div', h('b', d.name), h('span', `${d.product || d.category || t('Device')} · ${d.codes.join(', ') || t('No functions reported')}`)),
       used.has(d.id) ? h('span.pill.on', used.get(d.id)) : null)));
   }
 
   function tuyaPanel() {
     const nodes = [];
-    if (!isNative) nodes.push(h('p.note.bad', 'Connecting works inside the House Control app (this is the browser preview).'));
+    if (!isNative) nodes.push(h('p.note.bad', t('Connecting works inside the House Control app (this is the browser preview).')));
 
     if (tuya.account.connected) {
-      nodes.push(section('Smart Life account',
-        h('div.device', h('span.dot.on'), h('div', h('b', tuya.account.account || 'Signed in'), h('span', `User Code ${tuya.account.userCode}`))),
+      nodes.push(section(t('Smart Life account'),
+        h('div.device', h('span.dot.on'), h('div', h('b', tuya.account.account || t('Signed in')), h('span', t('User Code {code}', { code: tuya.account.userCode })))),
         h('div.fields',
-          h('button.btn', { onclick: fetchDevices }, 'Refresh devices'),
+          h('button.btn', { onclick: fetchDevices }, t('Refresh devices')),
           h('button.btn', { onclick: async () => {
             stopLoginPolling();
             tuya.account = await call('smartlife.signOut');
             tuya.devices = null; tuya.qr = null;
             renderSidebar(); renderInspector();
             smartLifeChanged();
-          } }, 'Sign out')),
-        h('p.note', 'Pick a lamp or an AC on the plan, choose its device under “Smart Life device”, then press “Save & apply”.')),
+          } }, t('Sign out'))),
+        h('p.note', t('Pick a lamp or an AC on the plan, choose its device under “Smart Life device”, then press “Save & apply”.'))),
       deviceList());
       if (!tuya.devices && !tuya.busy && !tuya.error && isNative) setTimeout(fetchDevices, 0);
     } else {
       const codeInput = text();
       codeInput.value = tuya.account.userCode || '';
-      codeInput.placeholder = 'e.g. aB12cD3';
+      codeInput.placeholder = t('e.g. {code}', { code: 'aB12cD3' });
       const message = h('p.note');
       const qrBox = h('div.qr');
       const start = async () => {
         stopLoginPolling();
         message.className = 'note';
-        message.textContent = 'Requesting a login code…';
+        message.textContent = t('Requesting a login code…');
         qrBox.replaceChildren();
         try {
           const userCode = codeInput.value.trim();
           const { token, qr } = await call('smartlife.begin', { userCode });
-          qrBox.replaceChildren(h('img', { src: qr, alt: 'Smart Life login QR code', width: 220, height: 220 }));
-          message.textContent = 'Scan this code with the Smart Life app (the scan icon on the Home tab) and confirm the login. Waiting…';
+          qrBox.replaceChildren(h('img', { src: qr, alt: t('Smart Life login QR code'), width: 220, height: 220 }));
+          message.textContent = t('Scan this code with the Smart Life app (the scan icon on the Home tab) and confirm the login. Waiting…');
           let tries = 0;
           loginTimer = setInterval(async () => {
-            if (++tries > 90) { stopLoginPolling(); message.className = 'note bad'; message.textContent = 'The code expired. Press “Show QR code” again.'; return; }
+            if (++tries > 90) { stopLoginPolling(); message.className = 'note bad'; message.textContent = t('The code expired. Press “Show QR code” again.'); return; }
             const r = await call('smartlife.poll', { token, userCode }).catch(() => null);
             if (!r?.connected) return;
             stopLoginPolling();
@@ -2004,26 +2075,26 @@ export async function bootEditor(root) {
           }, 2000);
         } catch (e) {
           message.className = 'note bad';
-          message.textContent = e.message;
+          message.textContent = t('Could not request a login code: {error}', { error: e.message });
         }
       };
-      nodes.push(section('Sign in with the Smart Life app',
+      nodes.push(section(t('Sign in with the Smart Life app'),
         h('ol.steps',
-          h('li', 'In the Smart Life app open Me → ⚙ Settings → Account and Security and copy the User Code at the bottom.'),
-          h('li', 'Type it here and press “Show QR code”.'),
-          h('li', 'Scan the code with the Smart Life app and confirm.')),
-        h('label.field', h('span', 'User Code'), codeInput),
-        h('button.btn.primary.wide', { onclick: start, disabled: !isNative }, 'Show QR code'),
+          h('li', t('In the Smart Life app open Me → ⚙ Settings → Account and Security and copy the User Code at the bottom.')),
+          h('li', t('Type it here and press “Show QR code”.')),
+          h('li', t('Scan the code with the Smart Life app and confirm.'))),
+        h('label.field', h('span', t('User Code')), codeInput),
+        h('button.btn.primary.wide', { onclick: start, disabled: !isNative }, t('Show QR code')),
         qrBox, message,
-        h('p.note', 'Free and needs no Tuya developer account: this is the same sign-in the Home Assistant integration uses. The session is stored only on this Mac.')));
+        h('p.note', t('Free and needs no Tuya developer account: this is the same sign-in the Home Assistant integration uses. The session is stored only on this Mac.'))));
     }
 
     // The developer-project route stays available for those who already have one.
     const idInput = text();
     idInput.value = tuya.info.accessId || '';
-    idInput.placeholder = 'Access ID / Client ID';
+    idInput.placeholder = t('Access ID / Client ID');
     const secretInput = h('input', { type: 'password', autocomplete: 'off' });
-    secretInput.placeholder = tuya.info.hasSecret ? '•••••••• (saved — leave empty to keep)' : 'Access Secret / Client Secret';
+    secretInput.placeholder = tuya.info.hasSecret ? t('•••••••• (saved — leave empty to keep)') : t('Access Secret / Client Secret');
     const region = choice(REGIONS.map(([id, label]) => [id, `${label} (${id})`]));
     region.value = tuya.info.region || 'eu';
     const saveCloud = async () => {
@@ -2032,14 +2103,14 @@ export async function bootEditor(root) {
         renderSidebar();
         smartLifeChanged();
         if (tuya.info.configured) await fetchDevices(); else renderInspector();
-      } catch (e) { toast(e.message, true); }
+      } catch (e) { toast(t('Could not save Tuya Cloud settings: {error}', { error: e.message }), true); }
     };
-    nodes.push(h('details.advanced', h('summary', 'Advanced: Tuya Cloud project instead'),
-      h('p.note', 'Only if you already have a project on platform.tuya.com with your app account linked. The QR sign-in above takes priority when both are set.'),
-      h('label.field', h('span', 'Access ID'), idInput),
-      h('label.field', h('span', 'Access Secret'), secretInput),
-      h('label.field', h('span', 'Data center'), region),
-      h('button.btn.wide', { onclick: saveCloud, disabled: !isNative }, 'Save & fetch devices'),
+    nodes.push(h('details.advanced', h('summary', t('Advanced: Tuya Cloud project instead')),
+      h('p.note', t('Only if you already have a project on platform.tuya.com with your app account linked. The QR sign-in above takes priority when both are set.')),
+      h('label.field', h('span', t('Access ID')), idInput),
+      h('label.field', h('span', t('Access Secret')), secretInput),
+      h('label.field', h('span', t('Data center')), region),
+      h('button.btn.wide', { onclick: saveCloud, disabled: !isNative }, t('Save & fetch devices')),
       tuya.account.connected ? null : deviceList()));
     return nodes;
   }
@@ -2071,7 +2142,7 @@ export async function bootEditor(root) {
     }
     for (const x of [...proposal.moves, ...proposal.adds]) x.take = false;
     touch();
-    toast(`Applied ${n} change${n === 1 ? '' : 's'} — check the plan, then “Save & apply”`);
+    toast(tn(n, 'Applied {n} change — check the plan, then “Save & apply”', 'Applied {n} changes — check the plan, then “Save & apply”'));
   }
 
   async function save() {
@@ -2079,12 +2150,12 @@ export async function bootEditor(root) {
     validate(); // validation waits for a pause in typing or the end of a drag: never save on a stale one
     if (!valid) return;
     if (standaloneInfo() && standaloneInfo() !== loadedFrom) {
-      toast('Reopen the editor to load the connected server’s plan before saving. Export any edits you want to keep.', true);
+      toast(t('Reopen the editor to load the connected server’s plan before saving. Export any edits you want to keep.'), true);
       return;
     }
     if (!isNative && !canCommand()) {
       download();
-      toast('Browser preview: the plan was downloaded instead of applied');
+      toast(t('Browser preview: the plan was downloaded instead of applied'));
       return;
     }
     try {
@@ -2092,9 +2163,9 @@ export async function bootEditor(root) {
       dirty = false;
       validate();
       haptic('success');
-      toast(canCommand() ? 'Saved to Home Assistant' : isPhone ? 'Saved' : 'Saved — the menu bar panel now shows this home');
+      toast(canCommand() ? t('Saved to Home Assistant') : isPhone ? t('Saved') : t('Saved — the menu bar panel now shows this home'));
     } catch (e) {
-      toast(e.message, true);
+      toast(t('Could not save the plan: {error}', { error: e.message }), true);
     }
   }
 
@@ -2108,8 +2179,8 @@ export async function bootEditor(root) {
     if (!isNative) { download(); return; }
     try {
       const r = await call('exportPlan', { config: doc });
-      if (r.ok) toast('Plan exported');
-    } catch (e) { toast(e.message, true); }
+      if (r.ok) toast(t('Plan exported'));
+    } catch (e) { toast(t('Could not export the plan: {error}', { error: e.message }), true); }
   }
 
   async function importPlan() {
@@ -2117,29 +2188,29 @@ export async function bootEditor(root) {
       try {
         normalize(structuredClone(json));
       } catch (e) {
-        toast(`Not a valid plan: ${e.message}`, true);
+        toast(t('Not a valid plan: {error}', { error: e.message }), true);
         return;
       }
       snapshot();
       doc = json;
       for (const key of Object.values(KEYS)) doc[key] ||= [];
-      nameInput.value = doc.name || 'Home';
+      nameInput.value = doc.name || t('Home');
       sel = { kind: 'home' };
       checkLevel();
       view = null;
       touch();
-      toast('Plan imported — review it and press “Save & apply”');
+      toast(t('Plan imported — review it and press “Save & apply”'));
     };
     if (isNative) {
       try {
         const r = await call('importPlan');
         if (r.config) load(r.config);
-      } catch (e) { toast(e.message, true); }
+      } catch (e) { toast(t('Could not import the plan: {error}', { error: e.message }), true); }
       return;
     }
     const input = h('input', { type: 'file', accept: 'application/json,.json' });
     input.addEventListener('change', async () => {
-      try { load(JSON.parse(await input.files[0].text())); } catch (e) { toast(`Could not read the file: ${e.message}`, true); }
+      try { load(JSON.parse(await input.files[0].text())); } catch (e) { toast(t('Could not read the file: {error}', { error: e.message }), true); }
     });
     input.click();
   }
@@ -2208,49 +2279,50 @@ export async function bootEditor(root) {
   // (add, items, 3D, home) and the inspector as a sheet that rises when something is picked.
   function buildPhoneLayout() {
     const canvas = h('main.canvas');
-    const sheet = h('section.p-sheet', { 'aria-label': 'Details' });
-    const grip = h('div.p-grip', { role: 'button', 'aria-label': 'Resize details' }, h('span'));
+    const sheet = h('section.p-sheet', { 'aria-label': t('Details') });
+    const grip = h('div.p-grip', { role: 'button', 'aria-label': t('Resize details') }, h('span'));
     const scrim = h('div.p-scrim');
-    const listSheet = h('section.p-modal', { 'aria-label': 'Items' });
-    const addSheet = h('section.p-modal.p-add', { 'aria-label': 'Add' });
-    const confirmSheet = h('section.p-modal.p-confirm', { 'aria-label': 'Unsaved changes' });
-    const undoBtn = h('button.p-icon', { 'aria-label': 'Undo', onclick: () => { stepHistory(undo, redo); haptic('light'); } }, icon('undo', 19, 2.1));
-    const redoBtn = h('button.p-icon', { 'aria-label': 'Redo', onclick: () => { stepHistory(redo, undo); haptic('light'); } }, icon('redo', 19, 2.1));
+    const listSheet = h('section.p-modal', { 'aria-label': t('Items') });
+    const addSheet = h('section.p-modal.p-add', { 'aria-label': t('Add') });
+    const confirmSheet = h('section.p-modal.p-confirm', { 'aria-label': t('Unsaved changes') });
+    const undoBtn = h('button.p-icon', { 'aria-label': t('Undo'), onclick: () => { stepHistory(undo, redo); haptic('light'); } }, icon('undo', 19, 2.1));
+    const redoBtn = h('button.p-icon', { 'aria-label': t('Redo'), onclick: () => { stepHistory(redo, undo); haptic('light'); } }, icon('redo', 19, 2.1));
     const doneBtn = h('button.p-save', { onclick: () => (dirty ? save() : close()) });
     const issue = h('div.p-issue');
-    const fitBtn = h('button.p-float', { 'aria-label': 'Show the whole floor', onclick: () => { reveal(); haptic('light'); } }, icon('fit', 18, 2));
+    const fitBtn = h('button.p-float', { 'aria-label': t('Show the whole floor'), onclick: () => { reveal(); haptic('light'); } }, icon('fit', 18, 2));
     const tool = (name, label, onclick) => h('button.p-tool', { onclick }, icon(name, 22, 1.9), h('span', label));
-    const view3d = tool('box', '3D', () => setShow3D(!ui.show3D));
+    const view3d = tool('box', t('3D'), () => setShow3D(!ui.show3D));
     const tools = h('nav.p-tools',
-      tool('plus', 'Add', () => openModal(addSheet)),
-      tool('list', 'Items', () => openModal(listSheet)),
+      tool('plus', t('Add'), () => openModal(addSheet)),
+      tool('list', t('Items'), () => openModal(listSheet)),
       view3d,
-      tool('home', 'Home', () => { select({ kind: 'home' }); setSheet('full'); }));
+      tool('home', t('Home'), () => { select({ kind: 'home' }); setSheet('full'); }));
 
     nameInput.setAttribute('enterkeyhint', 'done');
     nameInput.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') nameInput.blur(); });
     sidebar.classList.add('p-list');
-    listSheet.append(h('div.p-modal-head', h('b', 'Items'), h('button.p-text', { onclick: closeModals }, 'Done')), sidebar);
+    listSheet.append(h('div.p-modal-head', h('b', t('Items')), h('button.p-text', { onclick: closeModals }, t('Done'))), sidebar);
     const addables = [
       ...addable(),
-      ['level', 'layers', 'Floor', () => addLevel()],
-      ['scene', 'sparkles', 'Scene', () => add('scene')],
+      ['level', 'layers', t('Floor'), () => addLevel()],
+      ['scene', 'sparkles', t('Scene'), () => add('scene')],
     ];
-    addSheet.append(h('div.p-modal-head', h('b', 'Add to the plan'), h('button.p-text', { onclick: closeModals }, 'Cancel')),
+    addSheet.append(h('div.p-modal-head', h('b', t('Add to the plan')), h('button.p-text', { onclick: closeModals }, t('Cancel'))),
       h('div.p-add-grid', addables.map(([, name, label, run]) => h('button.p-add-item', {
         onclick: () => { closeModals(); run(); haptic('light'); if (sel.kind !== 'level') setSheet('peek'); else setSheet('full'); },
       }, icon(name, 24, 1.8), h('span', label)))));
-    confirmSheet.append(h('div.p-modal-head', h('b', 'Unsaved changes')),
-      h('p.note', 'Save them before closing? Saved plans reach your paired computer too.'),
+    confirmSheet.append(h('div.p-modal-head', h('b', t('Unsaved changes'))),
+      h('p.note', canCommand() ? t('Save the plan to Home Assistant before closing?')
+        : isNative ? t('Save them before closing? Saved plans reach your paired computer too.') : t('Download a copy of the plan before closing?')),
       h('div.p-confirm-actions',
-        h('button.btn.primary.wide', { onclick: async () => { closeModals(); await save(); if (!dirty) close(); } }, 'Save and close'),
-        h('button.btn.wide.danger', { onclick: () => { closeModals(); dirty = false; close(); } }, 'Discard changes'),
-        h('button.btn.wide', { onclick: closeModals }, 'Keep editing')));
+        h('button.btn.primary.wide', { onclick: async () => { closeModals(); await save(); if (!dirty) close(); } }, t('Save and close')),
+        h('button.btn.wide.danger', { onclick: () => { closeModals(); dirty = false; close(); } }, t('Discard changes')),
+        h('button.btn.wide', { onclick: closeModals }, t('Keep editing'))));
 
     sheet.append(grip, inspector);
     canvas.append(plan, levelBar, emptyCard, h('div.p-preview', previewHost, previewToggle), issue, fitBtn, hint);
     const shell = h('div.editor.phone',
-      h('header.p-bar', h('button.p-icon', { 'aria-label': 'Close', onclick: requestClose }, icon('close', 20, 2.2)),
+      h('header.p-bar', h('button.p-icon', { 'aria-label': t('Close'), onclick: requestClose }, icon('close', 20, 2.2)),
         nameInput, undoBtn, redoBtn, doneBtn),
       canvas, tools, scrim, sheet, listSheet, addSheet, confirmSheet, toastEl);
     root.replaceChildren(shell);
@@ -2320,7 +2392,7 @@ export async function bootEditor(root) {
     function setShow3D(on) {
       ui.show3D = on;
       canvas.classList.toggle('show-3d', on);
-      view3d.replaceChildren(icon(on ? 'map' : 'box', 22, 1.9), h('span', on ? 'Plan' : '3D'));
+      view3d.replaceChildren(icon(on ? 'map' : 'box', 22, 1.9), h('span', on ? t('Plan') : t('3D')));
       schedulePreview(0);
       haptic('light');
     }
@@ -2460,19 +2532,19 @@ export async function bootEditor(root) {
       headActions() {
         const nodes = [];
         if (sel.kind === 'furniture' || (sel.kind === 'light' && doc.lights[sel.index]?.type === 'strip')) {
-          nodes.push(h('button.p-icon', { 'aria-label': 'Turn 90°', onclick: () => { haptic('light'); rotate(90); } }, icon('rotateCw', 18, 2)));
+          nodes.push(h('button.p-icon', { 'aria-label': t('Turn 90°'), onclick: () => { haptic('light'); rotate(90); } }, icon('rotateCw', 18, 2)));
         }
         if (sel.index != null) {
-          nodes.push(h('button.p-icon', { 'aria-label': 'Duplicate', onclick: () => { haptic('light'); duplicate(); } }, icon('duplicate', 18, 2)));
+          nodes.push(h('button.p-icon', { 'aria-label': t('Duplicate'), onclick: () => { haptic('light'); duplicate(); } }, icon('duplicate', 18, 2)));
           nodes.push(h('button.p-icon.danger', {
-            'aria-label': 'Remove', onclick: () => { haptic('medium'); remove(sel.kind, sel.index); setSheet('closed'); },
+            'aria-label': t('Remove'), onclick: () => { haptic('medium'); remove(sel.kind, sel.index); setSheet('closed'); },
           }, icon('trash', 18, 2)));
         }
-        nodes.push(h('button.p-icon', { 'aria-label': 'Close details', onclick: closeSheet }, icon('down', 20, 2.2)));
+        nodes.push(h('button.p-icon', { 'aria-label': t('Close details'), onclick: closeSheet }, icon('down', 20, 2.2)));
         return h('div.p-head-actions', nodes);
       },
       refresh() {
-        doneBtn.textContent = dirty ? 'Save' : 'Done';
+        doneBtn.textContent = dirty ? t('Save') : t('Done');
         doneBtn.classList.toggle('primary', dirty);
         doneBtn.disabled = dirty && !valid;
         undoBtn.disabled = !undo.length;
@@ -2496,19 +2568,19 @@ export async function bootEditor(root) {
   // A plan saved on the other device (the Mac, or the paired iPhone) while this editor is open.
   incoming.planArrived = (config, from) => {
     if (dirty) {
-      toast(`${from || 'Your other device'} saved a newer plan. Saving here replaces it.`, true);
+      toast(t('{device} saved a newer plan. Saving here replaces it.', { device: from || t('Your other device') }), true);
       return;
     }
     doc = structuredClone(config);
     for (const key of Object.values(KEYS)) doc[key] ||= [];
-    nameInput.value = doc.name || 'Home';
+    nameInput.value = doc.name || t('Home');
     checkLevel();
     if (sel.index != null && !doc[KEYS[sel.kind]]?.[sel.index]) sel = { kind: 'home' };
     if (sel.kind === 'level' && !levelList().some((l) => l.id === sel.id)) sel = { kind: 'home' };
     touch();
     dirty = false;
     validate();
-    toast(`Updated from ${from || 'your other device'}`);
+    toast(t('Updated from {device}', { device: from || t('your other device') }));
   };
 
   window.__editor = { get doc() { return doc; }, select, tuya, links, phone };

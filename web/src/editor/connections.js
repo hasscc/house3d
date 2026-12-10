@@ -6,18 +6,21 @@ import { icon } from '../ui/icons.js';
 import { isNative, call, canCommand } from '../bridge.js';
 import { isEmbeddedHA, canConnectStandalone, connectStandalone, disconnectStandalone, savedHAAddress, standaloneInfo } from '../ha.js';
 import { SERVICES, linkOf } from '../config.js';
+import { t, tn, locale } from '../i18n.js';
 
 const ORDER = ['smartlife', 'homeassistant', 'hue', 'homekit'];
 const LOOK = {
-  smartlife: { icon: 'plug', tint: '#ff7a3d', blurb: 'Tuya, Smart Life and the many brands built on them' },
-  homeassistant: { icon: 'homeassistant', tint: '#18bcf2', blurb: 'Everything it runs: Zigbee, Matter, Nest, Xiaomi, Sonoff…' },
-  hue: { icon: 'bulb', tint: '#c38bff', blurb: 'A Hue Bridge on this network. No account needed' },
-  homekit: { icon: 'home', tint: '#ffb340', blurb: 'HomeKit and Matter accessories, through your iPhone' },
+  smartlife: { icon: 'plug', tint: '#ff7a3d', blurb: t('Tuya, Smart Life and the many brands built on them') },
+  homeassistant: { icon: 'homeassistant', tint: '#18bcf2', blurb: t('Everything it runs: Zigbee, Matter, Nest, Xiaomi, Sonoff…') },
+  hue: { icon: 'bulb', tint: '#c38bff', blurb: t('A Hue Bridge on this network. No account needed') },
+  homekit: { icon: 'home', tint: '#ffb340', blurb: t('HomeKit and Matter accessories, through your iPhone') },
 };
-const KIND_TITLES = { light: 'Lights and plugs', ac: 'Air conditioners', sensor: 'Temperature sensors' };
+const KIND_TITLES = { light: t('Lights and plugs'), ac: t('Air conditioners'), sensor: t('Temperature sensors') };
+const CAPABILITY_TITLES = { brightness: t('Brightness'), temp: t('White temperature'), color: t('Colour') };
 
 function optionLabel(d) {
-  return `${d.name}${d.room ? ` — ${d.room}` : ''}${d.online ? '' : ' (offline)'}`;
+  const label = d.room ? `${d.name} — ${d.room}` : d.name;
+  return d.online ? label : t('{device} (offline)', { device: label });
 }
 
 export function entityPicker(groups, current, empty, valueOf = (d) => d.id) {
@@ -34,7 +37,7 @@ export function entityPicker(groups, current, empty, valueOf = (d) => d.id) {
   if (current && !found) {
     const [service, id] = current.split('|');
     const label = id ? `${SERVICES[service]?.short || service}: ${id}` : service;
-    select.append(h('option', { value: current }, `${label} (not found now)`));
+    select.append(h('option', { value: current }, t('{device} (not found now)', { device: label })));
   }
   select.value = current;
   return select;
@@ -44,7 +47,7 @@ export function createConnections({ rerender, toast, usedBy, onOpen }) {
   const boot = window.__HOUSE_BOOT__ || {};
   const state = {
     info: standaloneInfo() ? { homeassistant: standaloneInfo() }
-      : canCommand() ? { homeassistant: { connected: true, name: 'This Home Assistant' } } : boot.services || {},
+      : canCommand() ? { homeassistant: { connected: true, name: t('This Home Assistant') } } : boot.services || {},
     devices: null,
     errors: {},
     loading: false,
@@ -87,8 +90,8 @@ export function createConnections({ rerender, toast, usedBy, onOpen }) {
   function sidebarRow(active, select) {
     const n = offered().filter(connected).length;
     return h(`button.row.tuya-row${active ? '.active' : ''}`, { onclick: select },
-      icon('link', 15), h('span.row-name', 'Connections'),
-      h(`span.pill${n ? '.on' : ''}`, n ? `${n} connected` : 'Demo mode'));
+      icon('link', 15), h('span.row-name', t('Connections')),
+      h(`span.pill${n ? '.on' : ''}`, n ? t('{n} connected', { n }) : t('Demo mode')));
   }
 
   /* ---------- overview ---------- */
@@ -100,12 +103,14 @@ export function createConnections({ rerender, toast, usedBy, onOpen }) {
   function statusText(id) {
     const info = state.info[id] || {};
     if (id === 'homekit' && info.remote) {
-      return info.connected ? `${info.count} devices from ${info.from || 'your iPhone'}` : 'Set up on your iPhone';
+      if (!info.connected) return t('Set up on your iPhone');
+      return info.from ? tn(info.count, '{n} device from {name}', '{n} devices from {name}', { name: info.from })
+        : tn(info.count, '{n} device from your iPhone', '{n} devices from your iPhone');
     }
-    if (!info.connected) return 'Not connected';
+    if (!info.connected) return t('Not connected');
     const count = devicesOf(id).length;
     const name = id === 'homeassistant' ? info.name : id === 'hue' ? info.name : id === 'smartlife' ? info.account : '';
-    return [name, state.devices ? `${count} device${count === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ') || 'Connected';
+    return [name, state.devices ? tn(count, '{n} device', '{n} devices') : null].filter(Boolean).join(' · ') || t('Connected');
   }
 
   function overview() {
@@ -116,8 +121,8 @@ export function createConnections({ rerender, toast, usedBy, onOpen }) {
         h('div.svc-text', h('b', SERVICES[id].name), h('span', LOOK[id].blurb)),
         h(`span.svc-status${connected(id) ? '.on' : ''}`, connected(id) ? icon('ok', 13, 2.4) : null, statusText(id)),
         icon('next', 16)))),
-      h('p.note', 'Lamps and ACs stay simulated until you link them: pick one on the plan, then choose its device under “Real device”. One home can mix them all.'),
-      canConnectStandalone() && !anyConnected() ? h('p.note', 'Choose Home Assistant to connect this browser or home screen app.') : null,
+      h('p.note', t('Lamps and ACs stay simulated until you link them: pick one on the plan, then choose its device under “Real device”. One home can mix them all.')),
+      canConnectStandalone() && !anyConnected() ? h('p.note', t('Choose Home Assistant to connect this browser or home screen app.')) : null,
     ];
   }
 
@@ -126,17 +131,17 @@ export function createConnections({ rerender, toast, usedBy, onOpen }) {
   const section = (title, ...nodes) => h('section.block', h('h3', title), nodes);
 
   function deviceList(id) {
-    if (state.loading) return h('p.note.busy', icon('spinner', 13), 'Asking for the devices…');
+    if (state.loading) return h('p.note.busy', icon('spinner', 13), t('Asking for the devices…'));
     if (state.errors[id]) return h('p.note.bad', state.errors[id]);
     const list = devicesOf(id);
     if (!state.devices) return null;
-    if (!list.length) return h('p.note', 'Connected, but no lamps, air conditioners or temperature sensors were found.');
+    if (!list.length) return h('p.note', t('Connected, but no lamps, air conditioners or temperature sensors were found.'));
     const used = usedBy();
     const groups = ['light', 'ac', 'sensor'].map((kind) => [kind, list.filter((d) => d.kind === kind)]).filter(([, l]) => l.length);
     return h('div.devices-list', groups.map(([kind, items]) => [
       h('h3', `${KIND_TITLES[kind]} · ${items.length}`),
       items.map((d) => h('div.device',
-        h(`span.dot${d.online ? '.on' : ''}`, { title: d.online ? 'Online' : 'Offline' }),
+        h(`span.dot${d.online ? '.on' : ''}`, { title: d.online ? t('Online') : t('Offline') }),
         h('div', h('b', d.name), h('span', [d.room, d.detail].filter(Boolean).join(' · ') || d.id)),
         used.get(`${d.service}|${d.id}`) ? h('span.pill.on', used.get(`${d.service}|${d.id}`)) : null)),
     ]));
@@ -146,8 +151,8 @@ export function createConnections({ rerender, toast, usedBy, onOpen }) {
     return section(title,
       h('div.device', h('span.dot.on'), h('div', h('b', name), h('span', line))),
       h('div.fields',
-        h('button.btn', { onclick: () => load() }, 'Refresh devices'),
-        h('button.btn', { onclick: () => disconnect(id) }, 'Disconnect')));
+        h('button.btn', { onclick: () => load() }, t('Refresh devices')),
+        h('button.btn', { onclick: () => disconnect(id) }, t('Disconnect'))));
   }
 
   async function disconnect(id) {
@@ -160,7 +165,7 @@ export function createConnections({ rerender, toast, usedBy, onOpen }) {
         state.info = await call('service.disconnect', { service: id });
       }
       state.devices = state.devices?.filter((d) => d.service !== id) ?? null;
-      toast(`${SERVICES[id].name} disconnected`);
+      toast(t('{service} disconnected', { service: SERVICES[id].name }));
     } catch (e) { toast(e.message, true); }
     rerender();
   }
@@ -184,21 +189,21 @@ export function createConnections({ rerender, toast, usedBy, onOpen }) {
     const info = state.info.homeassistant || {};
     if (isEmbeddedHA() || (!canConnectStandalone() && canCommand())) {
       if (anyConnected() && !state.devices && !state.loading) setTimeout(() => load(), 0);
-      return [section('Server',
-        h('div.device', h('span.dot.on'), h('div', h('b', 'This Home Assistant'), h('span', 'Signed in as you, through the dashboard'))),
-        h('div.fields', h('button.btn', { onclick: () => load() }, 'Refresh devices'))),
+      return [section(t('Server'),
+        h('div.device', h('span.dot.on'), h('div', h('b', t('This Home Assistant')), h('span', t('Signed in as you, through the dashboard')))),
+        h('div.fields', h('button.btn', { onclick: () => load() }, t('Refresh devices')))),
       deviceList('homeassistant')];
     }
     if (info.connected) {
       if (!state.devices && !state.loading) setTimeout(() => load(), 0);
-      return [connectedHeader('homeassistant', 'Server', info.name, [info.url, info.version && `version ${info.version}`].filter(Boolean).join(' · ')),
+      return [connectedHeader('homeassistant', t('Server'), info.name, [info.url, info.version && t('version {version}', { version: info.version })].filter(Boolean).join(' · ')),
         deviceList('homeassistant')];
     }
     const standalone = canConnectStandalone();
-    if (!standalone && !isNative) return [h('p.note', 'Open House 3D directly in your browser to connect, or sign in through the Home Assistant dashboard.')];
+    if (!standalone && !isNative) return [h('p.note', t('Open House 3D directly in your browser to connect, or sign in through the Home Assistant dashboard.'))];
     if (isNative && !state.found.homeassistant && !state.scanning.homeassistant) setTimeout(() => scan('homeassistant'), 0);
     const url = h('input', { type: 'url', spellcheck: 'false', placeholder: 'https://homeassistant.example.com', value: ha.url, disabled: ha.busy });
-    const token = h('input', { type: 'password', autocomplete: 'off', placeholder: 'Long-lived access token', disabled: ha.busy });
+    const token = h('input', { type: 'password', autocomplete: 'off', placeholder: t('Long-lived access token'), disabled: ha.busy });
     token.value = ha.token;
     const ready = () => !ha.busy && ha.url.trim() && ha.token.trim();
     url.addEventListener('input', () => { ha.url = url.value; button.disabled = !ready(); });
@@ -209,12 +214,12 @@ export function createConnections({ rerender, toast, usedBy, onOpen }) {
         if (standalone) {
           const info = await connectStandalone(ha.url, ha.token);
           state.info = { homeassistant: info };
-          if (!info.remembered) toast('Browser storage is unavailable. This connection will be lost when you leave.', true);
+          if (!info.remembered) toast(t('Browser storage is unavailable. This connection will be lost when you leave.'), true);
         } else {
           state.info = await call('homeassistant.connect', { url: ha.url, token: ha.token });
         }
         ha.token = '';
-        if (!standalone || state.info.homeassistant.remembered) toast('Connected to Home Assistant');
+        if (!standalone || state.info.homeassistant.remembered) toast(t('Connected to Home Assistant'));
         await load();
       } catch (e) {
         ha.token = '';
@@ -223,26 +228,26 @@ export function createConnections({ rerender, toast, usedBy, onOpen }) {
       ha.busy = false;
       rerender();
     };
-    const button = h('button.btn.primary.wide', { type: 'submit', disabled: !ready() }, ha.busy ? 'Connecting…' : 'Connect');
+    const button = h('button.btn.primary.wide', { type: 'submit', disabled: !ready() }, ha.busy ? t('Connecting…') : t('Connect'));
     const found = state.found.homeassistant || [];
     return [
-      isNative ? section('On your network',
-        state.scanning.homeassistant ? h('p.note.busy', icon('spinner', 13), 'Looking for Home Assistant…')
+      isNative ? section(t('On your network'),
+        state.scanning.homeassistant ? h('p.note.busy', icon('spinner', 13), t('Looking for Home Assistant…'))
           : found.length ? found.map((s) => h('div.device',
-            h('span.dot.on'), h('div', h('b', s.name), h('span', [s.url, s.version && `version ${s.version}`].filter(Boolean).join(' · '))),
-            h('button.btn', { onclick: () => { ha.url = s.url; rerender(); } }, ha.url === s.url ? 'Selected' : 'Use')))
-            : h('p.note', 'None found by itself. Type its address below.'),
-        state.scanning.homeassistant ? null : h('button.btn.link', { onclick: () => scan('homeassistant') }, icon('radar', 13), 'Look again')) : null,
-      section('Connect', h('form', { onsubmit: (event) => { event.preventDefault(); if (ready()) connect(); } },
-        h('label.field', h('span', 'Address'), url),
-        h('label.field', h('span', 'Access token'), token),
+            h('span.dot.on'), h('div', h('b', s.name), h('span', [s.url, s.version && t('version {version}', { version: s.version })].filter(Boolean).join(' · '))),
+            h('button.btn', { onclick: () => { ha.url = s.url; rerender(); } }, ha.url === s.url ? t('Selected') : t('Use'))))
+            : h('p.note', t('None found by itself. Type its address below.')),
+        state.scanning.homeassistant ? null : h('button.btn.link', { onclick: () => scan('homeassistant') }, icon('radar', 13), t('Look again'))) : null,
+      section(t('Connect'), h('form', { onsubmit: (event) => { event.preventDefault(); if (ready()) connect(); } },
+        h('label.field', h('span', t('Address')), url),
+        h('label.field', h('span', t('Access token')), token),
         h('ol.steps',
-          h('li', 'In Home Assistant, open your profile → Security.'),
-          h('li', 'Under “Long-lived access tokens”, create a token and paste it here.')),
+          h('li', t('In Home Assistant, open your profile → Security.')),
+          h('li', t('Under “Long-lived access tokens”, create a token and paste it here.'))),
         button,
         ha.error ? h('p.note.bad', { role: 'alert' }, ha.error) : null,
-        standalone ? h('p.note', 'Use HTTPS where possible. For a different origin, Home Assistant must allow this site in its CORS configuration. The token is stored unencrypted on this device; disconnect removes the local copy. Revoke it in Home Assistant to invalidate it.') : null,
-        standalone && savedHAAddress() ? h('button.btn', { type: 'button', disabled: ha.busy, onclick: () => disconnect('homeassistant') }, 'Forget saved connection') : null)),
+        standalone ? h('p.note', t('Use HTTPS where possible. For a different origin, Home Assistant must allow this site in its CORS configuration. The token is stored unencrypted on this device; disconnect removes the local copy. Revoke it in Home Assistant to invalidate it.')) : null,
+        standalone && savedHAAddress() ? h('button.btn', { type: 'button', disabled: ha.busy, onclick: () => disconnect('homeassistant') }, t('Forget saved connection')) : null)),
     ];
   }
 
@@ -257,7 +262,7 @@ export function createConnections({ rerender, toast, usedBy, onOpen }) {
     const attempt = async () => {
       if (!state.pairing) return;
       if (Date.now() > state.pairing.until) {
-        state.pairing.error = 'Nobody pressed the button in time. Try again.';
+        state.pairing.error = t('Nobody pressed the button in time. Try again.');
         clearInterval(pairTimer);
         rerender();
         return;
@@ -267,7 +272,7 @@ export function createConnections({ rerender, toast, usedBy, onOpen }) {
         if (r.waiting) { rerender(); return; }
         stopPairing();
         state.info = r;
-        toast(`Paired with ${state.info.hue?.name || 'the Hue Bridge'}`);
+        toast(t('Paired with {device}', { device: state.info.hue?.name || t('the Hue Bridge') }));
         await load();
       } catch (e) {
         if (state.pairing) state.pairing.error = e.message;
@@ -286,35 +291,35 @@ export function createConnections({ rerender, toast, usedBy, onOpen }) {
     const info = state.info.hue || {};
     if (info.connected) {
       if (!state.devices && !state.loading) setTimeout(() => load(), 0);
-      return [connectedHeader('hue', 'Bridge', info.name, [info.host, info.bridgeId].filter(Boolean).join(' · ')),
+      return [connectedHeader('hue', t('Bridge'), info.name, [info.host, info.bridgeId].filter(Boolean).join(' · ')),
         deviceList('hue')];
     }
     if (state.pairing) {
       const left = Math.max(0, Math.ceil((state.pairing.until - Date.now()) / 1000));
-      return [section('Pairing',
+      return [section(t('Pairing'),
         h('div.press',
           h('div.press-button', h('span')),
-          h('div', h('b', 'Press the round button on the bridge'), h('span', state.pairing.error || `${state.pairing.name || state.pairing.host} · waiting ${left} s`))),
+          h('div', h('b', t('Press the round button on the bridge')), h('span', state.pairing.error || t('{device} · waiting {seconds} s', { device: state.pairing.name || state.pairing.host, seconds: left })))),
         h('div.fields',
-          state.pairing.error ? h('button.btn', { onclick: () => pairHue(state.pairing) }, 'Try again') : null,
-          h('button.btn', { onclick: () => { stopPairing(); rerender(); } }, 'Cancel')),
-        h('p.note', 'The big button on top of the Hue Bridge lets one app in for 30 seconds. House Control keeps the key it gets, on this Mac.'))];
+          state.pairing.error ? h('button.btn', { onclick: () => pairHue(state.pairing) }, t('Try again')) : null,
+          h('button.btn', { onclick: () => { stopPairing(); rerender(); } }, t('Cancel'))),
+        h('p.note', t('The big button on top of the Hue Bridge lets one app in for 30 seconds. House Control keeps the key it gets, on this Mac.')))];
     }
     if (!state.found.hue && !state.scanning.hue) setTimeout(() => scan('hue'), 0);
     const found = state.found.hue || [];
-    const host = h('input', { type: 'text', spellcheck: 'false', placeholder: 'e.g. 10.0.0.20', value: hueManual.host });
-    const pairButton = h('button.btn.wide', { onclick: () => pairHue({ host: hueManual.host.trim(), name: 'Hue Bridge' }), disabled: !isNative || !hueManual.host.trim() }, 'Pair');
+    const host = h('input', { type: 'text', spellcheck: 'false', placeholder: t('e.g. 10.0.0.20'), value: hueManual.host });
+    const pairButton = h('button.btn.wide', { onclick: () => pairHue({ host: hueManual.host.trim(), name: 'Hue Bridge' }), disabled: !isNative || !hueManual.host.trim() }, t('Pair'));
     host.addEventListener('input', () => { hueManual.host = host.value; pairButton.disabled = !isNative || !host.value.trim(); });
     return [
-      section('On your network',
-        state.scanning.hue ? h('p.note.busy', icon('spinner', 13), 'Looking for Hue Bridges…')
+      section(t('On your network'),
+        state.scanning.hue ? h('p.note.busy', icon('spinner', 13), t('Looking for Hue Bridges…'))
           : found.length ? found.map((b) => h('div.device',
             h('span.dot.on'), h('div', h('b', b.name), h('span', [b.host, b.bridgeId].filter(Boolean).join(' · '))),
-            h('button.btn.primary', { onclick: () => pairHue(b), disabled: !isNative }, 'Pair')))
-            : h('p.note', 'No bridge found by itself. Type its address below (the Hue app shows it under Settings → My Hue system).'),
-        state.scanning.hue ? null : h('button.btn.link', { onclick: () => scan('hue') }, icon('radar', 13), 'Look again')),
-      section('Or by address',
-        h('label.field', h('span', 'Bridge address'), host),
+            h('button.btn.primary', { onclick: () => pairHue(b), disabled: !isNative }, t('Pair'))))
+            : h('p.note', t('No bridge found by itself. Type its address below (the Hue app shows it under Settings → My Hue system).')),
+        state.scanning.hue ? null : h('button.btn.link', { onclick: () => scan('hue') }, icon('radar', 13), t('Look again'))),
+      section(t('Or by address'),
+        h('label.field', h('span', t('Bridge address')), host),
         pairButton),
     ];
   }
@@ -326,18 +331,18 @@ export function createConnections({ rerender, toast, usedBy, onOpen }) {
     const nodes = [];
     if (info.connected) {
       if (!state.devices && !state.loading) setTimeout(() => load(), 0);
-      const when = info.updated ? new Date(info.updated * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '';
-      nodes.push(section('From your iPhone',
-        h('div.device', h('span.dot.on'), h('div', h('b', info.from || 'iPhone'), h('span', `${info.count} devices · sent ${when}`))),
-        h('div.fields', h('button.btn', { onclick: () => disconnect('homekit') }, 'Forget this list'))),
+      const when = info.updated ? new Date(info.updated * 1000).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }) : '';
+      nodes.push(section(t('From your iPhone'),
+        h('div.device', h('span.dot.on'), h('div', h('b', info.from || 'iPhone'), h('span', tn(info.count, '{n} device · sent {when}', '{n} devices · sent {when}', { when })))),
+        h('div.fields', h('button.btn', { onclick: () => disconnect('homekit') }, t('Forget this list')))),
       deviceList('homekit'));
     }
-    nodes.push(section(info.connected ? 'How it works' : 'Set it up on your iPhone',
+    nodes.push(section(info.connected ? t('How it works') : t('Set it up on your iPhone'),
       h('ol.steps',
-        h('li', 'Pair your iPhone with this Mac: right-click the menu bar icon → Pair Phone….'),
-        h('li', 'On the iPhone: House Control → Settings → Apple Home → Connect, and allow access to your Home data.'),
-        h('li', 'Its lamps, air conditioners and thermometers appear here. Link them like any other device.')),
-      h('p.note', 'Apple lets only iPhone, iPad and App Store apps use HomeKit, so the iPhone app switches these devices. On the Mac they show what you set, but stay simulated.')));
+        h('li', t('Pair your iPhone with this Mac: right-click the menu bar icon → Pair Phone….')),
+        h('li', t('On the iPhone: House Control → Settings → Apple Home → Connect, and allow access to your Home data.')),
+        h('li', t('Its lamps, air conditioners and thermometers appear here. Link them like any other device.'))),
+      h('p.note', t('Apple lets only iPhone, iPad and App Store apps use HomeKit, so the iPhone app switches these devices. On the Mac they show what you set, but stay simulated.'))));
     return nodes;
   }
 
@@ -354,7 +359,7 @@ export function createConnections({ rerender, toast, usedBy, onOpen }) {
 
   function picker(kind, current, include = () => true) {
     const groups = offered().map((id) => [id, devicesOf(id).filter((d) => d.kind === kind && include(d))]);
-    return entityPicker(groups, current, kind === 'sensor' ? 'None — estimated' : 'Not linked — simulated',
+    return entityPicker(groups, current, kind === 'sensor' ? t('None — estimated') : t('Not linked — simulated'),
       (d) => `${d.service}|${d.id}`);
   }
 
@@ -365,9 +370,9 @@ export function createConnections({ rerender, toast, usedBy, onOpen }) {
     const link = linkOf(item);
     const current = link ? `${link.service}|${link.id}` : '';
     if (!anyConnected()) {
-      return section('Real device',
-        h('p.note', 'Simulated. Connect Smart Life, Home Assistant, Philips Hue or Apple Home to control the real one.'),
-        h('button.btn.wide', { onclick: () => onOpen(null) }, icon('link', 14), 'Open Connections'));
+      return section(t('Real device'),
+        h('p.note', t('Simulated. Connect Smart Life, Home Assistant, Philips Hue or Apple Home to control the real one.')),
+        h('button.btn.wide', { onclick: () => onOpen(null) }, icon('link', 14), t('Open Connections')));
     }
     if (!state.devices && !state.loading) setTimeout(() => load({ quiet: true }), 0);
     const select = picker(kind, current);
@@ -387,21 +392,23 @@ export function createConnections({ rerender, toast, usedBy, onOpen }) {
       let note = null;
       if (device && kind === 'light' && device.capabilities) {
         item.capabilities = [...device.capabilities];
-        note = device.capabilities.length ? `Matched what it can do: ${device.capabilities.join(', ').replace('temp', 'white temperature').replace('color', 'colour')}` : 'Matched: an on/off switch';
+        note = device.capabilities.length
+          ? t('Matched what it can do: {capabilities}', { capabilities: device.capabilities.map((cap) => CAPABILITY_TITLES[cap] || cap).join(', ') })
+          : t('Matched: an on/off switch');
       }
       if (device && kind === 'ac' && device.min != null) { item.min = Math.round(device.min); item.max = Math.round(device.max); }
       changed(note);
     });
     const device = find(current);
     const info = device ? [SERVICES[device.service].name, device.detail, device.room].filter(Boolean).join(' · ')
-      : current && state.devices ? 'This device was not found in its platform right now.'
-        : state.loading ? 'Loading your devices…' : '';
+      : current && state.devices ? t('This device was not found in its platform right now.')
+        : state.loading ? t('Loading your devices…') : '';
     const offline = device && !device.online;
-    return section('Real device',
-      h('label.field', h('span', 'Device'), select),
-      info ? h(`p.note${offline ? '.bad' : ''}`, offline ? `${info} · offline` : info) : null,
-      item.tuya?.sceneSwitch ? h('p.note', 'On/off sends the linked Smart Life Tap-to-Run IR commands. Power state is estimated.') : null,
-      device?.service === 'homekit' && state.info.homekit?.remote ? h('p.note', 'Switched from your iPhone; simulated on this Mac.') : null,
+    return section(t('Real device'),
+      h('label.field', h('span', t('Device')), select),
+      info ? h(`p.note${offline ? '.bad' : ''}`, offline ? t('{info} · offline', { info }) : info) : null,
+      item.tuya?.sceneSwitch ? h('p.note', t('On/off sends the linked Smart Life Tap-to-Run IR commands. Power state is estimated.')) : null,
+      device?.service === 'homekit' && state.info.homekit?.remote ? h('p.note', t('Switched from your iPhone; simulated on this Mac.')) : null,
       Object.keys(state.errors).length ? h('p.note.bad', Object.entries(state.errors).map(([s, e]) => `${SERVICES[s]?.name || s}: ${e}`).join(' · ')) : null);
   }
 
@@ -420,9 +427,9 @@ export function createConnections({ rerender, toast, usedBy, onOpen }) {
       else if (service) item.sensor = { service, id };
       changed();
     });
-    return section('Room temperature',
-      h('label.field', h('span', 'Thermometer'), select),
-      h('p.note', 'A temperature sensor in the same room. Without one, the AC’s own reading is used, or the temperature is estimated.'));
+    return section(t('Room temperature'),
+      h('label.field', h('span', t('Thermometer')), select),
+      h('p.note', t('A temperature sensor in the same room. Without one, the AC’s own reading is used, or the temperature is estimated.')));
   }
 
   /** "id → plan item name" for every device the plan links, to mark them in the lists. */
@@ -431,8 +438,8 @@ export function createConnections({ rerender, toast, usedBy, onOpen }) {
     for (const d of [...doc.lights, ...doc.acs]) {
       const l = linkOf(d);
       if (l) out.set(`${l.service}|${l.id}`, d.name || d.id);
-      if (d.sensor?.id) out.set(`${d.sensor.service}|${d.sensor.id}`, `${d.name || d.id} · room`);
-      if (d.tuya?.sensorId) out.set(`smartlife|${d.tuya.sensorId}`, `${d.name || d.id} · room`);
+      if (d.sensor?.id) out.set(`${d.sensor.service}|${d.sensor.id}`, t('{name} · room', { name: d.name || d.id }));
+      if (d.tuya?.sensorId) out.set(`smartlife|${d.tuya.sensorId}`, t('{name} · room', { name: d.name || d.id }));
     }
     return out;
   }

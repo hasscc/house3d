@@ -422,7 +422,7 @@ async function start() {
   const mode = window.__HOUSE_BOOT__?.mode || new URLSearchParams(location.search).get('mode') || 'panel';
   if (mode === 'editor') {
     document.documentElement.classList.add('mode-editor');
-    import('./editor/editor.js').then((m) => m.bootEditor(app)).catch((e) => fatal('Editor failed to start', e));
+    import('./editor/editor.js').then((m) => m.bootEditor(app)).catch((e) => fatal(t('Editor failed to start'), e));
   } else if (mode === 'scan') {
     document.documentElement.classList.add('mode-scan');
     import('./scan/scan.js').then((m) => m.bootScan(app)).catch((e) => fatal('Scan page failed to start', e));
