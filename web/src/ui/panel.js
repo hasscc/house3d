@@ -190,8 +190,16 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     rooms.append(b);
   }
 
+  // A home on several floors: the chips list the floor in view, so each floor shows its own rooms only.
+  function showRoomsOfLevel(id) {
+    for (const [rid, { b }] of roomButtons) if (rid !== 'all') b.hidden = roomLevel.get(rid) !== id;
+  }
+  showRoomsOfLevel(ui.level);
+
   function selectRoom(id) {
     if (id !== 'all' && !roomButtons.has(id)) return; // a closet or other hidden room
+    const roomOn = id === 'all' ? null : roomLevel.get(id);
+    if (roomOn && roomOn !== ui.level) showLevel(roomOn); // its floor, so the tiles and the model agree
     if (ui.room === id) id = 'all';
     ui.room = id;
     layoutTiles();
@@ -208,6 +216,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
   }
 
   function levelShown(id) {
+    showRoomsOfLevel(id);
     if (ui.level === id) return;
     ui.level = id;
     if (multiLevel && ui.room === 'all') layoutTiles();
