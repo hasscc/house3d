@@ -113,6 +113,27 @@ const fanModes = (a) => Array.isArray(a.fan_modes) ? a.fan_modes : [];
 const swingModes = (a) => Array.isArray(a.swing_modes) ? a.swing_modes : [];
 const horizontalSwingModes = (a) => Array.isArray(a.swing_horizontal_modes) ? a.swing_horizontal_modes : [];
 
+const COLOR_MODES = ['hs', 'xy', 'rgb', 'rgbw', 'rgbww'];
+
+/** The colour-temperature range a light reports; 2200-6500 K for one that says nothing. */
+function kelvinRange(a = {}) {
+  const min = Number.isFinite(a.min_color_temp_kelvin) ? a.min_color_temp_kelvin : 2200;
+  const max = Number.isFinite(a.max_color_temp_kelvin) ? a.max_color_temp_kelvin : 6500;
+  return { min: Math.min(min, max), max: Math.max(min, max) };
+}
+
+/**
+ * What a light can do right now, from Home Assistant's attributes. A plan's `capabilities` are a
+ * snapshot taken when the device was linked; the live entity wins where it says more.
+ * `modes` is null when the entity does not report them.
+ */
+export function lightAbilities(s) {
+  const a = s?.attributes || {};
+  const modes = Array.isArray(a.supported_color_modes) && a.supported_color_modes.length
+    ? [...a.supported_color_modes] : null;
+  return { modes, ...kelvinRange(a) };
+}
+
 /** HA state object -> House Control light patch ({ on, brightness, temp, color }). */
 export function lightReading(s) {
   if (offline(s)) return null;
@@ -121,9 +142,10 @@ export function lightReading(s) {
   const light = { on: s.state === 'on' };
   if (s.state === 'on' && Number.isFinite(a.brightness)) light.brightness = clamp(a.brightness / 255, 0.05, 1);
   if (a.color_mode === 'color_temp' && Number.isFinite(a.color_temp_kelvin)) {
-    light.temp = clamp(a.color_temp_kelvin, 2200, 6500);
+    const { min, max } = kelvinRange(a);
+    light.temp = clamp(a.color_temp_kelvin, min, max);
     light.color = null;
-  } else if (['hs', 'xy', 'rgb', 'rgbw', 'rgbww'].includes(a.color_mode) && Array.isArray(a.rgb_color)) {
+  } else if (COLOR_MODES.includes(a.color_mode) && Array.isArray(a.rgb_color)) {
     light.color = hex(...a.rgb_color);
   }
   return light;
@@ -214,9 +236,11 @@ export function callsFor(entity, patch, current, stateObj, states = null) {
     if (patch.on === false) return [call('turn_off')];
     const data = {};
     if (Number.isFinite(patch.brightness)) data.brightness_pct = Math.round(patch.brightness * 100);
-    if (Number.isFinite(patch.temp)) data.color_temp_kelvin = Math.round(patch.temp);
     const rgb = rgbOf(patch.color);
     if (rgb) data.rgb_color = rgb;
+    // One colour at a time: Home Assistant refuses a call that asks for both, and the command queue
+    // can carry both when the person goes back to white and picks a colour before the first lands.
+    else if (Number.isFinite(patch.temp)) data.color_temp_kelvin = Math.round(patch.temp);
     if (!Object.keys(data).length && patch.on !== true) return [];
     // house3d: a colour / white / brightness change fades (see FADE_SCRIPT); a plain on stays instant
     const fade = Object.keys(data).length && states?.[FADE_SCRIPT] ? fadeTarget(patch, stateObj, rgb, current) : null;
@@ -303,6 +327,9 @@ export function watch(apply, { interval = 250 } = {}) {
       if (dev.kind === 'light') {
         const r = lightReading(s);
         if (r) { update.lights[id] = r; any = true; }
+        // An unavailable entity reports no attributes: keep what it last said rather than falling
+        // back to the plan's snapshot and the default range.
+        if (s && !offline(s)) (update.abilities ||= {})[id] = lightAbilities(s);
       } else {
         const r = s ? acReading(s) : null;
         const patch = r ? { ...r.ac } : {};

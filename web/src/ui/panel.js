@@ -1038,10 +1038,15 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
   function groupSheet(gid) {
     const g = groupsById.get(gid);
     const members = g.members.filter((m) => state.lights[m]);
-    const caps = [...new Set(members.flatMap((m) => store.lightCfg.get(m).capabilities))];
+    const caps = [...new Set(members.flatMap((m) => store.capsOf(m)))];
+    // Only the colour temperatures every member can do: one slider, no command a lamp must refuse.
+    const range = members.reduce((r, m) => {
+      const one = store.rangeOf(m);
+      return { min: Math.max(r.min, one.min), max: Math.min(r.max, one.max) };
+    }, { min: 0, max: 99999 });
     const lead = () => state.lights[members.find((m) => state.lights[m].on) || members[0]];
     return lightSheet(members[0], {
-      name: g.name, caps, s: lead,
+      name: g.name, caps, range: range.min < range.max ? range : null, s: lead,
       set: (patch) => { for (const m of members) store.setLight(m, patch); },
       toggle: () => { haptic('light'); const on = !members.some((m) => state.lights[m].on); switchGroup(g, on); },
       sub: () => {
@@ -1124,7 +1129,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     const cfg = group ? { ...store.lightCfg.get(id), name: group.name, capabilities: group.caps } : store.lightCfg.get(id);
     const s = group ? group.s : () => state.lights[id];
     const set = group ? group.set : (patch) => store.setLight(id, patch);
-    const caps = cfg.capabilities;
+    const caps = group ? group.caps : store.capsOf(id);
     const sub = h('div.sheet-sub');
     const powerBtn = h('button.round.power', { 'aria-label': t('Power'), onclick: () => (group ? group.toggle() : toggleLight(id)) }, icon('power', 21, 2.2));
     const big = bigNumber('%');
@@ -1143,9 +1148,11 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     }
     let kelvinLabel = null;
     if (caps.includes('temp')) {
+      // The range the lamp reports, not a fixed 2200-6500: a 5000 K lamp must not be dragged to 6500.
+      const { min, max } = (group ? group.range : store.rangeOf(id)) || { min: 2200, max: 6500 };
       kelvinLabel = h('span');
       sliders.temp = createSlider({
-        min: 2200, max: 6500, step: 100, value: s().temp, gradient: KELVIN_GRADIENT, compact: true, detent: 500,
+        min, max, step: 100, value: s().temp ?? Math.min(max, Math.max(min, 3000)), gradient: KELVIN_GRADIENT, compact: true, detent: 500,
         onInput: (v) => set({ on: true, temp: v }),
       });
       nodes.push(h('div.field-label', h('span', t('Colour temperature')), kelvinLabel), h('div.slider-row', sliders.temp.el));

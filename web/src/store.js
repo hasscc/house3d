@@ -9,6 +9,21 @@ export const AC_SWINGS = ['swing', 'l1', 'l2', 'l3', 'l4', 'l5', 'off'];
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
+// A lamp's colour temperature when neither the plan nor Home Assistant says otherwise.
+const KELVIN = { min: 2200, max: 6500 };
+
+/**
+ * What a lamp patch actually changes, and so what is worth sending. Exported for the tests: the
+ * "back to white" rule below is the whole point of it.
+ */
+export function lightDiff(cur, clean) {
+  const diff = Object.fromEntries(Object.entries(clean).filter(([k, v]) => cur[k] !== v));
+  // A coloured lamp keeps its last white temperature, so asking for that same temperature again
+  // changes nothing above — but white is still what was asked for, and has to reach the device.
+  if (clean.color === null && 'temp' in clean && cur.color != null) diff.temp = clean.temp;
+  return diff;
+}
+
 function defaultLight(cfg) {
   return { on: false, brightness: 0.8, temp: 3000, color: cfg.color || null };
 }
@@ -37,6 +52,10 @@ export function createStore(config) {
   for (const a of config.acs) state.acs[a.id] = defaultAC(a, config.outdoorTemp);
   // What each real AC can do, as reported by the native side. A simulated AC can do everything.
   const features = {};
+  // What each linked lamp reports it can do right now: its colour modes and colour-temperature
+  // range. The plan's capabilities only say what it could do when it was linked.
+  const abilities = new Map();
+  const kelvinOf = (id) => abilities.get(id) || KELVIN;
 
   let restored = false;
   try {
@@ -175,12 +194,18 @@ export function createStore(config) {
     store.onDeviceError?.(id, error.message);
   }
 
-  function sanitizeLight(id, patch) {
+  // `white` is the local intent "go back to white": a report that happens to carry a temperature
+  // must not clear the colour, or a stale reading undoes a colour the person has just picked.
+  function sanitizeLight(id, patch, white = true) {
     const caps = lightCfg.get(id).capabilities;
     const out = {};
     if ('on' in patch) out.on = Boolean(patch.on);
     if ('brightness' in patch && caps.includes('brightness')) out.brightness = clamp(patch.brightness, 0.05, 1);
-    if ('temp' in patch && caps.includes('temp')) { out.temp = clamp(patch.temp, 2200, 6500); out.color = null; }
+    if ('temp' in patch && caps.includes('temp')) {
+      const { min, max } = kelvinOf(id);
+      out.temp = clamp(patch.temp, min, max);
+      if (white) out.color = null;
+    }
     if ('color' in patch && caps.includes('color')) out.color = patch.color;
     return out;
   }
@@ -188,9 +213,8 @@ export function createStore(config) {
   function writeLight(id, patch, { remote = false } = {}) {
     const cur = state.lights[id];
     if (!cur) return false;
-    const clean = sanitizeLight(id, patch);
-    // Only what actually changed is worth sending to the device.
-    const diff = Object.fromEntries(Object.entries(clean).filter(([k, v]) => cur[k] !== v));
+    const clean = sanitizeLight(id, patch, !remote);
+    const diff = lightDiff(cur, clean);
     // Learned IR power is an estimate. Explicit room/scene commands must reach
     // the blaster even if a handheld remote changed the actual lamp meanwhile.
     if (!remote && lightCfg.get(id).tuya?.sceneSwitch && 'on' in clean) diff.on = clean.on;
@@ -257,6 +281,26 @@ export function createStore(config) {
       return features[id] || { modes: AC_MODES, fans: linked ? [] : AC_FANS, swings: linked ? [] : AC_SWINGS, horizontalSwings: [], sleep: true, eco: true };
     },
 
+    /** What the panel may offer for this lamp: the plan's capabilities, nothing the live entity rules out. */
+    /**
+     * What the panel may offer a lamp. Only brightness is narrowed: an entity that reports nothing
+     * but on/off cannot dim. Colour and colour temperature are left to the plan, because Home
+     * Assistant converts between them before they reach the device — a colour-only lamp still takes
+     * `color_temp_kelvin` (light/helper.py turns it into HS/RGBWW).
+     */
+    capsOf(id) {
+      const caps = lightCfg.get(id)?.capabilities || [];
+      const modes = abilities.get(id)?.modes;
+      if (!modes || modes.some((m) => m !== 'onoff')) return caps;
+      return caps.filter((c) => c !== 'brightness');
+    },
+
+    /** The colour-temperature range the lamp reports; the plan's default when it says nothing. */
+    rangeOf(id) {
+      const { min, max } = kelvinOf(id);
+      return { min, max };
+    },
+
     on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
 
     setLight(id, patch) {
@@ -280,11 +324,12 @@ export function createStore(config) {
       if (writeAC(id, patch)) emit({ type: 'ac', id });
     },
 
-    /** True while a scene is in force: an on/off scene while any lamp it turns on is lit. */
+    /** True while a scene is in force: an on/off scene while any lamp or AC it turns on is on. */
     sceneActive(sceneId) {
       const scene = config.scenes.find((s) => s.id === sceneId);
       if (!scene?.toggle) return state.scene === sceneId;
-      return sceneTargets(scene).some((id) => state.lights[id]?.on);
+      return sceneTargets(scene).some((id) => state.lights[id]?.on)
+        || sceneTargets(scene, 'acs').some((id) => state.acs[id]?.on);
     },
 
     applyScene(sceneId) {
@@ -330,6 +375,15 @@ export function createStore(config) {
     // State reported by real devices (native provider). Never echoed back as a command.
     applyRemote(update) {
       let any = false;
+      // What the lamps can do goes in first: a reading is clamped to the range, and the first one
+      // must not be cut down by the default range it is about to replace.
+      for (const [id, a] of Object.entries(update.abilities || {})) {
+        if (!state.lights[id]) continue;
+        const cur = abilities.get(id);
+        if (cur && cur.min === a.min && cur.max === a.max && JSON.stringify(cur.modes) === JSON.stringify(a.modes)) continue;
+        abilities.set(id, a);
+        any = true; // the sheet's colour-temperature range may have moved
+      }
       for (const [id, patch] of Object.entries(update.lights || {})) any = writeLight(id, screen(id, patch), { remote: true }) || any;
       for (const [id, patch] of Object.entries(update.acs || {})) any = writeAC(id, screen(id, patch), { remote: true }) || any;
       for (const [id, f] of Object.entries(update.features || {})) {

@@ -9,7 +9,7 @@
   },
   {
     "key": "“{name}” switches it off {time} after it comes on.",
-    "at": "web/src/ui/panel.js:1097",
+    "at": "web/src/ui/panel.js:1102",
     "placeholders": [
       "name",
       "time"
@@ -151,7 +151,7 @@
   },
   {
     "key": "{mode} {temp}°",
-    "at": "web/src/ui/panel.js:1226",
+    "at": "web/src/ui/panel.js:1233",
     "placeholders": [
       "mode",
       "temp"
@@ -291,7 +291,7 @@
   },
   {
     "key": "{n} of {total} on",
-    "at": "web/src/ui/panel.js:1297",
+    "at": "web/src/ui/panel.js:1304",
     "plural": true,
     "one": "{n} of {total} on",
     "placeholders": [
@@ -302,7 +302,7 @@
   },
   {
     "key": "{n} on",
-    "at": "web/src/ui/panel.js:1049",
+    "at": "web/src/ui/panel.js:1054",
     "placeholders": [
       "n"
     ]
@@ -346,7 +346,7 @@
   },
   {
     "key": "{n}/{total} on · hold for controls",
-    "at": "web/src/ui/panel.js:1222",
+    "at": "web/src/ui/panel.js:1229",
     "placeholders": [
       "n",
       "total"
@@ -461,7 +461,7 @@
   },
   {
     "key": "{name}: {n} devices · tap to switch, press and hold for brightness and colour",
-    "at": "web/src/ui/panel.js:1361",
+    "at": "web/src/ui/panel.js:1368",
     "plural": true,
     "one": "{name}: {n} device · tap to switch, press and hold for brightness and colour",
     "placeholders": [
@@ -501,14 +501,14 @@
   },
   {
     "key": "{room} · drag across a light tile to dim it, or click the lamp in the 3D view to toggle.",
-    "at": "web/src/ui/panel.js:1177",
+    "at": "web/src/ui/panel.js:1184",
     "placeholders": [
       "room"
     ]
   },
   {
     "key": "{room} · drag across a light tile to dim it, or tap the lamp in the 3D view to toggle.",
-    "at": "web/src/ui/panel.js:1176",
+    "at": "web/src/ui/panel.js:1183",
     "placeholders": [
       "room"
     ]
@@ -560,7 +560,7 @@
   },
   {
     "key": "**{n} of {total}** lights on",
-    "at": "web/src/ui/panel.js:1268",
+    "at": "web/src/ui/panel.js:1275",
     "plural": true,
     "one": "**{n} of {total}** lights on",
     "placeholders": [
@@ -571,7 +571,7 @@
   },
   {
     "key": "**No** lights on",
-    "at": "web/src/ui/panel.js:1269",
+    "at": "web/src/ui/panel.js:1276",
     "note": "Keep the ** markers around the part drawn in bold."
   },
   {
@@ -584,11 +584,11 @@
   },
   {
     "key": "15 minutes less",
-    "at": "web/src/ui/panel.js:1083"
+    "at": "web/src/ui/panel.js:1088"
   },
   {
     "key": "15 minutes more",
-    "at": "web/src/ui/panel.js:1085"
+    "at": "web/src/ui/panel.js:1090"
   },
   {
     "key": "3D",
@@ -645,7 +645,7 @@
   },
   {
     "key": "AC {temp}°",
-    "at": "web/src/ui/panel.js:1275",
+    "at": "web/src/ui/panel.js:1282",
     "placeholders": [
       "temp"
     ]
@@ -785,7 +785,7 @@
   },
   {
     "key": "after {time}",
-    "at": "web/src/ui/panel.js:1118",
+    "at": "web/src/ui/panel.js:1123",
     "placeholders": [
       "time"
     ]
@@ -927,14 +927,14 @@
   },
   {
     "key": "Auto-off {time} after it comes on",
-    "at": "web/src/ui/panel.js:1113",
+    "at": "web/src/ui/panel.js:1118",
     "placeholders": [
       "time"
     ]
   },
   {
     "key": "Auto-off is off",
-    "at": "web/src/ui/panel.js:1114"
+    "at": "web/src/ui/panel.js:1119"
   },
   {
     "key": "Automatic",
@@ -1009,7 +1009,7 @@
   },
   {
     "key": "Brighter",
-    "at": "web/src/ui/panel.js:1142"
+    "at": "web/src/ui/panel.js:1147"
   },
   {
     "key": "Brightness",
@@ -1117,7 +1117,7 @@
   },
   {
     "key": "Colour {hex}",
-    "at": "web/src/ui/panel.js:1171",
+    "at": "web/src/ui/panel.js:1178",
     "placeholders": [
       "hex"
     ]
@@ -1346,7 +1346,7 @@
   },
   {
     "key": "Dimmer",
-    "at": "web/src/ui/panel.js:1140"
+    "at": "web/src/ui/panel.js:1145"
   },
   {
     "key": "Dimming",
@@ -1673,7 +1673,7 @@
   },
   {
     "key": "Follow the TV picture",
-    "at": "web/src/ui/panel.js:1160"
+    "at": "web/src/ui/panel.js:1167"
   },
   {
     "key": "For a lock entity, unlocked turns on the vehicle lights; locked turns them off. This does not control the lock.",
@@ -1800,7 +1800,7 @@
   },
   {
     "key": "Group · {n} lamps",
-    "at": "web/src/ui/panel.js:1049",
+    "at": "web/src/ui/panel.js:1054",
     "plural": true,
     "one": "Group · {n} lamp",
     "placeholders": [
@@ -1918,7 +1918,7 @@
   },
   {
     "key": "its colour comes from the top of the TV screen",
-    "at": "web/src/ui/panel.js:1160"
+    "at": "web/src/ui/panel.js:1167"
   },
   {
     "key": "Its lamps, air conditioners and thermometers appear here. Link them like any other device.",
@@ -2221,7 +2221,7 @@
   },
   {
     "key": "No timer running",
-    "at": "web/src/ui/panel.js:1114"
+    "at": "web/src/ui/panel.js:1119"
   },
   {
     "key": "Nobody pressed the button in time. Try again.",
@@ -3070,7 +3070,7 @@
   },
   {
     "key": "Switched off by an automation after a while",
-    "at": "web/src/ui/panel.js:1114"
+    "at": "web/src/ui/panel.js:1119"
   },
   {
     "key": "Table",
@@ -3134,7 +3134,7 @@
   },
   {
     "key": "the plug switches itself off after a while",
-    "at": "web/src/ui/panel.js:1070"
+    "at": "web/src/ui/panel.js:1075"
   },
   {
     "key": "The short line on the plan marks the front. Rotation 0° faces south (towards the bottom of the plan).",
@@ -3293,7 +3293,7 @@
   },
   {
     "key": "Turn off in",
-    "at": "web/src/ui/panel.js:1093"
+    "at": "web/src/ui/panel.js:1098"
   },
   {
     "key": "Turn on",
@@ -3301,7 +3301,7 @@
   },
   {
     "key": "Turns off in {time}",
-    "at": "web/src/ui/panel.js:1105",
+    "at": "web/src/ui/panel.js:1110",
     "placeholders": [
       "time"
     ]
@@ -3520,7 +3520,7 @@
   },
   {
     "key": "White",
-    "at": "web/src/ui/panel.js:1196"
+    "at": "web/src/ui/panel.js:1203"
   },
   {
     "key": "White temperature",
