@@ -4,6 +4,7 @@ import { QUALITY } from './three/quality.js';
 const LAYOUT_KEY = 'house3d:layout';
 const GFX_KEY = 'house3d.gfx';
 const GROUPS_KEY = 'house3d:hide-groups';
+const GAP_KEY = 'house3d:floor-gap';
 
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private mode */ } };
@@ -26,6 +27,17 @@ export function setShowGroups(on) {
   groupsShown = on;
   write(GROUPS_KEY, on ? null : '1');
   window.dispatchEvent(new Event('house3d:groups'));
+}
+
+// Metres of air between two storeys on this device (0 = the floor slab only): room to see the
+// floor below. Read when the plan is loaded, so a change shows after the refresh.
+export function floorGap() {
+  const v = Number(read(GAP_KEY));
+  return Number.isFinite(v) && v > 0 ? Math.min(v, 2) : 0;
+}
+export function setFloorGap(v) {
+  const gap = Math.min(2, Math.max(0, Number(v) || 0));
+  write(GAP_KEY, gap ? String(gap) : null);
 }
 
 // Graphics: what the device starts with (from its GPU) plus what was changed on this device.

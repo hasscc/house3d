@@ -147,7 +147,8 @@ function need(cond, msg) {
 
 const isPoint = (p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
 
-export function normalize(raw) {
+/** `gap` adds metres of air between two storeys (a display preference, not part of the plan). */
+export function normalize(raw, { gap = 0 } = {}) {
   need(raw && typeof raw === 'object', 'Plan must be a JSON object');
   need(Array.isArray(raw.rooms) && raw.rooms.length > 0, 'Plan needs at least one room in "rooms"');
 
@@ -166,7 +167,7 @@ export function normalize(raw) {
     levelIds.add(l.id);
     const H = Number.isFinite(l.wallHeight) && l.wallHeight > 0 ? l.wallHeight : wallHeight;
     const level = { id: l.id, name: l.name || l.id, wallHeight: H, elevation };
-    elevation += H + SLAB;
+    elevation += H + SLAB + gap;
     return level;
   });
   const ground = levels[0].id;
@@ -303,7 +304,7 @@ export function normalize(raw) {
     const level = levelOf(f, `Furniture #${i + 1}`);
     // Stairs climb to the floor above unless told otherwise.
     const H = levels.find((l) => l.id === level).wallHeight;
-    return f.type === 'stairs' && f.height == null ? { ...f, level, height: H + SLAB } : { ...f, level };
+    return f.type === 'stairs' && f.height == null ? { ...f, level, height: H + SLAB + gap } : { ...f, level };
   });
 
   const box = (rs) => ({

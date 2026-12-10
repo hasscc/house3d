@@ -12,7 +12,7 @@ import { publishWidgets, runWidgetAction } from './widgets.js';
 import { bindPlan, watch, resync, findGroups, setGroup, watchSun, watchPresence, watchCarCharging, watchVacuumPositions, restoreStandalone, tvPictureSource, loadTVPicture } from './ha.js';
 import { ZONE_COLORS } from './three/zones.js';
 import { initKiosk, toggleKiosk } from './kiosk.js';
-import { layoutPin, applyUiPrefs, showGroups } from './prefs.js';
+import { layoutPin, applyUiPrefs, showGroups, floorGap } from './prefs.js';
 import { openVacuumURL } from './vacuum-url.js';
 applyUiPrefs(); // house3d: html.lowpower (flat controls over the 3D view) on low-power devices
 import { initWake } from './wake.js';
@@ -70,7 +70,7 @@ async function boot() {
   let raw;
   try {
     raw = await loadRawConfig();
-    config = normalize(structuredClone(raw));
+    config = normalize(structuredClone(raw), { gap: floorGap() }); // air between storeys, this device
   } catch (error) {
     fatal(t('Could not open this home'), error);
     return;

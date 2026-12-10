@@ -10,7 +10,7 @@ import { isLinked } from '../config.js';
 import { entityState, mediaCall, serviceCall, deviceModel, getHass } from '../ha.js';
 import { longLeft } from '../timers.js';
 import { kioskWanted } from '../kiosk.js';
-import { layoutPin, setLayoutPin, gfx, setGfx, resetGfx, GFX_PRESETS, gfxCustomised, applyUiPrefs, showGroups, setShowGroups } from '../prefs.js';
+import { layoutPin, setLayoutPin, gfx, setGfx, resetGfx, GFX_PRESETS, gfxCustomised, applyUiPrefs, showGroups, setShowGroups, floorGap, setFloorGap } from '../prefs.js';
 import { QUALITY } from '../three/quality.js';
 import { t, tc, tn, formatDuration, formatNumber, languageChoice, setLanguageChoice } from '../i18n.js';
 
@@ -210,7 +210,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
 
   // The model shows another floor; a room on a different one is let go.
   function showLevel(id) {
-    if (ui.room !== 'all' && roomLevel.get(ui.room) !== id) { ui.room = 'all'; layoutTiles(); }
+    if (ui.room !== 'all' && roomLevel.get(ui.room) !== id) ui.room = 'all';
     world?.setLevel(id);
     levelShown(id);
   }
@@ -219,7 +219,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     showRoomsOfLevel(id);
     if (ui.level === id) return;
     ui.level = id;
-    if (multiLevel && ui.room === 'all') layoutTiles();
+    layoutTiles(); // the room chips and the device tiles both belong to the floor in view
     update();
   }
 
@@ -452,19 +452,14 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     const nodes = [];
     let i = 0;
     const add = (t) => { t.el.style.setProperty('--i', i++); nodes.push(t.el); };
-    // On several floors the one on show comes first, each under its own heading.
-    const levels = [...config.levels].sort((a, b) => (b.id === ui.level) - (a.id === ui.level));
-    for (const level of levels) {
-      const before = nodes.length;
-      for (const room of config.rooms) {
-        if (room.level !== level.id || (ui.room !== 'all' && room.id !== ui.room)) continue;
-        const devices = [...tiles.values()].filter((t) => t.cfg.room === room.id);
-        if (!devices.length) continue;
-        if (ui.room === 'all') nodes.push(h('div.group-label', room.name));
-        devices.filter((t) => t.kind === 'ac').forEach(add);
-        devices.filter((t) => t.kind === 'light').forEach(add);
-      }
-      if (multiLevel && ui.room === 'all' && nodes.length > before) nodes.splice(before, 0, h('div.level-label', level.name));
+    // The floor in view only: the floor buttons and the room chips above say which one it is.
+    for (const room of config.rooms) {
+      if (room.level !== ui.level || (ui.room !== 'all' && room.id !== ui.room)) continue;
+      const devices = [...tiles.values()].filter((t) => t.cfg.room === room.id);
+      if (!devices.length) continue;
+      if (ui.room === 'all') nodes.push(h('div.group-label', room.name));
+      devices.filter((t) => t.kind === 'ac').forEach(add);
+      devices.filter((t) => t.kind === 'light').forEach(add);
     }
     if (!nodes.length) nodes.push(h('div.group-label', t('No devices in this room yet')));
     else if (isPhone && config.lights.some((l) => l.capabilities.length && inScope(l))) {
@@ -683,6 +678,9 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     // house3d: how the sharp image replaces the soft moving one (sharpFade ms; 0 = at once), live
     const sharpen = pills([[0, t('Instant')], [150, t('{ms} ms', { ms: 150 })], [300, t('{ms} ms', { ms: 300 })]], () => gfx().sharpFade ?? 0, (v) => apply({ sharpFade: v }));
     const sunDetail = pills([[512, t('Low')], [1024, t('Medium')], [2048, t('High')]], () => gfx().sunDetail, (v) => apply({ sunDetail: v }));
+    // house3d: room between storeys, so the floors under the one in view can be seen from the side
+    const gap = pills([[0, t('None')], [0.5, '0.5 m'], [1, '1 m'], [1.5, '1.5 m']], floorGap,
+      (v) => { setFloorGap(v); toast(t('This one takes effect after a refresh (button below)')); view.update(); });
     // house3d: the render path's own switches (three/world.js, batch.js, glow.js, shaderpatch.js)
     const shadowCap = pills([[0, '0'], [1, '1'], [2, '2'], [4, '4'], [8, '8']], () => gfx().lampShadowCap, (v) => apply({ lampShadowCap: v }));
     const glowSamples = pills([[0, t('Off')], [4, '4×']], () => gfx().glowSamples, (v) => apply({ glowSamples: v }));
@@ -724,6 +722,8 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       h('label.media-field', h('span', t('Language')), language),
       h('div.field-label', h('span', t('Room on this device'))), home.el,
       h('p.timer-note.disp-note', t('The controls open on it and come back to it after 2 minutes without a touch.')),
+      multiLevel ? h('div.field-label', h('span', t('Gap between floors'))) : null,
+      multiLevel ? gap.el : null,
       h('div.disp-toggles', groupsToggle),
       h('div.field-label', h('span', t('Graphics on this device'))), preset.el,
       h('div.field-label', h('span', t('Resolution when still (pixels per screen point)'))), res.el,
@@ -744,6 +744,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       update() {
         const cur = g();
         layout.draw(); home.draw(); preset.draw(); res.draw(); motionRes.draw(); sharpen.draw(); sunDetail.draw(); shadowCap.draw(); glowSamples.draw();
+        if (multiLevel) gap.draw();
         for (const t of [...toggles, ...perfToggles]) t.draw();
         groupsToggle.classList.toggle('on', showGroups());
         groupsToggle.setAttribute('aria-checked', String(showGroups()));

@@ -9,7 +9,7 @@
   },
   {
     "key": "“{name}” switches it off {time} after it comes on.",
-    "at": "web/src/ui/panel.js:1102",
+    "at": "web/src/ui/panel.js:1112",
     "placeholders": [
       "name",
       "time"
@@ -54,7 +54,7 @@
   },
   {
     "key": "{entity} is not in Home Assistant right now",
-    "at": "web/src/ui/panel.js:1031",
+    "at": "web/src/ui/panel.js:1041",
     "placeholders": [
       "entity"
     ]
@@ -75,14 +75,14 @@
   },
   {
     "key": "{fps} fps",
-    "at": "web/src/ui/panel.js:753",
+    "at": "web/src/ui/panel.js:763",
     "placeholders": [
       "fps"
     ]
   },
   {
     "key": "{gpu} · started {quality} ({source})",
-    "at": "web/src/ui/panel.js:741",
+    "at": "web/src/ui/panel.js:751",
     "placeholders": [
       "gpu",
       "quality",
@@ -151,7 +151,7 @@
   },
   {
     "key": "{mode} {temp}°",
-    "at": "web/src/ui/panel.js:1233",
+    "at": "web/src/ui/panel.js:1243",
     "placeholders": [
       "mode",
       "temp"
@@ -160,7 +160,7 @@
   },
   {
     "key": "{ms} ms",
-    "at": "web/src/ui/panel.js:675",
+    "at": "web/src/ui/panel.js:679",
     "placeholders": [
       "ms"
     ]
@@ -239,7 +239,7 @@
   },
   {
     "key": "{n} draws",
-    "at": "web/src/ui/panel.js:754",
+    "at": "web/src/ui/panel.js:764",
     "plural": true,
     "one": "{n} draw",
     "placeholders": [
@@ -291,7 +291,7 @@
   },
   {
     "key": "{n} of {total} on",
-    "at": "web/src/ui/panel.js:1304",
+    "at": "web/src/ui/panel.js:1314",
     "plural": true,
     "one": "{n} of {total} on",
     "placeholders": [
@@ -302,7 +302,7 @@
   },
   {
     "key": "{n} on",
-    "at": "web/src/ui/panel.js:1054",
+    "at": "web/src/ui/panel.js:1064",
     "placeholders": [
       "n"
     ]
@@ -346,7 +346,7 @@
   },
   {
     "key": "{n}/{total} on · hold for controls",
-    "at": "web/src/ui/panel.js:1229",
+    "at": "web/src/ui/panel.js:1239",
     "placeholders": [
       "n",
       "total"
@@ -393,7 +393,7 @@
   },
   {
     "key": "{name} follows the picture",
-    "at": "web/src/ui/panel.js:859",
+    "at": "web/src/ui/panel.js:869",
     "placeholders": [
       "name"
     ]
@@ -431,7 +431,7 @@
   },
   {
     "key": "{name} power",
-    "at": "web/src/ui/panel.js:378",
+    "at": "web/src/ui/panel.js:387",
     "placeholders": [
       "name"
     ]
@@ -446,14 +446,14 @@
   },
   {
     "key": "{name} settings",
-    "at": "web/src/ui/panel.js:286",
+    "at": "web/src/ui/panel.js:295",
     "placeholders": [
       "name"
     ]
   },
   {
     "key": "{name}: {error}",
-    "at": "web/src/ui/panel.js:883",
+    "at": "web/src/ui/panel.js:893",
     "placeholders": [
       "error",
       "name"
@@ -461,7 +461,7 @@
   },
   {
     "key": "{name}: {n} devices · tap to switch, press and hold for brightness and colour",
-    "at": "web/src/ui/panel.js:1368",
+    "at": "web/src/ui/panel.js:1378",
     "plural": true,
     "one": "{name}: {n} device · tap to switch, press and hold for brightness and colour",
     "placeholders": [
@@ -478,7 +478,7 @@
   },
   {
     "key": "{percent} %",
-    "at": "web/src/ui/panel.js:844",
+    "at": "web/src/ui/panel.js:854",
     "placeholders": [
       "percent"
     ]
@@ -501,14 +501,14 @@
   },
   {
     "key": "{room} · drag across a light tile to dim it, or click the lamp in the 3D view to toggle.",
-    "at": "web/src/ui/panel.js:1184",
+    "at": "web/src/ui/panel.js:1194",
     "placeholders": [
       "room"
     ]
   },
   {
     "key": "{room} · drag across a light tile to dim it, or tap the lamp in the 3D view to toggle.",
-    "at": "web/src/ui/panel.js:1183",
+    "at": "web/src/ui/panel.js:1193",
     "placeholders": [
       "room"
     ]
@@ -524,14 +524,14 @@
   },
   {
     "key": "{s} s",
-    "at": "web/src/ui/panel.js:843",
+    "at": "web/src/ui/panel.js:853",
     "placeholders": [
       "s"
     ]
   },
   {
     "key": "{s} s + sampling",
-    "at": "web/src/ui/panel.js:873",
+    "at": "web/src/ui/panel.js:883",
     "placeholders": [
       "s"
     ]
@@ -552,7 +552,7 @@
   },
   {
     "key": "{size} at {ratio}×",
-    "at": "web/src/ui/panel.js:756",
+    "at": "web/src/ui/panel.js:766",
     "placeholders": [
       "ratio",
       "size"
@@ -560,7 +560,7 @@
   },
   {
     "key": "**{n} of {total}** lights on",
-    "at": "web/src/ui/panel.js:1275",
+    "at": "web/src/ui/panel.js:1285",
     "plural": true,
     "one": "**{n} of {total}** lights on",
     "placeholders": [
@@ -571,7 +571,7 @@
   },
   {
     "key": "**No** lights on",
-    "at": "web/src/ui/panel.js:1276",
+    "at": "web/src/ui/panel.js:1286",
     "note": "Keep the ** markers around the part drawn in bold."
   },
   {
@@ -584,11 +584,11 @@
   },
   {
     "key": "15 minutes less",
-    "at": "web/src/ui/panel.js:1088"
+    "at": "web/src/ui/panel.js:1098"
   },
   {
     "key": "15 minutes more",
-    "at": "web/src/ui/panel.js:1090"
+    "at": "web/src/ui/panel.js:1100"
   },
   {
     "key": "3D",
@@ -624,7 +624,7 @@
   },
   {
     "key": "a quarter-resolution bloom instead of the full one",
-    "at": "web/src/ui/panel.js:686"
+    "at": "web/src/ui/panel.js:693"
   },
   {
     "key": "A tap turns on the lights set to On; the next tap, while any of them is on, turns them off again.",
@@ -645,7 +645,7 @@
   },
   {
     "key": "AC {temp}°",
-    "at": "web/src/ui/panel.js:1282",
+    "at": "web/src/ui/panel.js:1292",
     "placeholders": [
       "temp"
     ]
@@ -785,7 +785,7 @@
   },
   {
     "key": "after {time}",
-    "at": "web/src/ui/panel.js:1123",
+    "at": "web/src/ui/panel.js:1133",
     "placeholders": [
       "time"
     ]
@@ -812,7 +812,7 @@
   },
   {
     "key": "Airflow",
-    "at": "web/src/ui/panel.js:582"
+    "at": "web/src/ui/panel.js:586"
   },
   {
     "key": "airflow|Off",
@@ -895,7 +895,7 @@
   },
   {
     "key": "as fast as it can",
-    "at": "web/src/ui/panel.js:873"
+    "at": "web/src/ui/panel.js:883"
   },
   {
     "key": "Ask before turning off",
@@ -927,18 +927,18 @@
   },
   {
     "key": "Auto-off {time} after it comes on",
-    "at": "web/src/ui/panel.js:1118",
+    "at": "web/src/ui/panel.js:1128",
     "placeholders": [
       "time"
     ]
   },
   {
     "key": "Auto-off is off",
-    "at": "web/src/ui/panel.js:1119"
+    "at": "web/src/ui/panel.js:1129"
   },
   {
     "key": "Automatic",
-    "at": "web/src/ui/panel.js:654"
+    "at": "web/src/ui/panel.js:658"
   },
   {
     "key": "Automatic (now {quality})",
@@ -953,7 +953,7 @@
   },
   {
     "key": "Back",
-    "at": "web/src/ui/panel.js:512"
+    "at": "web/src/ui/panel.js:516"
   },
   {
     "key": "Back to the dashboard",
@@ -961,7 +961,7 @@
   },
   {
     "key": "Backlight from the picture",
-    "at": "web/src/ui/panel.js:984"
+    "at": "web/src/ui/panel.js:994"
   },
   {
     "key": "Basement",
@@ -981,7 +981,7 @@
   },
   {
     "key": "Benchmark",
-    "at": "web/src/ui/panel.js:709"
+    "at": "web/src/ui/panel.js:716"
   },
   {
     "key": "Bike",
@@ -989,7 +989,7 @@
   },
   {
     "key": "bloom around lit lamps",
-    "at": "web/src/ui/panel.js:689"
+    "at": "web/src/ui/panel.js:696"
   },
   {
     "key": "Body colour",
@@ -1009,7 +1009,7 @@
   },
   {
     "key": "Brighter",
-    "at": "web/src/ui/panel.js:1147"
+    "at": "web/src/ui/panel.js:1157"
   },
   {
     "key": "Brightness",
@@ -1061,7 +1061,7 @@
   },
   {
     "key": "Changes reach the TV while it is on. Fastest is about one sample every 0.7 s.",
-    "at": "web/src/ui/panel.js:853"
+    "at": "web/src/ui/panel.js:863"
   },
   {
     "key": "Charging",
@@ -1073,11 +1073,11 @@
   },
   {
     "key": "Charging cable connected · charging status unknown",
-    "at": "web/src/ui/panel.js:264"
+    "at": "web/src/ui/panel.js:273"
   },
   {
     "key": "Charging cable disconnected",
-    "at": "web/src/ui/panel.js:265"
+    "at": "web/src/ui/panel.js:274"
   },
   {
     "key": "Charging in progress",
@@ -1085,7 +1085,7 @@
   },
   {
     "key": "Charging status unknown",
-    "at": "web/src/ui/panel.js:265"
+    "at": "web/src/ui/panel.js:274"
   },
   {
     "key": "China",
@@ -1117,7 +1117,7 @@
   },
   {
     "key": "Colour {hex}",
-    "at": "web/src/ui/panel.js:1178",
+    "at": "web/src/ui/panel.js:1188",
     "placeholders": [
       "hex"
     ]
@@ -1128,7 +1128,7 @@
   },
   {
     "key": "Colour sampled every",
-    "at": "web/src/ui/panel.js:851"
+    "at": "web/src/ui/panel.js:861"
   },
   {
     "key": "Colour temperature",
@@ -1174,7 +1174,7 @@
   },
   {
     "key": "Cooler",
-    "at": "web/src/ui/panel.js:375"
+    "at": "web/src/ui/panel.js:384"
   },
   {
     "key": "Coordinate rotation, °",
@@ -1271,14 +1271,14 @@
   },
   {
     "key": "CPU {ms} ms",
-    "at": "web/src/ui/panel.js:755",
+    "at": "web/src/ui/panel.js:765",
     "placeholders": [
       "ms"
     ]
   },
   {
     "key": "Critical",
-    "at": "web/src/ui/panel.js:291"
+    "at": "web/src/ui/panel.js:300"
   },
   {
     "key": "Critical: All on/off, scenes and groups leave it alone",
@@ -1342,11 +1342,11 @@
   },
   {
     "key": "Device default",
-    "at": "web/src/ui/panel.js:662"
+    "at": "web/src/ui/panel.js:666"
   },
   {
     "key": "Dimmer",
-    "at": "web/src/ui/panel.js:1145"
+    "at": "web/src/ui/panel.js:1155"
   },
   {
     "key": "Dimming",
@@ -1366,7 +1366,7 @@
   },
   {
     "key": "Display",
-    "at": "web/src/ui/panel.js:713"
+    "at": "web/src/ui/panel.js:720"
   },
   {
     "key": "Display settings",
@@ -1394,7 +1394,7 @@
   },
   {
     "key": "Down",
-    "at": "web/src/ui/panel.js:964"
+    "at": "web/src/ui/panel.js:974"
   },
   {
     "key": "Download a copy of the plan before closing?",
@@ -1432,7 +1432,7 @@
   },
   {
     "key": "drawing {size} at {ratio}× (screen {screen}×)",
-    "at": "web/src/ui/panel.js:752",
+    "at": "web/src/ui/panel.js:762",
     "placeholders": [
       "ratio",
       "screen",
@@ -1448,7 +1448,7 @@
   },
   {
     "key": "draws at most 60 times a second, even on 90 / 120 Hz screens: smoother and cooler",
-    "at": "web/src/ui/panel.js:642"
+    "at": "web/src/ui/panel.js:646"
   },
   {
     "key": "Dresser",
@@ -1491,7 +1491,7 @@
   },
   {
     "key": "Eco Mode",
-    "at": "web/src/ui/panel.js:545",
+    "at": "web/src/ui/panel.js:549",
     "note": "AC energy-saving mode."
   },
   {
@@ -1542,7 +1542,7 @@
   },
   {
     "key": "Fade",
-    "at": "web/src/ui/panel.js:846"
+    "at": "web/src/ui/panel.js:856"
   },
   {
     "key": "Fan",
@@ -1554,7 +1554,7 @@
   },
   {
     "key": "Fan speed",
-    "at": "web/src/ui/panel.js:581"
+    "at": "web/src/ui/panel.js:585"
   },
   {
     "key": "fan speed|Auto",
@@ -1565,7 +1565,7 @@
   },
   {
     "key": "fan speed|Fan",
-    "at": "web/src/ui/panel.js:581",
+    "at": "web/src/ui/panel.js:585",
     "context": "fan speed",
     "text": "Fan",
     "note": "Short label (iPhone) of the AC fan-speed control; \"Fan speed\" on wider screens."
@@ -1596,11 +1596,11 @@
   },
   {
     "key": "Fast lamp shadows",
-    "at": "web/src/ui/panel.js:685"
+    "at": "web/src/ui/panel.js:692"
   },
   {
     "key": "fast shaders {n}/{total}",
-    "at": "web/src/ui/panel.js:757",
+    "at": "web/src/ui/panel.js:767",
     "placeholders": [
       "n",
       "total"
@@ -1608,7 +1608,7 @@
   },
   {
     "key": "Fastest",
-    "at": "web/src/ui/panel.js:843"
+    "at": "web/src/ui/panel.js:853"
   },
   {
     "key": "Fifth floor",
@@ -1628,7 +1628,7 @@
   },
   {
     "key": "Flat controls",
-    "at": "web/src/ui/panel.js:694"
+    "at": "web/src/ui/panel.js:701"
   },
   {
     "key": "Floor",
@@ -1673,7 +1673,7 @@
   },
   {
     "key": "Follow the TV picture",
-    "at": "web/src/ui/panel.js:1167"
+    "at": "web/src/ui/panel.js:1177"
   },
   {
     "key": "For a lock entity, unlocked turns on the vehicle lights; locked turns them off. This does not control the lock.",
@@ -1717,7 +1717,7 @@
   },
   {
     "key": "Full",
-    "at": "web/src/ui/panel.js:662"
+    "at": "web/src/ui/panel.js:666"
   },
   {
     "key": "Full (glow, lamp shadows)",
@@ -1744,16 +1744,20 @@
     "at": "web/src/editor/editor.js:27"
   },
   {
+    "key": "Gap between floors",
+    "at": "web/src/ui/panel.js:725"
+  },
+  {
     "key": "Global settings of this plan",
     "at": "web/src/editor/editor.js:1656"
   },
   {
     "key": "Glow",
-    "at": "web/src/ui/panel.js:689"
+    "at": "web/src/ui/panel.js:696"
   },
   {
     "key": "Glow smoothing (MSAA; costly on old tablets)",
-    "at": "web/src/ui/panel.js:728"
+    "at": "web/src/ui/panel.js:737"
   },
   {
     "key": "GPU unknown",
@@ -1761,7 +1765,7 @@
   },
   {
     "key": "Graphics fallback: {reason}. Refresh to try again.",
-    "at": "web/src/ui/panel.js:747",
+    "at": "web/src/ui/panel.js:757",
     "placeholders": [
       "reason"
     ]
@@ -1772,7 +1776,7 @@
   },
   {
     "key": "graphics startup|auto",
-    "at": "web/src/ui/panel.js:743",
+    "at": "web/src/ui/panel.js:753",
     "context": "graphics startup",
     "text": "auto"
   },
@@ -1790,7 +1794,7 @@
   },
   {
     "key": "graphics startup|pinned",
-    "at": "web/src/ui/panel.js:743",
+    "at": "web/src/ui/panel.js:753",
     "context": "graphics startup",
     "text": "pinned"
   },
@@ -1800,7 +1804,7 @@
   },
   {
     "key": "Group · {n} lamps",
-    "at": "web/src/ui/panel.js:1054",
+    "at": "web/src/ui/panel.js:1064",
     "plural": true,
     "one": "Group · {n} lamp",
     "placeholders": [
@@ -1826,7 +1830,7 @@
   },
   {
     "key": "High",
-    "at": "web/src/ui/panel.js:676"
+    "at": "web/src/ui/panel.js:680"
   },
   {
     "key": "Home",
@@ -1895,18 +1899,18 @@
   },
   {
     "key": "Input",
-    "at": "web/src/ui/panel.js:903"
+    "at": "web/src/ui/panel.js:913"
   },
   {
     "key": "input {source}",
-    "at": "web/src/ui/panel.js:1031",
+    "at": "web/src/ui/panel.js:1041",
     "placeholders": [
       "source"
     ]
   },
   {
     "key": "Instant",
-    "at": "web/src/ui/panel.js:675"
+    "at": "web/src/ui/panel.js:679"
   },
   {
     "key": "Invert map Y axis",
@@ -1918,7 +1922,7 @@
   },
   {
     "key": "its colour comes from the top of the TV screen",
-    "at": "web/src/ui/panel.js:1167"
+    "at": "web/src/ui/panel.js:1177"
   },
   {
     "key": "Its lamps, air conditioners and thermometers appear here. Link them like any other device.",
@@ -1942,11 +1946,11 @@
   },
   {
     "key": "Lamp shadows",
-    "at": "web/src/ui/panel.js:690"
+    "at": "web/src/ui/panel.js:697"
   },
   {
     "key": "lamp shadows off for this session (GL error {error})",
-    "at": "web/src/ui/panel.js:748",
+    "at": "web/src/ui/panel.js:758",
     "placeholders": [
       "error"
     ]
@@ -1957,33 +1961,33 @@
   },
   {
     "key": "Lamps casting shadows, at most",
-    "at": "web/src/ui/panel.js:727"
+    "at": "web/src/ui/panel.js:736"
   },
   {
     "key": "lamps that are off and the sun at night cost nothing; same picture; after a refresh",
-    "at": "web/src/ui/panel.js:684"
+    "at": "web/src/ui/panel.js:691"
   },
   {
     "key": "lamps that are off leave the shaders; lamp shadows go to lamps that are on",
-    "at": "web/src/ui/panel.js:683"
+    "at": "web/src/ui/panel.js:690"
   },
   {
     "key": "Language",
-    "at": "web/src/ui/panel.js:715"
+    "at": "web/src/ui/panel.js:722"
   },
   {
     "key": "language|Automatic",
-    "at": "web/src/ui/panel.js:656",
+    "at": "web/src/ui/panel.js:660",
     "context": "language",
     "text": "Automatic"
   },
   {
     "key": "Layout",
-    "at": "web/src/ui/panel.js:714"
+    "at": "web/src/ui/panel.js:721"
   },
   {
     "key": "Lean glow",
-    "at": "web/src/ui/panel.js:686"
+    "at": "web/src/ui/panel.js:693"
   },
   {
     "key": "Leave all three off for a lamp on a plain smart plug: it is then a simple on/off switch.",
@@ -1999,7 +2003,7 @@
   },
   {
     "key": "Left",
-    "at": "web/src/ui/panel.js:962"
+    "at": "web/src/ui/panel.js:972"
   },
   {
     "key": "Length, m",
@@ -2011,11 +2015,11 @@
   },
   {
     "key": "Light budget",
-    "at": "web/src/ui/panel.js:683"
+    "at": "web/src/ui/panel.js:690"
   },
   {
     "key": "Light culling",
-    "at": "web/src/ui/panel.js:684"
+    "at": "web/src/ui/panel.js:691"
   },
   {
     "key": "Light pull-string",
@@ -2027,7 +2031,7 @@
   },
   {
     "key": "Light that follows",
-    "at": "web/src/ui/panel.js:812"
+    "at": "web/src/ui/panel.js:822"
   },
   {
     "key": "Lights",
@@ -2059,7 +2063,7 @@
   },
   {
     "key": "Lock to 60 fps",
-    "at": "web/src/ui/panel.js:642"
+    "at": "web/src/ui/panel.js:646"
   },
   {
     "key": "Long-lived access token",
@@ -2079,15 +2083,15 @@
   },
   {
     "key": "Louder",
-    "at": "web/src/ui/panel.js:895"
+    "at": "web/src/ui/panel.js:905"
   },
   {
     "key": "Low",
-    "at": "web/src/ui/panel.js:676"
+    "at": "web/src/ui/panel.js:680"
   },
   {
     "key": "Low power",
-    "at": "web/src/ui/panel.js:662"
+    "at": "web/src/ui/panel.js:666"
   },
   {
     "key": "Low power (old tablets)",
@@ -2110,15 +2114,15 @@
   },
   {
     "key": "measuring for 4 s…",
-    "at": "web/src/ui/panel.js:704"
+    "at": "web/src/ui/panel.js:711"
   },
   {
     "key": "Medium",
-    "at": "web/src/ui/panel.js:676"
+    "at": "web/src/ui/panel.js:680"
   },
   {
     "key": "Merge static parts",
-    "at": "web/src/ui/panel.js:682"
+    "at": "web/src/ui/panel.js:689"
   },
   {
     "key": "Min / max °C",
@@ -2126,7 +2130,7 @@
   },
   {
     "key": "Mode",
-    "at": "web/src/ui/panel.js:580"
+    "at": "web/src/ui/panel.js:584"
   },
   {
     "key": "Model scale, %",
@@ -2166,22 +2170,22 @@
   },
   {
     "key": "MSAA; after a refresh",
-    "at": "web/src/ui/panel.js:693"
+    "at": "web/src/ui/panel.js:700"
   },
   {
     "key": "Mute",
-    "at": "web/src/ui/panel.js:893"
+    "at": "web/src/ui/panel.js:903"
   },
   {
     "key": "Mute: {error}",
-    "at": "web/src/ui/panel.js:940",
+    "at": "web/src/ui/panel.js:950",
     "placeholders": [
       "error"
     ]
   },
   {
     "key": "muted",
-    "at": "web/src/ui/panel.js:1021"
+    "at": "web/src/ui/panel.js:1031"
   },
   {
     "key": "My home",
@@ -2193,7 +2197,7 @@
   },
   {
     "key": "Next",
-    "at": "web/src/ui/panel.js:899"
+    "at": "web/src/ui/panel.js:909"
   },
   {
     "key": "Nightstand",
@@ -2201,7 +2205,7 @@
   },
   {
     "key": "no blur or shadows on the buttons over the 3D view; much faster on old tablets",
-    "at": "web/src/ui/panel.js:694"
+    "at": "web/src/ui/panel.js:701"
   },
   {
     "key": "No bridge found by itself. Type its address below (the Hue app shows it under Settings → My Hue system).",
@@ -2209,7 +2213,7 @@
   },
   {
     "key": "No devices in this room yet",
-    "at": "web/src/ui/panel.js:460"
+    "at": "web/src/ui/panel.js:464"
   },
   {
     "key": "No functions reported",
@@ -2221,11 +2225,15 @@
   },
   {
     "key": "No timer running",
-    "at": "web/src/ui/panel.js:1119"
+    "at": "web/src/ui/panel.js:1129"
   },
   {
     "key": "Nobody pressed the button in time. Try again.",
     "at": "web/src/editor/connections.js:265"
+  },
+  {
+    "key": "None",
+    "at": "web/src/ui/panel.js:682"
   },
   {
     "key": "None — estimated",
@@ -2260,7 +2268,7 @@
   },
   {
     "key": "Not found",
-    "at": "web/src/ui/panel.js:999"
+    "at": "web/src/ui/panel.js:1009"
   },
   {
     "key": "Not linked",
@@ -2305,7 +2313,7 @@
   },
   {
     "key": "off in {time}",
-    "at": "web/src/ui/panel.js:352",
+    "at": "web/src/ui/panel.js:361",
     "placeholders": [
       "time"
     ]
@@ -2316,7 +2324,7 @@
   },
   {
     "key": "OK",
-    "at": "web/src/ui/panel.js:965"
+    "at": "web/src/ui/panel.js:975"
   },
   {
     "key": "On",
@@ -2373,7 +2381,7 @@
   },
   {
     "key": "one shadow sample per lamp instead of five; after a refresh",
-    "at": "web/src/ui/panel.js:685"
+    "at": "web/src/ui/panel.js:692"
   },
   {
     "key": "Online",
@@ -2444,7 +2452,7 @@
   },
   {
     "key": "p90 {ms} ms",
-    "at": "web/src/ui/panel.js:753",
+    "at": "web/src/ui/panel.js:763",
     "placeholders": [
       "ms"
     ]
@@ -2483,7 +2491,7 @@
   },
   {
     "key": "Performance",
-    "at": "web/src/ui/panel.js:725"
+    "at": "web/src/ui/panel.js:734"
   },
   {
     "key": "Pick a lamp or an AC on the plan, choose its device under “Smart Life device”, then press “Save & apply”.",
@@ -2528,11 +2536,11 @@
   },
   {
     "key": "Play or pause",
-    "at": "web/src/ui/panel.js:898"
+    "at": "web/src/ui/panel.js:908"
   },
   {
     "key": "Playback",
-    "at": "web/src/ui/panel.js:982"
+    "at": "web/src/ui/panel.js:992"
   },
   {
     "key": "Playing",
@@ -2564,7 +2572,7 @@
   },
   {
     "key": "Previous",
-    "at": "web/src/ui/panel.js:897"
+    "at": "web/src/ui/panel.js:907"
   },
   {
     "key": "Quality",
@@ -2595,7 +2603,7 @@
   },
   {
     "key": "Refresh dashboard (load updates)",
-    "at": "web/src/ui/panel.js:712"
+    "at": "web/src/ui/panel.js:719"
   },
   {
     "key": "Refresh devices",
@@ -2615,7 +2623,7 @@
   },
   {
     "key": "Remote",
-    "at": "web/src/ui/panel.js:983"
+    "at": "web/src/ui/panel.js:993"
   },
   {
     "key": "Remote entity (keys: arrows, OK, Back, Home)",
@@ -2623,7 +2631,7 @@
   },
   {
     "key": "Remote: {error}",
-    "at": "web/src/ui/panel.js:912",
+    "at": "web/src/ui/panel.js:922",
     "placeholders": [
       "error"
     ]
@@ -2670,11 +2678,11 @@
   },
   {
     "key": "Resolution when still (pixels per screen point)",
-    "at": "web/src/ui/panel.js:720"
+    "at": "web/src/ui/panel.js:729"
   },
   {
     "key": "Resolution while moving",
-    "at": "web/src/ui/panel.js:721"
+    "at": "web/src/ui/panel.js:730"
   },
   {
     "key": "Reveal plan file",
@@ -2682,7 +2690,7 @@
   },
   {
     "key": "Right",
-    "at": "web/src/ui/panel.js:963"
+    "at": "web/src/ui/panel.js:973"
   },
   {
     "key": "Right-drag",
@@ -2702,7 +2710,7 @@
   },
   {
     "key": "Room {temp}°",
-    "at": "web/src/ui/panel.js:396",
+    "at": "web/src/ui/panel.js:405",
     "placeholders": [
       "temp"
     ],
@@ -2710,7 +2718,7 @@
   },
   {
     "key": "Room **{temp}°C**",
-    "at": "web/src/ui/panel.js:609",
+    "at": "web/src/ui/panel.js:613",
     "placeholders": [
       "temp"
     ],
@@ -2718,7 +2726,7 @@
   },
   {
     "key": "Room on this device",
-    "at": "web/src/ui/panel.js:716"
+    "at": "web/src/ui/panel.js:723"
   },
   {
     "key": "Room temperature",
@@ -2742,7 +2750,7 @@
   },
   {
     "key": "Same",
-    "at": "web/src/ui/panel.js:672"
+    "at": "web/src/ui/panel.js:676"
   },
   {
     "key": "Save",
@@ -2814,7 +2822,7 @@
   },
   {
     "key": "Screen off: {error}",
-    "at": "web/src/ui/panel.js:253",
+    "at": "web/src/ui/panel.js:262",
     "placeholders": [
       "error"
     ]
@@ -2853,7 +2861,7 @@
   },
   {
     "key": "Sharpen after moving",
-    "at": "web/src/ui/panel.js:722"
+    "at": "web/src/ui/panel.js:731"
   },
   {
     "key": "Shortcuts",
@@ -2865,11 +2873,11 @@
   },
   {
     "key": "Show group controls and their zones on the 3D floor plan",
-    "at": "web/src/ui/panel.js:653"
+    "at": "web/src/ui/panel.js:657"
   },
   {
     "key": "Show Home Assistant groups",
-    "at": "web/src/ui/panel.js:650"
+    "at": "web/src/ui/panel.js:654"
   },
   {
     "key": "Show human (presence sensors)",
@@ -2904,7 +2912,7 @@
   },
   {
     "key": "Side by side",
-    "at": "web/src/ui/panel.js:654"
+    "at": "web/src/ui/panel.js:658"
   },
   {
     "key": "Sideboard",
@@ -2945,7 +2953,7 @@
   },
   {
     "key": "Sleep",
-    "at": "web/src/ui/panel.js:586",
+    "at": "web/src/ui/panel.js:590",
     "note": "AC sleep mode."
   },
   {
@@ -2958,7 +2966,7 @@
   },
   {
     "key": "Smooth edges",
-    "at": "web/src/ui/panel.js:693"
+    "at": "web/src/ui/panel.js:700"
   },
   {
     "key": "Sofa",
@@ -2966,7 +2974,7 @@
   },
   {
     "key": "soft daylight beams",
-    "at": "web/src/ui/panel.js:692"
+    "at": "web/src/ui/panel.js:699"
   },
   {
     "key": "Someone there (occupancy)",
@@ -2974,7 +2982,7 @@
   },
   {
     "key": "Sound mode",
-    "at": "web/src/ui/panel.js:904"
+    "at": "web/src/ui/panel.js:914"
   },
   {
     "key": "Soundbar",
@@ -3006,7 +3014,7 @@
   },
   {
     "key": "Stacked",
-    "at": "web/src/ui/panel.js:654"
+    "at": "web/src/ui/panel.js:658"
   },
   {
     "key": "Stairs",
@@ -3034,7 +3042,7 @@
   },
   {
     "key": "Stored on this device only. Refresh reloads Home Assistant and House 3D, so a new version shows without clearing the app cache.",
-    "at": "web/src/ui/panel.js:732"
+    "at": "web/src/ui/panel.js:741"
   },
   {
     "key": "Strip length, m",
@@ -3046,11 +3054,11 @@
   },
   {
     "key": "Sun shadow detail",
-    "at": "web/src/ui/panel.js:724"
+    "at": "web/src/ui/panel.js:733"
   },
   {
     "key": "Sun shadows",
-    "at": "web/src/ui/panel.js:691"
+    "at": "web/src/ui/panel.js:698"
   },
   {
     "key": "Switch",
@@ -3070,7 +3078,7 @@
   },
   {
     "key": "Switched off by an automation after a while",
-    "at": "web/src/ui/panel.js:1119"
+    "at": "web/src/ui/panel.js:1129"
   },
   {
     "key": "Table",
@@ -3082,7 +3090,7 @@
   },
   {
     "key": "takes the colour of the top of the screen",
-    "at": "web/src/ui/panel.js:803"
+    "at": "web/src/ui/panel.js:813"
   },
   {
     "key": "Talking to Smart Life…",
@@ -3118,11 +3126,11 @@
   },
   {
     "key": "The controls open on it and come back to it after 2 minutes without a touch.",
-    "at": "web/src/ui/panel.js:717"
+    "at": "web/src/ui/panel.js:724"
   },
   {
     "key": "the costliest: each lamp re-checks shadows every frame",
-    "at": "web/src/ui/panel.js:690"
+    "at": "web/src/ui/panel.js:697"
   },
   {
     "key": "The floor plan could not be loaded. Fix the file and reload, or pick another plan from the menu bar icon.",
@@ -3134,7 +3142,7 @@
   },
   {
     "key": "the plug switches itself off after a while",
-    "at": "web/src/ui/panel.js:1075"
+    "at": "web/src/ui/panel.js:1085"
   },
   {
     "key": "The short line on the plan marks the front. Rotation 0° faces south (towards the bottom of the plan).",
@@ -3177,7 +3185,7 @@
   },
   {
     "key": "This lamp can’t fade; steps only.",
-    "at": "web/src/ui/panel.js:847"
+    "at": "web/src/ui/panel.js:857"
   },
   {
     "key": "This lamp cannot change colour itself, so pick what its bulb looks like: the 3D view and its tile glow in this colour.",
@@ -3185,15 +3193,15 @@
   },
   {
     "key": "This lamp fades 0.4 s through its step script, on green-safe paths only.",
-    "at": "web/src/ui/panel.js:867"
+    "at": "web/src/ui/panel.js:877"
   },
   {
     "key": "This one takes effect after a refresh (button below)",
-    "at": "web/src/ui/panel.js:631"
+    "at": "web/src/ui/panel.js:635"
   },
   {
     "key": "This screen is not set up in Browser Mod",
-    "at": "web/src/ui/panel.js:251"
+    "at": "web/src/ui/panel.js:260"
   },
   {
     "key": "Tick it for a room button: one tap on, the next tap off.",
@@ -3233,18 +3241,18 @@
   },
   {
     "key": "top {percent} %",
-    "at": "web/src/ui/panel.js:874",
+    "at": "web/src/ui/panel.js:884",
     "placeholders": [
       "percent"
     ]
   },
   {
     "key": "Top band of the picture",
-    "at": "web/src/ui/panel.js:852"
+    "at": "web/src/ui/panel.js:862"
   },
   {
     "key": "Touch and hold a light for brightness and colour",
-    "at": "web/src/ui/panel.js:462"
+    "at": "web/src/ui/panel.js:466"
   },
   {
     "key": "Touch: hold it + twist a second finger",
@@ -3260,14 +3268,14 @@
   },
   {
     "key": "Turn {name} off?",
-    "at": "web/src/ui/panel.js:431",
+    "at": "web/src/ui/panel.js:440",
     "placeholders": [
       "name"
     ]
   },
   {
     "key": "Turn {name} on?",
-    "at": "web/src/ui/panel.js:431",
+    "at": "web/src/ui/panel.js:440",
     "placeholders": [
       "name"
     ]
@@ -3293,7 +3301,7 @@
   },
   {
     "key": "Turn off in",
-    "at": "web/src/ui/panel.js:1098"
+    "at": "web/src/ui/panel.js:1108"
   },
   {
     "key": "Turn on",
@@ -3301,7 +3309,7 @@
   },
   {
     "key": "Turns off in {time}",
-    "at": "web/src/ui/panel.js:1110",
+    "at": "web/src/ui/panel.js:1120",
     "placeholders": [
       "time"
     ]
@@ -3367,7 +3375,7 @@
   },
   {
     "key": "Up",
-    "at": "web/src/ui/panel.js:961"
+    "at": "web/src/ui/panel.js:971"
   },
   {
     "key": "Up to the floor above",
@@ -3429,11 +3437,11 @@
   },
   {
     "key": "Volume",
-    "at": "web/src/ui/panel.js:981"
+    "at": "web/src/ui/panel.js:991"
   },
   {
     "key": "Volume down",
-    "at": "web/src/ui/panel.js:977"
+    "at": "web/src/ui/panel.js:987"
   },
   {
     "key": "Volume script (called with steps: ±1)",
@@ -3441,11 +3449,11 @@
   },
   {
     "key": "Volume up",
-    "at": "web/src/ui/panel.js:975"
+    "at": "web/src/ui/panel.js:985"
   },
   {
     "key": "Volume: {error}",
-    "at": "web/src/ui/panel.js:915",
+    "at": "web/src/ui/panel.js:925",
     "placeholders": [
       "error"
     ]
@@ -3468,7 +3476,7 @@
   },
   {
     "key": "walls, furniture and fixtures in a few draw calls; after a refresh",
-    "at": "web/src/ui/panel.js:682"
+    "at": "web/src/ui/panel.js:689"
   },
   {
     "key": "Walnut",
@@ -3480,7 +3488,7 @@
   },
   {
     "key": "Warmer",
-    "at": "web/src/ui/panel.js:377"
+    "at": "web/src/ui/panel.js:386"
   },
   {
     "key": "Warmth (K) — 2200 candle-warm · 6500 daylight",
@@ -3512,7 +3520,7 @@
   },
   {
     "key": "while moving at {ratio}× ({size})",
-    "at": "web/src/ui/panel.js:756",
+    "at": "web/src/ui/panel.js:766",
     "placeholders": [
       "ratio",
       "size"
@@ -3520,7 +3528,7 @@
   },
   {
     "key": "White",
-    "at": "web/src/ui/panel.js:1203"
+    "at": "web/src/ui/panel.js:1213"
   },
   {
     "key": "White temperature",
@@ -3532,7 +3540,7 @@
   },
   {
     "key": "Whole home",
-    "at": "web/src/ui/panel.js:660"
+    "at": "web/src/ui/panel.js:664"
   },
   {
     "key": "Width",
@@ -3548,7 +3556,7 @@
   },
   {
     "key": "Window light",
-    "at": "web/src/ui/panel.js:692"
+    "at": "web/src/ui/panel.js:699"
   },
   {
     "key": "your other device",
