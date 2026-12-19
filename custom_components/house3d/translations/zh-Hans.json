@@ -1,0 +1,41 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "配置 House 3D",
+        "description": "在 Home Assistant 中安装 House 3D 界面。远程中继访问默认关闭，可随时开启或关闭。",
+        "data": {
+          "show_in_sidebar": "在侧边栏显示 House 3D",
+          "panel_title": "侧边栏标题",
+          "panel_icon": "侧边栏图标",
+          "panel_path": "面板路径",
+          "relay_enabled": "启用远程中继访问"
+        }
+      }
+    },
+    "error": {
+      "invalid_panel_path": "面板路径须以小写字母或数字开头，仅支持小写字母、数字、连字符或下划线。"
+    },
+    "abort": {
+      "already_configured": "House 3D 已配置。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "House 3D 选项",
+        "description": "调整侧边栏面板展示和远程中继开关。",
+        "data": {
+          "show_in_sidebar": "在侧边栏显示 House 3D",
+          "panel_title": "侧边栏标题",
+          "panel_icon": "侧边栏图标",
+          "panel_path": "面板路径",
+          "relay_enabled": "启用远程中继访问"
+        }
+      }
+    },
+    "error": {
+      "invalid_panel_path": "面板路径须以小写字母或数字开头，仅支持小写字母、数字、连字符或下划线。"
+    }
+  }
+}

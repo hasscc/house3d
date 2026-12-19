@@ -390,14 +390,20 @@ export function listDevices({ domains } = {}) {
     || p.id.localeCompare(q.id));
 }
 
-// The plan lives in Home Assistant itself, in the storage of a dashboard that is not in the
-// sidebar ("house3d-data"): shared by every user and device, kept in HA's backups, and only
-// an admin can change it. The previous version is kept beside it.
+// The plan lives in Home Assistant itself: preferentially in the House 3D integration's Store
+// (via house3d/plan/*), falling back to the legacy hidden dashboard ("house3d-data") when the
+// static files are deployed without the integration.
 const STORE = 'house3d-data';
+const PLAN_GET = 'house3d/plan/get';
+const PLAN_SAVE = 'house3d/plan/save';
 
 export async function loadStoredPlan() {
   const hass = getHass();
   if (!hass?.callWS) return null;
+  try {
+    const res = await hass.callWS({ type: PLAN_GET });
+    if (res?.plan) return res.plan;
+  } catch { /* integration not installed yet; fall back to legacy storage */ }
   try {
     const cfg = await hass.callWS({ type: 'lovelace/config', url_path: STORE });
     return cfg?.house3d_plan || null;
@@ -410,6 +416,12 @@ export async function saveStoredPlan(plan) {
   const hass = getHass();
   if (!hass?.callWS) throw new Error('Open this page from Home Assistant to save');
   if (!hass.user?.is_admin) throw new Error('Only a Home Assistant admin can change the plan');
+  try {
+    await hass.callWS({ type: PLAN_SAVE, plan });
+    return;
+  } catch (err) {
+    if (err?.code !== 'unknown_command') throw err;
+  }
   let prev = null;
   try { prev = (await hass.callWS({ type: 'lovelace/config', url_path: STORE }))?.house3d_plan || null; } catch { /* first save */ }
   await hass.callWS({ type: 'lovelace/config/save', url_path: STORE, config: {

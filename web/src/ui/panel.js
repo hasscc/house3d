@@ -93,8 +93,8 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
   // for one tap). All on / All off stay in the list's head.
   const screenBtn = h('button.round.screen-btn', { title: t('Screen off, like its timeout (tap to wake)'), 'aria-label': t('Screen off'), hidden: true, onclick: () => screenOff() }, icon('screenOff', 18, 2));
   const gear = h('button.round', { title: t('Edit the plan and its devices'), 'aria-label': t('Edit the plan and its devices'), onclick: () => onMenu(gear) }, icon('settings', 17));
-  // house3d: photograph a room to update the plan
-  const scanBtn = h('button.round', { title: t('Scan a room with photos'), 'aria-label': t('Scan a room with photos'), onclick: () => onMenu(scanBtn, 'scan') }, icon('camera', 17));
+  // house3d: photograph a room to update the plan (hidden for now)
+  const scanBtn = h('button.round', { title: t('Scan a room with photos'), 'aria-label': t('Scan a room with photos'), hidden: true, onclick: () => onMenu(scanBtn, 'scan') }, icon('camera', 17));
   // house3d: full screen inside Home Assistant (this device only)
   const fullBtn = h('button.round', { title: t('Full screen on this device'), 'aria-label': t('Full screen'), onclick: () => onMenu(fullBtn, 'kiosk') }, icon(kioskWanted() ? 'minimize' : 'maximize', 17));
   const layoutBtn = h('button.round', { title: t('Display: layout, graphics, refresh'), 'aria-label': t('Display settings'), onclick: () => onMenu(layoutBtn, 'layout') }, icon('split', 17));

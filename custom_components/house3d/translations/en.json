@@ -1,0 +1,41 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up House 3D",
+        "description": "Install the House 3D web interface in Home Assistant. Remote relay access is optional and can be toggled at any time.",
+        "data": {
+          "show_in_sidebar": "Show House 3D in sidebar",
+          "panel_title": "Sidebar title",
+          "panel_icon": "Sidebar icon",
+          "panel_path": "Panel URL path",
+          "relay_enabled": "Enable remote relay access"
+        }
+      }
+    },
+    "error": {
+      "invalid_panel_path": "Panel URL path must start with a letter or digit and contain only lowercase letters, digits, hyphens, or underscores."
+    },
+    "abort": {
+      "already_configured": "House 3D is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "House 3D options",
+        "description": "Configure the sidebar panel and remote relay setting.",
+        "data": {
+          "show_in_sidebar": "Show House 3D in sidebar",
+          "panel_title": "Sidebar title",
+          "panel_icon": "Sidebar icon",
+          "panel_path": "Panel URL path",
+          "relay_enabled": "Enable remote relay access"
+        }
+      }
+    },
+    "error": {
+      "invalid_panel_path": "Panel URL path must start with a letter or digit and contain only lowercase letters, digits, hyphens, or underscores."
+    }
+  }
+}

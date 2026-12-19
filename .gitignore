@@ -12,3 +12,5 @@ build/
 *.local.*
 # tools/tv_setup.py keeps each TV's settings (with its webhook id) next to it
 tools/tv_setup.*.json
+# Built frontend assets bundled into the HA integration during packaging
+custom_components/house3d/frontend/
