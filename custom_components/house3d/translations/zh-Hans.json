@@ -3,18 +3,11 @@
     "step": {
       "user": {
         "title": "配置 House 3D",
-        "description": "在 Home Assistant 中安装 House 3D 界面。远程中继访问默认关闭，可随时开启或关闭。",
+        "description": "安装 House 3D 界面并自动创建默认户型。后续可在集成页以子条目方式添加更多户型或微信绑定。",
         "data": {
-          "show_in_sidebar": "在侧边栏显示 House 3D",
-          "panel_title": "侧边栏标题",
-          "panel_icon": "侧边栏图标",
-          "panel_path": "面板路径",
           "relay_enabled": "启用远程中继访问"
         }
       }
-    },
-    "error": {
-      "invalid_panel_path": "面板路径须以小写字母或数字开头，仅支持小写字母、数字、连字符或下划线。"
     },
     "abort": {
       "already_configured": "House 3D 已配置。"
@@ -24,21 +17,48 @@
     "step": {
       "init": {
         "title": "House 3D 选项",
-        "description": "调整侧边栏面板展示和远程中继开关。",
+        "description": "开关远程中继访问。各户型的侧边栏标题、图标和路径在对应户型子条目中单独设置。",
         "data": {
-          "show_in_sidebar": "在侧边栏显示 House 3D",
-          "panel_title": "侧边栏标题",
-          "panel_icon": "侧边栏图标",
-          "panel_path": "面板路径",
           "relay_enabled": "启用远程中继访问"
         }
       }
-    },
-    "error": {
-      "invalid_panel_path": "面板路径须以小写字母或数字开头，仅支持小写字母、数字、连字符或下划线。"
     }
   },
   "config_subentries": {
+    "floor_plan": {
+      "entry_type": "户型",
+      "initiate_flow": {
+        "user": "添加户型",
+        "reconfigure": "配置户型"
+      },
+      "step": {
+        "user": {
+          "title": "添加户型",
+          "description": "新建一套户型并为其创建独立的侧边栏入口。",
+          "data": {
+            "panel_title": "侧边栏标题",
+            "show_in_sidebar": "在侧边栏显示",
+            "panel_icon": "侧边栏图标",
+            "panel_path": "面板路径"
+          }
+        },
+        "reconfigure": {
+          "title": "配置户型",
+          "description": "修改该户型的侧边栏展示设置。",
+          "data": {
+            "panel_title": "侧边栏标题",
+            "show_in_sidebar": "在侧边栏显示",
+            "panel_icon": "侧边栏图标",
+            "panel_path": "面板路径"
+          }
+        }
+      },
+      "error": {
+        "title_required": "请输入户型标题。",
+        "invalid_panel_path": "面板路径须以小写字母或数字开头，仅支持小写字母、数字、连字符或下划线。",
+        "duplicate_panel_path": "已有其他户型使用了相同的面板路径。"
+      }
+    },
     "wechat_binding": {
       "entry_type": "微信绑定",
       "initiate_flow": {
@@ -62,7 +82,15 @@
           "menu_options": {
             "attach_device": "添加一台设备（同一微信）",
             "renew": "续费",
+            "select_plans": "可见户型",
             "rotate_key": "重置密钥"
+          }
+        },
+        "select_plans": {
+          "title": "设置可见户型",
+          "description": "勾选该微信绑定允许查看和控制的户型；全部不勾选表示允许访问所有户型。",
+          "data": {
+            "plan_ids": "允许访问的户型"
           }
         },
         "attach_device": {

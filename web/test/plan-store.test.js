@@ -93,3 +93,30 @@ test('saveStoredPlan prefers house3d/plan/save and falls back only on unknown_co
     delete globalThis.window.__HASS__;
   }
 });
+
+test('multi-plan ?plan=<id> passes plan_id and does not bleed legacy house3d-data', async () => {
+  const seen = [];
+  const studio = { name: 'Studio', rooms: [] };
+  globalThis.location.search = '?plan=studio';
+  globalThis.window.__HASS__ = {
+    user: { is_admin: true, name: 'Admin' },
+    callWS: async (msg) => {
+      seen.push(msg);
+      if (msg.type === 'house3d/plan/get' && msg.plan_id === 'studio') return { plan: null };
+      if (msg.type === 'house3d/plan/save' && msg.plan_id === 'studio') return { version: 'v2' };
+      throw new Error(`unexpected call: ${JSON.stringify(msg)}`);
+    },
+  };
+  try {
+    // Unsaved secondary plan must return null instead of falling back to legacy default plan
+    assert.equal(await loadStoredPlan(), null);
+    await saveStoredPlan(studio);
+    assert.deepEqual(seen.map((m) => [m.type, m.plan_id]), [
+      ['house3d/plan/get', 'studio'],
+      ['house3d/plan/save', 'studio'],
+    ]);
+  } finally {
+    globalThis.location.search = '';
+    delete globalThis.window.__HASS__;
+  }
+});

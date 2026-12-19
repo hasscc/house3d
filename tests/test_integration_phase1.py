@@ -22,6 +22,7 @@ from custom_components.house3d.const import (
 )
 from custom_components.house3d.plan_store import (
     extract_plan_entities,
+    migrate_v1_to_v2,
     plan_version,
     read_legacy_plan,
 )
@@ -142,6 +143,15 @@ class TestPlanStoreHelpers(unittest.TestCase):
             self.assertEqual(migrated["version"], plan_version(plan))
             self.assertEqual(migrated["saved"], "2026-12-10T15:00:00Z")
             self.assertEqual(migrated["by"], "Admin")
+
+    def test_migrate_v1_to_v2(self) -> None:
+        v1 = {"plan": {"name": "Main", "rooms": []}, "prev": None, "version": "abc"}
+        v2 = migrate_v1_to_v2(v1)
+        self.assertEqual(v2["default_id"], "default")
+        self.assertIn("default", v2["plans"])
+        self.assertEqual(v2["plans"]["default"]["plan"]["name"], "Main")
+        # Already v2 passes through
+        self.assertEqual(migrate_v1_to_v2(v2), v2)
 
 
 class TestFrontendAndMetadata(unittest.TestCase):

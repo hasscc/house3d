@@ -17,7 +17,13 @@ from custom_components.house3d.const import (
     CONF_BINDING_ID,
     CONF_BINDING_LABEL,
     CONF_KEY_VER,
+    CONF_PANEL_ICON,
+    CONF_PANEL_PATH,
+    CONF_PANEL_TITLE,
+    CONF_PLAN_ID,
     CONF_PSK,
+    CONF_SHOW_IN_SIDEBAR,
+    SUBENTRY_TYPE_PLAN,
     SUBENTRY_TYPE_WECHAT,
 )
 from custom_components.house3d.coordinator import collect_wechat_subentries
@@ -91,11 +97,44 @@ class TestPhase3Glue(unittest.TestCase):
         self.assertIn("self.async_update_and_abort", flow_src)
 
         en = json.loads((comp / "translations" / "en.json").read_text(encoding="utf-8"))
-        init_keys = set(
-            en["config_subentries"][SUBENTRY_TYPE_WECHAT]["initiate_flow"].keys()
+        for sub_type in (SUBENTRY_TYPE_WECHAT, SUBENTRY_TYPE_PLAN):
+            init_keys = set(en["config_subentries"][sub_type]["initiate_flow"].keys())
+            # Official HA subentry API only supports 'user' and 'reconfigure'
+            self.assertEqual(init_keys, {"user", "reconfigure"})
+
+    def test_collect_plan_subentries_and_panel_url(self) -> None:
+        from custom_components.house3d.frontend import build_panel_iframe_url, collect_plan_subentries
+
+        sub_home = types.SimpleNamespace(
+            subentry_type=SUBENTRY_TYPE_PLAN,
+            title="Home",
+            data={
+                CONF_PLAN_ID: "default",
+                CONF_PANEL_TITLE: "Home",
+                CONF_PANEL_ICON: "mdi:home",
+                CONF_PANEL_PATH: "house3d",
+                CONF_SHOW_IN_SIDEBAR: True,
+            },
         )
-        # Official HA subentry API only supports 'user' and 'reconfigure'
-        self.assertEqual(init_keys, {"user", "reconfigure"})
+        sub_studio = types.SimpleNamespace(
+            subentry_type=SUBENTRY_TYPE_PLAN,
+            title="Studio",
+            data={
+                CONF_PLAN_ID: "studio",
+                CONF_PANEL_TITLE: "Studio",
+                CONF_PANEL_ICON: "mdi:desk",
+                CONF_PANEL_PATH: "house3d_studio",
+                CONF_SHOW_IN_SIDEBAR: True,
+            },
+        )
+        fake_entry = types.SimpleNamespace(subentries={"p1": sub_home, "p2": sub_studio})
+        plans = collect_plan_subentries(fake_entry)
+        self.assertEqual(set(plans.keys()), {"default", "studio"})
+        self.assertEqual(plans["studio"]["path"], "house3d_studio")
+        self.assertEqual(
+            build_panel_iframe_url("studio", "v123"),
+            "/house3d_static/index.html?plan=studio&v=v123",
+        )
 
 
 if __name__ == "__main__":

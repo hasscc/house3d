@@ -1,4 +1,4 @@
-"""Static frontend hosting and built-in sidebar panel registration for House 3D."""
+"""Static frontend hosting and multi-plan built-in sidebar panels for House 3D."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import logging
 import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
+from urllib.parse import urlencode
 
 from homeassistant.components import frontend
 from homeassistant.components.http import StaticPathConfig
@@ -15,13 +16,16 @@ from .const import (
     CONF_PANEL_ICON,
     CONF_PANEL_PATH,
     CONF_PANEL_TITLE,
+    CONF_PLAN_ID,
     CONF_SHOW_IN_SIDEBAR,
     DEFAULT_PANEL_ICON,
     DEFAULT_PANEL_PATH,
     DEFAULT_PANEL_TITLE,
+    DEFAULT_PLAN_ID,
     DOMAIN,
     STATIC_ASSETS_URL_PATH,
     STATIC_URL_PATH,
+    SUBENTRY_TYPE_PLAN,
 )
 
 if TYPE_CHECKING:
@@ -32,7 +36,7 @@ _LOGGER = logging.getLogger(__name__)
 
 _BUILD_RE = re.compile(r'assets/index-([^".]+)\.js')
 _STATIC_REGISTERED_KEY = f"{DOMAIN}_static_registered"
-_ACTIVE_PANEL_PATH_KEY = f"{DOMAIN}_active_panel_path"
+_ACTIVE_PANEL_PATHS_KEY = f"{DOMAIN}_active_panel_paths"
 
 
 def frontend_dir() -> Path:
@@ -61,18 +65,38 @@ def read_build_version(base_dir: Path | None = None) -> str:
         return "0.1.0"
 
 
-def panel_options(entry: ConfigEntry) -> dict[str, Any]:
-    """Resolve effective panel options from entry.options with fallback to entry.data."""
-    merged = {**entry.data, **entry.options}
-    raw_path = str(merged.get(CONF_PANEL_PATH, DEFAULT_PANEL_PATH)).strip().strip("/")
-    return {
-        CONF_SHOW_IN_SIDEBAR: bool(merged.get(CONF_SHOW_IN_SIDEBAR, True)),
-        CONF_PANEL_TITLE: str(merged.get(CONF_PANEL_TITLE, DEFAULT_PANEL_TITLE)).strip()
-        or DEFAULT_PANEL_TITLE,
-        CONF_PANEL_ICON: str(merged.get(CONF_PANEL_ICON, DEFAULT_PANEL_ICON)).strip()
-        or DEFAULT_PANEL_ICON,
-        CONF_PANEL_PATH: raw_path or DEFAULT_PANEL_PATH,
-    }
+def collect_plan_subentries(entry: Any) -> dict[str, dict[str, Any]]:
+    """Return {plan_id: {subentry_id, title, icon, path, show_in_sidebar}} from a ConfigEntry."""
+    out: dict[str, dict[str, Any]] = {}
+    subentries = getattr(entry, "subentries", None) or {}
+    for sub_id, sub in subentries.items():
+        if getattr(sub, "subentry_type", None) != SUBENTRY_TYPE_PLAN:
+            continue
+        data = getattr(sub, "data", None) or {}
+        pid = str(data.get(CONF_PLAN_ID) or "").strip()
+        if not pid:
+            continue
+        raw_path = str(data.get(CONF_PANEL_PATH) or "").strip().strip("/")
+        default_path = DEFAULT_PANEL_PATH if pid == DEFAULT_PLAN_ID else f"{DEFAULT_PANEL_PATH}_{pid}"
+        out[pid] = {
+            "subentry_id": sub_id,
+            "plan_id": pid,
+            "title": str(
+                data.get(CONF_PANEL_TITLE) or getattr(sub, "title", "") or DEFAULT_PANEL_TITLE
+            ).strip()
+            or DEFAULT_PANEL_TITLE,
+            "icon": str(data.get(CONF_PANEL_ICON) or DEFAULT_PANEL_ICON).strip()
+            or DEFAULT_PANEL_ICON,
+            "path": raw_path or default_path,
+            "show_in_sidebar": bool(data.get(CONF_SHOW_IN_SIDEBAR, True)),
+        }
+    return out
+
+
+def build_panel_iframe_url(plan_id: str, build_version: str) -> str:
+    """Build the iframe URL for a floor-plan subentry."""
+    query = urlencode({"plan": plan_id, "v": build_version})
+    return f"{STATIC_URL_PATH}/index.html?{query}"
 
 
 async def async_register_static_files(hass: HomeAssistant) -> bool:
@@ -99,7 +123,6 @@ async def async_register_static_files(hass: HomeAssistant) -> bool:
                 cache_headers=True,
             )
         )
-    # Keep index.html uncached so integration upgrades take effect immediately.
     configs.append(
         StaticPathConfig(
             STATIC_URL_PATH,
@@ -113,37 +136,40 @@ async def async_register_static_files(hass: HomeAssistant) -> bool:
     return True
 
 
-async def async_sync_panel(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Register, update, or remove the built-in iframe panel based on entry options."""
-    opts = panel_options(entry)
-    previous_path: str | None = hass.data.get(_ACTIVE_PANEL_PATH_KEY)
-    target_path = opts[CONF_PANEL_PATH]
+async def async_sync_panels(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Register, update, or remove built-in iframe panels for every floor_plan subentry."""
+    plans = collect_plan_subentries(entry)
+    desired: dict[str, dict[str, Any]] = {}
+    for meta in plans.values():
+        if meta["show_in_sidebar"]:
+            desired[meta["path"]] = meta
 
-    if previous_path and (not opts[CONF_SHOW_IN_SIDEBAR] or previous_path != target_path):
-        frontend.async_remove_panel(hass, previous_path)
-        hass.data.pop(_ACTIVE_PANEL_PATH_KEY, None)
+    active_paths: set[str] = hass.data.setdefault(_ACTIVE_PANEL_PATHS_KEY, set())
 
-    if not opts[CONF_SHOW_IN_SIDEBAR]:
+    for stale_path in list(active_paths - set(desired)):
+        frontend.async_remove_panel(hass, stale_path)
+        active_paths.discard(stale_path)
+
+    if not desired:
         return
 
     version = await hass.async_add_executor_job(read_build_version)
-    iframe_url = f"{STATIC_URL_PATH}/index.html?v={version}"
+    for url_path, meta in desired.items():
+        frontend.async_register_built_in_panel(
+            hass,
+            component_name="iframe",
+            sidebar_title=meta["title"],
+            sidebar_icon=meta["icon"],
+            frontend_url_path=url_path,
+            config={"url": build_panel_iframe_url(meta["plan_id"], version)},
+            require_admin=False,
+            update=True,
+        )
+        active_paths.add(url_path)
 
-    frontend.async_register_built_in_panel(
-        hass,
-        component_name="iframe",
-        sidebar_title=opts[CONF_PANEL_TITLE],
-        sidebar_icon=opts[CONF_PANEL_ICON],
-        frontend_url_path=target_path,
-        config={"url": iframe_url},
-        require_admin=False,
-        update=True,
-    )
-    hass.data[_ACTIVE_PANEL_PATH_KEY] = target_path
 
-
-async def async_unregister_panel(hass: HomeAssistant) -> None:
-    """Remove the registered sidebar panel if present."""
-    active_path: str | None = hass.data.pop(_ACTIVE_PANEL_PATH_KEY, None)
-    if active_path:
-        frontend.async_remove_panel(hass, active_path)
+async def async_unregister_panels(hass: HomeAssistant) -> None:
+    """Remove all registered House 3D sidebar panels."""
+    active_paths: set[str] = hass.data.pop(_ACTIVE_PANEL_PATHS_KEY, set())
+    for path in list(active_paths):
+        frontend.async_remove_panel(hass, path)

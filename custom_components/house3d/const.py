@@ -19,10 +19,12 @@ CONF_PANEL_PATH = "panel_path"
 CONF_RELAY_ENABLED = "relay_enabled"
 
 PLAN_STORAGE_KEY = "house3d.plan"
-PLAN_STORAGE_VERSION = 1
+PLAN_STORAGE_VERSION = 2
 LEGACY_PLAN_STORAGE_FILE = "lovelace.house3d_data"
+DEFAULT_PLAN_ID = "default"
 
 SUBENTRY_TYPE_WECHAT = "wechat_binding"
+SUBENTRY_TYPE_PLAN = "floor_plan"
 
 CONF_NODE_ID = "node_id"
 CONF_DEVICE_TOKEN = "device_token"
@@ -30,6 +32,8 @@ CONF_BINDING_ID = "binding_id"
 CONF_BINDING_LABEL = "label"
 CONF_PSK = "psk"
 CONF_KEY_VER = "key_ver"
+CONF_PLAN_ID = "plan_id"
+CONF_PLAN_IDS = "plan_ids"
 
 RELAY_STORAGE_KEY_PREFIX = f"{DOMAIN}.relay_state"
 RELAY_STORAGE_VERSION = 1

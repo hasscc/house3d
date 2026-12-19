@@ -397,13 +397,27 @@ const STORE = 'house3d-data';
 const PLAN_GET = 'house3d/plan/get';
 const PLAN_SAVE = 'house3d/plan/save';
 
-export async function loadStoredPlan() {
+function resolvePlanId(planId) {
+  if (typeof planId === 'string' && planId.trim()) return planId.trim();
+  try {
+    const q = new URLSearchParams(location.search).get('plan');
+    return q && q.trim() ? q.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function loadStoredPlan(planId) {
   const hass = getHass();
   if (!hass?.callWS) return null;
+  const pid = resolvePlanId(planId);
   try {
-    const res = await hass.callWS({ type: PLAN_GET });
+    const msg = pid ? { type: PLAN_GET, plan_id: pid } : { type: PLAN_GET };
+    const res = await hass.callWS(msg);
     if (res?.plan) return res.plan;
+    if (pid && pid !== 'default') return null; // new multi-plan entry not saved yet
   } catch { /* integration not installed yet; fall back to legacy storage */ }
+  if (pid && pid !== 'default') return null;
   try {
     const cfg = await hass.callWS({ type: 'lovelace/config', url_path: STORE });
     return cfg?.house3d_plan || null;
@@ -412,12 +426,14 @@ export async function loadStoredPlan() {
   }
 }
 
-export async function saveStoredPlan(plan) {
+export async function saveStoredPlan(plan, planId) {
   const hass = getHass();
   if (!hass?.callWS) throw new Error('Open this page from Home Assistant to save');
   if (!hass.user?.is_admin) throw new Error('Only a Home Assistant admin can change the plan');
+  const pid = resolvePlanId(planId);
   try {
-    await hass.callWS({ type: PLAN_SAVE, plan });
+    const msg = pid ? { type: PLAN_SAVE, plan, plan_id: pid } : { type: PLAN_SAVE, plan };
+    await hass.callWS(msg);
     return;
   } catch (err) {
     if (err?.code !== 'unknown_command') throw err;

@@ -13,6 +13,7 @@ from .const import (
     CONF_DEVICE_TOKEN,
     CONF_KEY_VER,
     CONF_NODE_ID,
+    CONF_PLAN_IDS,
     CONF_PSK,
     DOMAIN,
     RELAY_STORAGE_KEY_PREFIX,
@@ -51,11 +52,18 @@ def collect_wechat_subentries(entry: Any) -> dict[str, dict[str, Any]]:
         bid = data.get(CONF_BINDING_ID)
         if not isinstance(bid, str) or not bid:
             continue
+        raw_plan_ids = data.get(CONF_PLAN_IDS)
+        plan_ids = (
+            [str(pid) for pid in raw_plan_ids if isinstance(pid, str) and pid]
+            if isinstance(raw_plan_ids, list)
+            else []
+        )
         out[bid] = {
             "subentry_id": sub_id,
             "label": str(data.get(CONF_BINDING_LABEL) or getattr(sub, "title", "")),
             "key_ver": int(data.get(CONF_KEY_VER, 1)),
             "psk": data.get(CONF_PSK),
+            "plan_ids": plan_ids,
         }
     return out
 
@@ -96,9 +104,10 @@ class House3DRelayRuntime:
 
         self._dispatcher = RelayCommandDispatcher(
             hass=hass,
-            get_plan_entities=lambda: set(self._plan_store.entities),
-            get_plan_payload=self._plan_store.as_payload,
-            get_lovelace_payload=self._plan_store.as_lovelace_payload,
+            get_plan_entities=self._entities_for_binding,
+            get_plan_payload=self._plan_payload_for_binding,
+            get_lovelace_payload=self._lovelace_payload_for_binding,
+            list_plans=self._list_plans_for_binding,
             is_binding_active=self._is_binding_active,
             get_binding_label=self._get_binding_label,
             send_response=self._send_stream_json,
@@ -246,6 +255,52 @@ class House3DRelayRuntime:
         if binding_id in subs:
             return subs[binding_id]["label"]
         return str(self.state.known.get(binding_id, {}).get("label", ""))
+
+    def _allowed_plan_ids(self, binding_id: str) -> list[str] | None:
+        subs = collect_wechat_subentries(self._entry)
+        sub = subs.get(binding_id)
+        if not sub:
+            return []
+        ids = sub.get("plan_ids") or []
+        return list(ids) if ids else None  # None means all plans
+
+    def _entities_for_binding(self, binding_id: str) -> set[str]:
+        allowed = self._allowed_plan_ids(binding_id)
+        if allowed == []:
+            return set()
+        return set(self._plan_store.entities_for(allowed))
+
+    def _list_plans_for_binding(self, binding_id: str) -> list[dict[str, Any]]:
+        from .frontend import collect_plan_subentries
+
+        allowed = self._allowed_plan_ids(binding_id)
+        if allowed == []:
+            return []
+        titles = {pid: meta["title"] for pid, meta in collect_plan_subentries(self._entry).items()}
+        return self._plan_store.list_plans(titles=titles, allowed_ids=allowed)
+
+    def _plan_payload_for_binding(
+        self, binding_id: str, plan_id: str | None
+    ) -> dict[str, Any] | None:
+        allowed = self._allowed_plan_ids(binding_id)
+        if allowed == []:
+            return None
+        target = plan_id
+        if target is None:
+            if allowed and self._plan_store.default_id not in allowed:
+                target = allowed[0]
+            else:
+                target = self._plan_store.default_id
+        elif allowed is not None and target not in allowed:
+            return None
+        return self._plan_store.as_payload(target)
+
+    def _lovelace_payload_for_binding(self, binding_id: str) -> dict[str, Any]:
+        allowed = self._allowed_plan_ids(binding_id)
+        target = self._plan_store.default_id
+        if allowed and target not in allowed:
+            target = allowed[0]
+        return self._plan_store.as_lovelace_payload(target)
 
     def _send_stream_json(self, stream_id: int, message: dict[str, Any]) -> bool:
         mux = self._tunnel.mux if self._tunnel else None

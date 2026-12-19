@@ -357,24 +357,26 @@ def _serialize_state(state: Any) -> dict[str, Any]:
 
 
 class RelayCommandDispatcher:
-    """Executes the 6 allowed in-process HA commands over an E2EE tunnel stream."""
+    """Executes the allowed in-process HA commands over an E2EE tunnel stream."""
 
     def __init__(
         self,
         *,
         hass: Any,
-        get_plan_entities: Callable[[], set[str]],
-        get_plan_payload: Callable[[], dict[str, Any]],
-        get_lovelace_payload: Callable[[], dict[str, Any]],
+        get_plan_entities: Callable[[str], set[str]],
+        get_plan_payload: Callable[[str, str | None], dict[str, Any] | None],
+        get_lovelace_payload: Callable[[str], dict[str, Any]],
         is_binding_active: Callable[[str], bool],
         get_binding_label: Callable[[str], str],
         send_response: Callable[[int, dict[str, Any]], bool],
         attach_unsubscriber: Callable[[int, Callable[[], None]], None],
+        list_plans: Callable[[str], list[dict[str, Any]]] | None = None,
     ) -> None:
         self._hass = hass
         self._get_plan_entities = get_plan_entities
         self._get_plan_payload = get_plan_payload
         self._get_lovelace_payload = get_lovelace_payload
+        self._list_plans = list_plans
         self._is_binding_active = is_binding_active
         self._get_binding_label = get_binding_label
         self._send = send_response
@@ -423,7 +425,7 @@ class RelayCommandDispatcher:
             return
 
         if msg_type == "get_states":
-            allowed = self._get_plan_entities() | READONLY_EXTRA_ENTITIES
+            allowed = self._get_plan_entities(binding_id) | READONLY_EXTRA_ENTITIES
             states = [
                 _serialize_state(st)
                 for st in self._hass.states.async_all()
@@ -437,11 +439,22 @@ class RelayCommandDispatcher:
             if url_path != "house3d-data":
                 self._error(stream_id, msg_id, "forbidden", "Only house3d-data is accessible")
                 return
-            self._result(stream_id, msg_id, self._get_lovelace_payload())
+            self._result(stream_id, msg_id, self._get_lovelace_payload(binding_id))
+            return
+
+        if msg_type == "house3d/plan/list":
+            plans = self._list_plans(binding_id) if self._list_plans is not None else []
+            self._result(stream_id, msg_id, {"plans": plans})
             return
 
         if msg_type == "house3d/plan/get":
-            self._result(stream_id, msg_id, self._get_plan_payload())
+            raw_pid = msg.get("plan_id")
+            plan_id = raw_pid if isinstance(raw_pid, str) and raw_pid.strip() else None
+            payload = self._get_plan_payload(binding_id, plan_id)
+            if payload is None:
+                self._error(stream_id, msg_id, "forbidden", "Requested plan is not authorized")
+                return
+            self._result(stream_id, msg_id, payload)
             return
 
         if msg_type == "subscribe_events":
@@ -471,7 +484,7 @@ class RelayCommandDispatcher:
                 return
             data = getattr(event, "data", {}) or {}
             entity_id = data.get("entity_id")
-            allowed = self._get_plan_entities() | READONLY_EXTRA_ENTITIES
+            allowed = self._get_plan_entities(binding_id) | READONLY_EXTRA_ENTITIES
             if entity_id not in allowed:
                 return
             old_state = data.get("old_state")
@@ -497,7 +510,7 @@ class RelayCommandDispatcher:
     async def _handle_call_service(
         self, stream_id: int, binding_id: str, msg_id: Any, msg: dict[str, Any]
     ) -> None:
-        allowed = self._get_plan_entities()
+        allowed = self._get_plan_entities(binding_id)
         try:
             call = validate_service_call(msg, allowed)
         except CommandDeniedError as err:

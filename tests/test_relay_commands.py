@@ -227,9 +227,14 @@ class TestRelayCommandDispatcher(unittest.IsolatedAsyncioTestCase):
 
         disp = RelayCommandDispatcher(
             hass=hass,
-            get_plan_entities=lambda: {"light.living"},
-            get_plan_payload=lambda: {"plan": {"name": "Home"}, "version": "v1"},
-            get_lovelace_payload=lambda: {"views": [], "house3d_plan": {"name": "Home"}, "version": "v1"},
+            get_plan_entities=lambda bid: {"light.living"},
+            get_plan_payload=lambda bid, pid: (
+                {"plan_id": pid or "default", "plan": {"name": "Home"}, "version": "v1"}
+                if pid in (None, "default")
+                else None
+            ),
+            get_lovelace_payload=lambda bid: {"views": [], "house3d_plan": {"name": "Home"}, "version": "v1"},
+            list_plans=lambda bid: [{"id": "default", "name": "Home", "version": "v1", "is_default": True}],
             is_binding_active=lambda bid: active.get(bid, False),
             get_binding_label=lambda bid: "Alice",
             send_response=lambda sid, msg: (sent.append((sid, msg)) or True),
@@ -255,6 +260,15 @@ class TestRelayCommandDispatcher(unittest.IsolatedAsyncioTestCase):
         await disp.handle_message(1, "b1", {"id": 5, "type": "lovelace/config", "url_path": "house3d-data"})
         self.assertTrue(sent[-1][1]["success"])
         self.assertEqual(sent[-1][1]["result"]["house3d_plan"], {"name": "Home"})
+
+        # house3d/plan/list and house3d/plan/get with per-binding authorization
+        await disp.handle_message(1, "b1", {"id": 51, "type": "house3d/plan/list"})
+        self.assertTrue(sent[-1][1]["success"])
+        self.assertEqual(sent[-1][1]["result"]["plans"][0]["id"], "default")
+
+        await disp.handle_message(1, "b1", {"id": 52, "type": "house3d/plan/get", "plan_id": "studio"})
+        self.assertFalse(sent[-1][1]["success"])
+        self.assertEqual(sent[-1][1]["error"]["code"], "forbidden")
 
         # subscribe_events filters state_changed to plan entities only
         await disp.handle_message(1, "b1", {"id": 6, "type": "subscribe_events", "event_type": "state_changed"})

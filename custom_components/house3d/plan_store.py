@@ -1,16 +1,17 @@
-"""Persistent floor-plan storage, legacy migration, and WebSocket commands."""
+"""Persistent multi-plan storage, legacy migration, and WebSocket commands."""
 
 from __future__ import annotations
 
 import hashlib
 import json
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from .const import (
+    DEFAULT_PLAN_ID,
     DOMAIN,
     LEGACY_PLAN_STORAGE_FILE,
     PLAN_STORAGE_KEY,
@@ -52,7 +53,7 @@ def _extract_ha_id(link: Any) -> str | None:
 
 
 def extract_plan_entities(plan: dict[str, Any] | None) -> list[str]:
-    """Return sorted, deduplicated Home Assistant entity IDs referenced by the plan."""
+    """Return sorted, deduplicated Home Assistant entity IDs referenced by one plan."""
     if not isinstance(plan, dict):
         return []
     found: set[str] = set()
@@ -77,6 +78,20 @@ def extract_plan_entities(plan: dict[str, Any] | None) -> list[str]:
                 found.add(eid)
 
     return sorted(found)
+
+
+def _normalize_record(raw: Any) -> dict[str, Any]:
+    if not isinstance(raw, dict):
+        return {"plan": None, "prev": None, "version": None, "saved": None, "by": None}
+    plan = raw.get("plan") if isinstance(raw.get("plan"), dict) else None
+    prev = raw.get("prev") if isinstance(raw.get("prev"), dict) else None
+    return {
+        "plan": plan,
+        "prev": prev,
+        "version": raw.get("version") or plan_version(plan),
+        "saved": raw.get("saved") if isinstance(raw.get("saved"), str) else None,
+        "by": raw.get("by") if isinstance(raw.get("by"), str) else None,
+    }
 
 
 def read_legacy_plan(storage_dir: Path) -> dict[str, Any] | None:
@@ -108,45 +123,125 @@ def read_legacy_plan(storage_dir: Path) -> dict[str, Any] | None:
     }
 
 
+def migrate_v1_to_v2(raw: dict[str, Any] | None) -> dict[str, Any]:
+    """Upgrade a v1 single-plan dict to the v2 multi-plan container."""
+    if isinstance(raw, dict) and isinstance(raw.get("plans"), dict):
+        plans = {
+            str(pid): _normalize_record(rec)
+            for pid, rec in raw["plans"].items()
+            if isinstance(pid, str) and pid
+        }
+        default_id = str(raw.get("default_id") or DEFAULT_PLAN_ID)
+        if default_id not in plans and plans:
+            default_id = next(iter(plans))
+        return {"default_id": default_id, "plans": plans}
+
+    if isinstance(raw, dict) and isinstance(raw.get("plan"), dict):
+        return {
+            "default_id": DEFAULT_PLAN_ID,
+            "plans": {DEFAULT_PLAN_ID: _normalize_record(raw)},
+        }
+
+    return {"default_id": DEFAULT_PLAN_ID, "plans": {}}
+
+
 class PlanStore:
-    """Manages House 3D plan persistence in Home Assistant's .storage directory."""
+    """Manages one or more House 3D floor plans in Home Assistant's .storage directory."""
 
     def __init__(self, hass: HomeAssistant) -> None:
         from homeassistant.helpers.storage import Store
 
         self._hass = hass
-        self._store: Store[dict[str, Any]] = Store(hass, PLAN_STORAGE_VERSION, PLAN_STORAGE_KEY)
-        self._data: dict[str, Any] = {
-            "plan": None,
-            "prev": None,
-            "version": None,
-            "saved": None,
-            "by": None,
-        }
-        self._listeners: list[Callable[[dict[str, Any] | None, list[str]], None]] = []
+        self._store: Store[dict[str, Any]] = Store(
+            hass,
+            PLAN_STORAGE_VERSION,
+            PLAN_STORAGE_KEY,
+            minor_version=1,
+        )
+        self._default_id: str = DEFAULT_PLAN_ID
+        self._plans: dict[str, dict[str, Any]] = {}
+        self._listeners: list[Callable[[str, dict[str, Any] | None, list[str]], None]] = []
+
+    @property
+    def default_id(self) -> str:
+        return self._default_id
+
+    @property
+    def plan_ids(self) -> list[str]:
+        return list(self._plans.keys())
+
+    def _resolve_id(self, plan_id: str | None = None) -> str:
+        if isinstance(plan_id, str) and plan_id.strip():
+            return plan_id.strip()
+        return self._default_id
+
+    def get_record(self, plan_id: str | None = None) -> dict[str, Any]:
+        pid = self._resolve_id(plan_id)
+        return self._plans.get(
+            pid, {"plan": None, "prev": None, "version": None, "saved": None, "by": None}
+        )
 
     @property
     def plan(self) -> dict[str, Any] | None:
-        return self._data.get("plan")
+        return self.get_record().get("plan")
 
     @property
     def version(self) -> str | None:
-        return self._data.get("version")
-
-    @property
-    def saved(self) -> str | None:
-        return self._data.get("saved")
-
-    @property
-    def saved_by(self) -> str | None:
-        return self._data.get("by")
+        return self.get_record().get("version")
 
     @property
     def entities(self) -> list[str]:
-        return extract_plan_entities(self.plan)
+        return self.entities_for(None)
+
+    def entities_for(self, plan_ids: Iterable[str] | None = None) -> list[str]:
+        """Return sorted HA entity IDs across selected plans (all plans when None/empty)."""
+        selected = [pid for pid in (plan_ids or ()) if pid in self._plans]
+        targets = selected if plan_ids else list(self._plans.keys())
+        found: set[str] = set()
+        for pid in targets:
+            rec = self._plans.get(pid)
+            if rec:
+                found.update(extract_plan_entities(rec.get("plan")))
+        return sorted(found)
+
+    def list_plans(
+        self,
+        *,
+        titles: dict[str, str] | None = None,
+        allowed_ids: Iterable[str] | None = None,
+    ) -> list[dict[str, Any]]:
+        """Return lightweight plan summaries without full floor-plan JSON."""
+        title_map = titles or {}
+        all_ids: list[str] = []
+        for pid in list(title_map.keys()) + list(self._plans.keys()):
+            if pid not in all_ids:
+                all_ids.append(pid)
+
+        allowed_set = set(allowed_ids) if allowed_ids else None
+        out: list[dict[str, Any]] = []
+        for pid in all_ids:
+            if allowed_set is not None and pid not in allowed_set:
+                continue
+            rec = self._plans.get(pid) or {}
+            plan_obj = rec.get("plan")
+            name = (
+                title_map.get(pid)
+                or (plan_obj.get("name") if isinstance(plan_obj, dict) else None)
+                or pid
+            )
+            out.append(
+                {
+                    "id": pid,
+                    "name": str(name),
+                    "version": rec.get("version"),
+                    "saved": rec.get("saved"),
+                    "is_default": pid == self._default_id,
+                }
+            )
+        return out
 
     def add_listener(
-        self, callback: Callable[[dict[str, Any] | None, list[str]], None]
+        self, callback: Callable[[str, dict[str, Any] | None, list[str]], None]
     ) -> Callable[[], None]:
         """Subscribe to plan updates. Returns an unsubscribe callable."""
         self._listeners.append(callback)
@@ -157,84 +252,109 @@ class PlanStore:
 
         return _unsub
 
+    async def _async_persist(self) -> None:
+        await self._store.async_save(
+            {"default_id": self._default_id, "plans": self._plans}
+        )
+
     async def async_load(self) -> None:
-        """Load plan from Store, migrating from legacy house3d-data on first run if present."""
+        """Load plans from Store, migrating from v1 or legacy house3d-data if needed."""
         loaded = await self._store.async_load()
-        if isinstance(loaded, dict) and isinstance(loaded.get("plan"), dict):
-            self._data = {
-                "plan": loaded["plan"],
-                "prev": loaded.get("prev") if isinstance(loaded.get("prev"), dict) else None,
-                "version": loaded.get("version") or plan_version(loaded["plan"]),
-                "saved": loaded.get("saved"),
-                "by": loaded.get("by"),
-            }
-            return
+        if isinstance(loaded, dict):
+            upgraded = migrate_v1_to_v2(loaded)
+            self._default_id = upgraded["default_id"]
+            self._plans = upgraded["plans"]
+            if "plans" not in loaded and self._plans:
+                await self._async_persist()
+            if self._plans:
+                return
 
         storage_dir = Path(self._hass.config.path(".storage"))
         migrated = await self._hass.async_add_executor_job(read_legacy_plan, storage_dir)
         if migrated is not None:
-            self._data = migrated
-            await self._store.async_save(self._data)
+            self._default_id = DEFAULT_PLAN_ID
+            self._plans[DEFAULT_PLAN_ID] = migrated
+            await self._async_persist()
             _LOGGER.info(
-                "Migrated existing House 3D plan from %s (version %s)",
+                "Migrated existing House 3D plan from %s into plan '%s' (version %s)",
                 LEGACY_PLAN_STORAGE_FILE,
-                self._data["version"],
+                DEFAULT_PLAN_ID,
+                migrated["version"],
             )
 
-    async def async_save(self, plan: dict[str, Any], by: str | None = None) -> dict[str, Any]:
-        """Persist a new plan, preserving the previous version and notifying listeners."""
+    async def async_save(
+        self,
+        plan: dict[str, Any],
+        *,
+        plan_id: str | None = None,
+        by: str | None = None,
+    ) -> dict[str, Any]:
+        """Persist a plan under plan_id (defaulting to default_id)."""
         if not isinstance(plan, dict):
             raise ValueError("Plan must be a JSON object")
 
-        prev = self._data.get("plan")
+        pid = self._resolve_id(plan_id)
+        prev = self._plans.get(pid, {}).get("plan")
         version = plan_version(plan)
         saved = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
-        self._data = {
+        self._plans[pid] = {
             "plan": plan,
             "prev": prev if isinstance(prev, dict) else None,
             "version": version,
             "saved": saved,
             "by": by,
         }
-        await self._store.async_save(self._data)
+        await self._async_persist()
 
-        entities = self.entities
+        entities = extract_plan_entities(plan)
         for listener in list(self._listeners):
             try:
-                listener(plan, entities)
-            except Exception:  # pragma: no cover - defensive listener isolation
+                listener(pid, plan, entities)
+            except Exception:  # pragma: no cover
                 _LOGGER.exception("Error in House 3D plan update listener")
 
-        return {"version": version, "saved": saved}
+        return {"plan_id": pid, "version": version, "saved": saved}
 
-    def as_payload(self) -> dict[str, Any]:
+    async def async_delete(self, plan_id: str) -> bool:
+        """Delete a stored plan (e.g. when its floor_plan subentry is removed)."""
+        if plan_id not in self._plans:
+            return False
+        self._plans.pop(plan_id, None)
+        if self._default_id == plan_id:
+            self._default_id = next(iter(self._plans), DEFAULT_PLAN_ID)
+        await self._async_persist()
+        return True
+
+    def as_payload(self, plan_id: str | None = None) -> dict[str, Any]:
         """Return the payload for house3d/plan/get."""
+        pid = self._resolve_id(plan_id)
+        rec = self.get_record(pid)
         return {
-            "plan": self._data.get("plan"),
-            "version": self._data.get("version"),
-            "saved": self._data.get("saved"),
-            "by": self._data.get("by"),
+            "plan_id": pid,
+            "plan": rec.get("plan"),
+            "version": rec.get("version"),
+            "saved": rec.get("saved"),
+            "by": rec.get("by"),
         }
 
-    def as_lovelace_payload(self) -> dict[str, Any]:
+    def as_lovelace_payload(self, plan_id: str | None = None) -> dict[str, Any]:
         """Return a lovelace/config-compatible payload for legacy/relay callers."""
+        rec = self.get_record(plan_id)
         return {
             "views": [],
-            "house3d_plan": self._data.get("plan"),
-            "house3d_plan_prev": self._data.get("prev"),
-            "saved": self._data.get("saved"),
-            "by": self._data.get("by"),
-            "version": self._data.get("version"),
+            "house3d_plan": rec.get("plan"),
+            "house3d_plan_prev": rec.get("prev"),
+            "saved": rec.get("saved"),
+            "by": rec.get("by"),
+            "version": rec.get("version"),
         }
 
 
 def get_plan_store(hass: HomeAssistant) -> PlanStore | None:
-    """Return the active PlanStore instance if loaded."""
     return hass.data.get(_PLAN_STORE_KEY)
 
 
 def set_plan_store(hass: HomeAssistant, store: PlanStore | None) -> None:
-    """Store or clear the active PlanStore instance in hass.data."""
     if store is None:
         hass.data.pop(_PLAN_STORE_KEY, None)
     else:
@@ -249,7 +369,31 @@ def async_register_ws_commands(hass: HomeAssistant) -> None:
     import voluptuous as vol
     from homeassistant.components import websocket_api
 
-    @websocket_api.websocket_command({vol.Required("type"): "house3d/plan/get"})
+    from .frontend import collect_plan_subentries
+
+    @websocket_api.websocket_command({vol.Required("type"): "house3d/plan/list"})
+    @websocket_api.async_response
+    async def ws_plan_list(
+        hass: HomeAssistant,
+        connection: websocket_api.ActiveConnection,
+        msg: dict[str, Any],
+    ) -> None:
+        store = get_plan_store(hass)
+        if store is None:
+            connection.send_error(msg["id"], "not_ready", "House 3D integration is not loaded")
+            return
+        titles: dict[str, str] = {}
+        for entry in hass.config_entries.async_entries(DOMAIN):
+            for pid, meta in collect_plan_subentries(entry).items():
+                titles[pid] = meta["title"]
+        connection.send_result(msg["id"], {"plans": store.list_plans(titles=titles)})
+
+    @websocket_api.websocket_command(
+        {
+            vol.Required("type"): "house3d/plan/get",
+            vol.Optional("plan_id"): str,
+        }
+    )
     @websocket_api.async_response
     async def ws_plan_get(
         hass: HomeAssistant,
@@ -260,12 +404,13 @@ def async_register_ws_commands(hass: HomeAssistant) -> None:
         if store is None:
             connection.send_error(msg["id"], "not_ready", "House 3D integration is not loaded")
             return
-        connection.send_result(msg["id"], store.as_payload())
+        connection.send_result(msg["id"], store.as_payload(msg.get("plan_id")))
 
     @websocket_api.websocket_command(
         {
             vol.Required("type"): "house3d/plan/save",
             vol.Required("plan"): dict,
+            vol.Optional("plan_id"): str,
         }
     )
     @websocket_api.require_admin
@@ -280,9 +425,14 @@ def async_register_ws_commands(hass: HomeAssistant) -> None:
             connection.send_error(msg["id"], "not_ready", "House 3D integration is not loaded")
             return
         user_name = connection.user.name if connection.user else None
-        result = await store.async_save(msg["plan"], by=user_name)
+        result = await store.async_save(
+            msg["plan"],
+            plan_id=msg.get("plan_id"),
+            by=user_name,
+        )
         connection.send_result(msg["id"], result)
 
+    websocket_api.async_register_command(hass, ws_plan_list)
     websocket_api.async_register_command(hass, ws_plan_get)
     websocket_api.async_register_command(hass, ws_plan_save)
     hass.data[_WS_REGISTERED_KEY] = True

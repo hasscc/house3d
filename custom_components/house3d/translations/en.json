@@ -3,18 +3,11 @@
     "step": {
       "user": {
         "title": "Set up House 3D",
-        "description": "Install the House 3D web interface in Home Assistant. Remote relay access is optional and can be toggled at any time.",
+        "description": "Install the House 3D web interface with a default floor plan. You can add more floor plans and WeChat bindings as subentries afterwards.",
         "data": {
-          "show_in_sidebar": "Show House 3D in sidebar",
-          "panel_title": "Sidebar title",
-          "panel_icon": "Sidebar icon",
-          "panel_path": "Panel URL path",
           "relay_enabled": "Enable remote relay access"
         }
       }
-    },
-    "error": {
-      "invalid_panel_path": "Panel URL path must start with a letter or digit and contain only lowercase letters, digits, hyphens, or underscores."
     },
     "abort": {
       "already_configured": "House 3D is already configured."
@@ -24,21 +17,48 @@
     "step": {
       "init": {
         "title": "House 3D options",
-        "description": "Configure the sidebar panel and remote relay setting.",
+        "description": "Toggle remote relay access. Individual floor plan sidebar settings are managed on each floor plan subentry.",
         "data": {
-          "show_in_sidebar": "Show House 3D in sidebar",
-          "panel_title": "Sidebar title",
-          "panel_icon": "Sidebar icon",
-          "panel_path": "Panel URL path",
           "relay_enabled": "Enable remote relay access"
         }
       }
-    },
-    "error": {
-      "invalid_panel_path": "Panel URL path must start with a letter or digit and contain only lowercase letters, digits, hyphens, or underscores."
     }
   },
   "config_subentries": {
+    "floor_plan": {
+      "entry_type": "Floor plan",
+      "initiate_flow": {
+        "user": "Add floor plan",
+        "reconfigure": "Configure floor plan"
+      },
+      "step": {
+        "user": {
+          "title": "Add floor plan",
+          "description": "Create a new floor plan with its own sidebar entry.",
+          "data": {
+            "panel_title": "Sidebar title",
+            "show_in_sidebar": "Show in sidebar",
+            "panel_icon": "Sidebar icon",
+            "panel_path": "Panel URL path"
+          }
+        },
+        "reconfigure": {
+          "title": "Configure floor plan",
+          "description": "Update the sidebar entry for this floor plan.",
+          "data": {
+            "panel_title": "Sidebar title",
+            "show_in_sidebar": "Show in sidebar",
+            "panel_icon": "Sidebar icon",
+            "panel_path": "Panel URL path"
+          }
+        }
+      },
+      "error": {
+        "title_required": "Please enter a title.",
+        "invalid_panel_path": "Panel URL path must start with a letter or digit and contain only lowercase letters, digits, hyphens, or underscores.",
+        "duplicate_panel_path": "Another floor plan already uses this panel URL path."
+      }
+    },
     "wechat_binding": {
       "entry_type": "WeChat binding",
       "initiate_flow": {
@@ -62,7 +82,15 @@
           "menu_options": {
             "attach_device": "Add another device (same WeChat account)",
             "renew": "Renew subscription",
+            "select_plans": "Visible floor plans",
             "rotate_key": "Reset encryption key"
+          }
+        },
+        "select_plans": {
+          "title": "Visible floor plans",
+          "description": "Select which floor plans this WeChat binding can view and control. Leave all unchecked to allow every floor plan.",
+          "data": {
+            "plan_ids": "Allowed floor plans"
           }
         },
         "attach_device": {

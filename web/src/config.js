@@ -122,13 +122,18 @@ export function levelsOf(raw) {
 export async function loadRawConfig() {
   const boot = window.__HOUSE_BOOT__;
   if (boot?.config) return boot.config;
-  // house3d: the plan saved in Home Assistant wins over the bundled one (unless ?plan= asks).
-  if (!new URLSearchParams(location.search).get('plan')) {
-    const stored = await loadStoredPlan();
-    if (stored) return stored;
+  const requested = new URLSearchParams(location.search).get('plan');
+  // house3d: check Home Assistant storage first (including multi-plan ?plan=<plan_id>).
+  const stored = await loadStoredPlan(requested);
+  if (stored) return stored;
+  const fallback = (boot?.plan !== 'custom' && boot?.plan) || 'demo';
+  const plan = requested || fallback;
+  let res = await fetch(`./plans/${plan}.json`, { cache: 'no-cache' }); // HA serves /local with a 31-day cache
+  // A freshly created HA floor-plan subentry (?plan=plan_xxxx) has no bundled static file yet:
+  // start it from the bundled fallback plan so the user can edit and save immediately.
+  if (!res.ok && requested && requested !== fallback) {
+    res = await fetch(`./plans/${fallback}.json`, { cache: 'no-cache' });
   }
-  const plan = (boot?.plan !== 'custom' && boot?.plan) || new URLSearchParams(location.search).get('plan') || 'demo';
-  const res = await fetch(`./plans/${plan}.json`, { cache: 'no-cache' }); // HA serves /local with a 31-day cache
   if (!res.ok) throw new ConfigError(`Plan "${plan}" not found (HTTP ${res.status})`);
   try {
     return await res.json();
