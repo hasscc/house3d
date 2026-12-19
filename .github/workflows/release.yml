@@ -33,7 +33,9 @@ jobs:
         run: node --test test/*.test.js
 
       - name: Run integration unit tests
-        run: python3 -m unittest discover -s tests -p "test_*.py" -v
+        run: |
+          python3 -m pip install --quiet PyNaCl
+          python3 -m unittest discover -s tests -p "test_*.py" -v
 
       - name: Build and package HACS zip
         run: sh tools/build_integration.sh --ci --zip house3d.zip
