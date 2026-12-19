@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-from .const import DOMAIN, MIN_HA_VERSION
+from .const import CONF_RELAY_ENABLED, DOMAIN, MIN_HA_VERSION
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -31,10 +31,17 @@ def is_supported_ha_version(current: str, minimum: str = MIN_HA_VERSION) -> bool
         return _parts(current) >= _parts(minimum)
 
 
+def _is_relay_enabled(entry: Any) -> bool:
+    merged = {**(getattr(entry, "data", None) or {}), **(getattr(entry, "options", None) or {})}
+    return bool(merged.get(CONF_RELAY_ENABLED, False))
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up House 3D from a config entry."""
+    from homeassistant.const import Platform
     from homeassistant.exceptions import ConfigEntryError
 
+    from .coordinator import House3DRelayRuntime, create_status_coordinator
     from .frontend import async_register_static_files, async_sync_panel
     from .plan_store import PlanStore, async_register_ws_commands, set_plan_store
 
@@ -53,29 +60,67 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await async_register_static_files(hass)
     await async_sync_panel(hass, entry)
 
-    entry.async_on_unload(entry.add_update_listener(_async_options_updated))
+    relay_runtime = House3DRelayRuntime(hass, entry, plan_store)
+    coordinator = create_status_coordinator(hass, relay_runtime)
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {
         "plan_store": plan_store,
+        "relay_runtime": relay_runtime,
+        "coordinator": coordinator,
     }
+
+    if _is_relay_enabled(entry):
+        try:
+            await relay_runtime.async_start()
+            await coordinator.async_refresh()
+        except Exception as err:
+            _LOGGER.warning("House 3D relay failed to start on setup: %s", err)
+
+    await hass.config_entries.async_forward_entry_setups(entry, [Platform.SENSOR])
+    entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
     return True
 
 
-async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Apply panel option updates in place without reloading the parent entry."""
+async def _async_entry_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Handle options or subentry updates in place without reloading the parent entry."""
     from .frontend import async_sync_panel
 
     await async_sync_panel(hass, entry)
 
+    entry_data = hass.data.get(DOMAIN, {}).get(entry.entry_id) or {}
+    relay_runtime = entry_data.get("relay_runtime")
+    coordinator = entry_data.get("coordinator")
+    if relay_runtime is None:
+        return
+
+    want_relay = _is_relay_enabled(entry)
+    if want_relay and not relay_runtime.is_running:
+        try:
+            await relay_runtime.async_start()
+            if coordinator is not None:
+                await coordinator.async_refresh()
+        except Exception as err:
+            _LOGGER.warning("Failed to enable House 3D relay: %s", err)
+    elif not want_relay and relay_runtime.is_running:
+        await relay_runtime.async_stop()
+    elif relay_runtime.is_running:
+        await relay_runtime.async_handle_subentries_changed()
+
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a House 3D config entry."""
+    from homeassistant.const import Platform
+
     from .frontend import async_unregister_panel
     from .plan_store import set_plan_store
 
+    unload_ok = await hass.config_entries.async_unload_platforms(entry, [Platform.SENSOR])
+
+    domain_data = hass.data.get(DOMAIN)
+    entry_data = domain_data.pop(entry.entry_id, None) if isinstance(domain_data, dict) else None
+    if isinstance(entry_data, dict) and entry_data.get("relay_runtime") is not None:
+        await entry_data["relay_runtime"].async_stop()
+
     await async_unregister_panel(hass)
     set_plan_store(hass, None)
-    domain_data = hass.data.get(DOMAIN)
-    if isinstance(domain_data, dict):
-        domain_data.pop(entry.entry_id, None)
-    return True
+    return unload_ok

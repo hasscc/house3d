@@ -37,5 +37,92 @@
     "error": {
       "invalid_panel_path": "面板路径须以小写字母或数字开头，仅支持小写字母、数字、连字符或下划线。"
     }
+  },
+  "config_subentries": {
+    "wechat_binding": {
+      "entry_type": "微信绑定",
+      "initiate_flow": {
+        "user": "添加微信绑定",
+        "reconfigure": "管理绑定"
+      },
+      "step": {
+        "user": {
+          "title": "添加微信绑定",
+          "description": "为此绑定填写一个标签，然后在微信小程序内扫码完成绑定。",
+          "data": {
+            "label": "标签"
+          }
+        },
+        "scan_qr": {
+          "title": "请在小程序内扫码",
+          "description": "绑定标签：**{label}**\n\n{qr_image}\n\n请打开 House 3D 微信小程序并在 5 分钟内扫描此二维码（请勿截图转发）。扫码完成后点击「提交」。"
+        },
+        "reconfigure": {
+          "title": "管理微信绑定",
+          "menu_options": {
+            "attach_device": "添加一台设备（同一微信）",
+            "renew": "续费",
+            "rotate_key": "重置密钥"
+          }
+        },
+        "attach_device": {
+          "title": "添加一台设备",
+          "description": "请使用同一微信号的另一台手机扫描此二维码（**{label}**）：\n\n{qr_image}\n\n扫码完成后点击「提交」。"
+        },
+        "renew": {
+          "title": "套餐与续费",
+          "description": "当前套餐：**{plan}**\n本月已用：**{used_mb} MB**\n到期日：**{expiry}**\n\n点击「提交」生成续费链接。"
+        },
+        "renew_pay": {
+          "title": "完成支付",
+          "description": "请打开以下链接完成续费：\n\n{pay_url}\n\n支付完成后点击「提交」实时查单。"
+        },
+        "renew_order_no": {
+          "title": "输入订单号查单",
+          "description": "暂未自动匹配到付款记录，请输入订单号手动核验。",
+          "data": {
+            "order_no": "订单号"
+          }
+        },
+        "rotate_key": {
+          "title": "重置加密密钥",
+          "description": "重置 **{label}** 的密钥会立即断开该绑定下所有已连接手机，所有设备均需重新扫码。点击「提交」确认重置。"
+        }
+      },
+      "error": {
+        "label_required": "请输入标签。",
+        "relay_request_failed": "无法连接中继服务，请稍后重试。",
+        "pairing_pending": "尚未检测到扫码，请在小程序内扫码后再次点击「提交」。",
+        "payment_pending": "款项尚未到账，请稍后再试。",
+        "payment_not_found": "未找到匹配的已支付订单。",
+        "order_no_required": "请输入订单号。",
+        "rotation_failed": "密钥重置失败，请检查中继连接或修复提示。"
+      },
+      "abort": {
+        "relay_not_enabled": "远程中继未启用，请先在 House 3D 选项中启用远程中继访问。",
+        "already_bound": "该绑定已添加完成。",
+        "device_attached": "设备配对码已结束。",
+        "renew_success": "续费成功。",
+        "relay_request_failed": "无法连接中继服务。"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "binding_status": { "name": "状态" },
+      "binding_plan": { "name": "套餐" },
+      "binding_usage_mb": { "name": "本月已用流量" },
+      "binding_expires_at": { "name": "到期日" }
+    }
+  },
+  "issues": {
+    "relay_binding_repair": {
+      "title": "House 3D 中继绑定需要处理（{binding_id}）",
+      "description": "绑定 `{binding_id}` 因 `{reason}` 已暂停接入。请在该绑定的「管理绑定」中重置密钥，或直接删除该子条目以撤销。"
+    },
+    "relay_revoke_failed": {
+      "title": "House 3D 中继撤销待确认（{binding_id}）",
+      "description": "绑定 `{binding_id}` 的本地授权已立即撤销，但通知中继服务器失败，系统将继续自动重试。"
+    }
   }
 }

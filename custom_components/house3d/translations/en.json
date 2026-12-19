@@ -37,5 +37,92 @@
     "error": {
       "invalid_panel_path": "Panel URL path must start with a letter or digit and contain only lowercase letters, digits, hyphens, or underscores."
     }
+  },
+  "config_subentries": {
+    "wechat_binding": {
+      "entry_type": "WeChat binding",
+      "initiate_flow": {
+        "user": "Add WeChat binding",
+        "reconfigure": "Manage binding"
+      },
+      "step": {
+        "user": {
+          "title": "Add WeChat binding",
+          "description": "Give this binding a label, then scan the QR code inside the House 3D mini program.",
+          "data": {
+            "label": "Label"
+          }
+        },
+        "scan_qr": {
+          "title": "Scan QR code in mini program",
+          "description": "Binding label: **{label}**\n\n{qr_image}\n\nOpen the House 3D WeChat mini program and scan this code within 5 minutes. Do not forward screenshots. Click Submit after scanning."
+        },
+        "reconfigure": {
+          "title": "Manage WeChat binding",
+          "menu_options": {
+            "attach_device": "Add another device (same WeChat account)",
+            "renew": "Renew subscription",
+            "rotate_key": "Reset encryption key"
+          }
+        },
+        "attach_device": {
+          "title": "Add another device",
+          "description": "Scan with another phone logged into the same WeChat account (**{label}**):\n\n{qr_image}\n\nClick Submit when done."
+        },
+        "renew": {
+          "title": "Subscription & renewal",
+          "description": "Current plan: **{plan}**\nUsed this month: **{used_mb} MB**\nExpires: **{expiry}**\n\nClick Submit to generate a renewal link."
+        },
+        "renew_pay": {
+          "title": "Complete payment",
+          "description": "Open the payment link to complete renewal:\n\n{pay_url}\n\nAfter paying, click Submit to verify payment status."
+        },
+        "renew_order_no": {
+          "title": "Verify with order number",
+          "description": "Payment was not matched automatically. Enter the order number to verify manually.",
+          "data": {
+            "order_no": "Order number"
+          }
+        },
+        "rotate_key": {
+          "title": "Reset encryption key",
+          "description": "Resetting the key for **{label}** immediately disconnects all currently connected phones under this binding. Every phone will need to scan a new QR code. Click Submit to confirm."
+        }
+      },
+      "error": {
+        "label_required": "Please enter a label.",
+        "relay_request_failed": "Could not reach the relay service. Please try again.",
+        "pairing_pending": "Scan not detected yet. Please scan in the mini program and click Submit again.",
+        "payment_pending": "Payment has not arrived yet. Please try again in a moment.",
+        "payment_not_found": "No matching paid order was found.",
+        "order_no_required": "Please enter the order number.",
+        "rotation_failed": "Key rotation failed. Please check the tunnel connection or repair notices."
+      },
+      "abort": {
+        "relay_not_enabled": "Remote relay access is not enabled. Enable it in House 3D options first.",
+        "already_bound": "This binding has already been added.",
+        "device_attached": "Device pairing code finished.",
+        "renew_success": "Subscription renewed successfully.",
+        "relay_request_failed": "Could not reach the relay service."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "binding_status": { "name": "Status" },
+      "binding_plan": { "name": "Plan" },
+      "binding_usage_mb": { "name": "Monthly usage" },
+      "binding_expires_at": { "name": "Expires" }
+    }
+  },
+  "issues": {
+    "relay_binding_repair": {
+      "title": "House 3D relay binding needs attention ({binding_id})",
+      "description": "Binding `{binding_id}` is frozen because of `{reason}`. Open the binding's Manage menu to reset its encryption key, or delete the subentry to revoke it."
+    },
+    "relay_revoke_failed": {
+      "title": "House 3D relay revocation pending ({binding_id})",
+      "description": "Local access for binding `{binding_id}` has been revoked, but notifying the relay server failed. House 3D will keep retrying automatically."
+    }
   }
 }

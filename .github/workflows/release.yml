@@ -34,7 +34,7 @@ jobs:
 
       - name: Run integration unit tests
         run: |
-          python3 -m pip install --quiet PyNaCl
+          python3 -m pip install --quiet PyNaCl segno
           python3 -m unittest discover -s tests -p "test_*.py" -v
 
       - name: Build and package HACS zip
