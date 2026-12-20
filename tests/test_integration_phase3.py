@@ -57,13 +57,17 @@ class TestPhase3Glue(unittest.TestCase):
         self.assertTrue(uri.startswith("data:image/svg+xml;base64,"))
         svg = base64.b64decode(uri.split(",", 1)[1]).decode("utf-8")
         self.assertIn("<svg", svg)
+        # Ensure explicit white background & black foreground for HA dark mode readability
+        self.assertIn('fill="#fff"', svg.lower())
+        self.assertIn('stroke="#000"', svg.lower())
 
     def test_sensor_formatters(self) -> None:
         bytes_to_mb_floor, format_expiry_date = _load_sensor_helpers()
-        self.assertEqual(bytes_to_mb_floor(0), 0)
-        self.assertEqual(bytes_to_mb_floor(1024 * 1024 - 1), 0)
-        self.assertEqual(bytes_to_mb_floor(1024 * 1024), 1)
-        self.assertEqual(bytes_to_mb_floor(300 * 1024 * 1024 + 500), 300)
+        self.assertEqual(bytes_to_mb_floor(0), 0.0)
+        self.assertEqual(bytes_to_mb_floor(512 * 1024), 0.5)
+        self.assertEqual(bytes_to_mb_floor(1024 * 1024 - 1), 0.99)
+        self.assertEqual(bytes_to_mb_floor(1024 * 1024), 1.0)
+        self.assertEqual(bytes_to_mb_floor(300 * 1024 * 1024 + 500), 300.0)
         self.assertIsNone(format_expiry_date(None))
         self.assertIsNotNone(format_expiry_date(1800000000))
 
