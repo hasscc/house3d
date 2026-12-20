@@ -8,6 +8,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+try:
+    from homeassistant.core import callback as ha_callback
+except ImportError:  # pragma: no cover - unit tests without HA installed
+    def ha_callback(func: Callable[..., Any]) -> Callable[..., Any]:
+        return func
+
 _LOGGER = logging.getLogger(__name__)
 
 ALLOWED_DOMAINS = frozenset(
@@ -479,6 +485,7 @@ class RelayCommandDispatcher:
     def _handle_subscribe_state_changed(
         self, stream_id: int, binding_id: str, msg_id: Any
     ) -> None:
+        @ha_callback
         def _on_state_event(event: Any) -> None:
             if not self._is_binding_active(binding_id):
                 return

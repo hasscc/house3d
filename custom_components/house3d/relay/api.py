@@ -138,7 +138,7 @@ class RelayAPIClient:
         return await self._request("GET", "/api/nodes/self/status")
 
     async def create_checkout(self, binding_id: str) -> dict[str, Any]:
-        """POST /api/billing/checkout -> {intent_id, pay_url, expires_at}."""
+        """POST /api/billing/checkout -> {intent_id, custom_order_id, checkout_url, expires_at}."""
         return await self._request(
             "POST",
             "/api/billing/checkout",

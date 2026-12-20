@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 import random
+import threading
 import uuid
 from collections import deque
 from collections.abc import Awaitable, Callable
@@ -97,6 +98,7 @@ class TunnelMultiplexer:
         self._control_queue: deque[bytes] = deque()
         self._rr_streams: deque[int] = deque()
         self._tx_ready = asyncio.Event()
+        self._tx_lock = threading.RLock()
         self._closed = False
 
     @property
@@ -114,9 +116,24 @@ class TunnelMultiplexer:
             return
         ctx.unsubscribers.append(unsub)
 
+    def _signal_tx_ready(self) -> None:
+        loop = self._loop or self._try_running_loop()
+        if loop is not None:
+            try:
+                running = asyncio.get_running_loop()
+            except RuntimeError:
+                running = None
+            if running is loop:
+                self._tx_ready.set()
+            else:
+                loop.call_soon_threadsafe(self._tx_ready.set)
+        else:
+            self._tx_ready.set()
+
     def _enqueue_control(self, frame: bytes) -> None:
-        self._control_queue.append(frame)
-        self._tx_ready.set()
+        with self._tx_lock:
+            self._control_queue.append(frame)
+        self._signal_tx_ready()
 
     def send_control(self, frame_type: FrameType, body: dict[str, Any] | None = None) -> None:
         """Queue a node-level control frame (stream_id=0) with highest priority."""
@@ -124,22 +141,29 @@ class TunnelMultiplexer:
 
     def send_app_json(self, stream_id: int, message: dict[str, Any]) -> bool:
         """Encrypt and enqueue a JSON HA message on an established stream."""
-        ctx = self._streams.get(stream_id)
-        if ctx is None or ctx.lifecycle != StreamLifecycle.ACTIVE:
-            return False
-        if ctx.session.state != SessionState.ESTABLISHED:
-            return False
         raw = json.dumps(message, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-        try:
-            ciphertext = ctx.session.encrypt(raw)
-        except E2EEError as err:
-            _LOGGER.warning("Encrypt failed on stream %s: %s", stream_id, err)
-            self.close_stream(stream_id, CLOSE_PROTOCOL_ERROR)
-            return False
-        self._enqueue_stream_ciphertext(ctx, ciphertext)
+        with self._tx_lock:
+            ctx = self._streams.get(stream_id)
+            if ctx is None or ctx.lifecycle != StreamLifecycle.ACTIVE:
+                return False
+            if ctx.session.state != SessionState.ESTABLISHED:
+                return False
+            try:
+                ciphertext = ctx.session.encrypt(raw)
+            except E2EEError as err:
+                _LOGGER.warning("Encrypt failed on stream %s: %s", stream_id, err)
+                self.close_stream(stream_id, CLOSE_PROTOCOL_ERROR)
+                return False
+            self._enqueue_stream_ciphertext_locked(ctx, ciphertext)
+        self._signal_tx_ready()
         return True
 
     def _enqueue_stream_ciphertext(self, ctx: StreamContext, ciphertext: bytes) -> None:
+        with self._tx_lock:
+            self._enqueue_stream_ciphertext_locked(ctx, ciphertext)
+        self._signal_tx_ready()
+
+    def _enqueue_stream_ciphertext_locked(self, ctx: StreamContext, ciphertext: bytes) -> None:
         msg_seq = ctx.tx_msg_seq
         ctx.tx_msg_seq = (ctx.tx_msg_seq + 1) & 0xFFFFFFFF
         try:
@@ -152,30 +176,30 @@ class TunnelMultiplexer:
         ctx.tx_queue.extend(frames)
         if was_empty and ctx.stream_id not in self._rr_streams:
             self._rr_streams.append(ctx.stream_id)
-        self._tx_ready.set()
 
     def pop_next_outbound(self) -> bytes | None:
         """Fair scheduler: control frames first, then round-robin one DATA chunk per stream."""
-        if self._control_queue:
-            frame = self._control_queue.popleft()
-            if not self._control_queue and not self._rr_streams:
-                self._tx_ready.clear()
-            return frame
+        with self._tx_lock:
+            if self._control_queue:
+                frame = self._control_queue.popleft()
+                if not self._control_queue and not self._rr_streams:
+                    self._tx_ready.clear()
+                return frame
 
-        while self._rr_streams:
-            sid = self._rr_streams.popleft()
-            ctx = self._streams.get(sid)
-            if ctx is None or not ctx.tx_queue:
-                continue
-            frame = ctx.tx_queue.popleft()
-            if ctx.tx_queue:
-                self._rr_streams.append(sid)
-            if not self._control_queue and not self._rr_streams:
-                self._tx_ready.clear()
-            return frame
+            while self._rr_streams:
+                sid = self._rr_streams.popleft()
+                ctx = self._streams.get(sid)
+                if ctx is None or not ctx.tx_queue:
+                    continue
+                frame = ctx.tx_queue.popleft()
+                if ctx.tx_queue:
+                    self._rr_streams.append(sid)
+                if not self._control_queue and not self._rr_streams:
+                    self._tx_ready.clear()
+                return frame
 
-        self._tx_ready.clear()
-        return None
+            self._tx_ready.clear()
+            return None
 
     async def next_outbound(self) -> bytes:
         """Wait until an outbound frame is available and return it."""
@@ -187,38 +211,44 @@ class TunnelMultiplexer:
 
     def close_stream(self, stream_id: int, code: int = CLOSE_NORMAL, *, notify_peer: bool = True) -> None:
         """Destroy a single stream, run its unsubscribers, and optionally send CLOSE."""
-        ctx = self._streams.pop(stream_id, None)
-        if ctx is None:
-            return
-        ctx.lifecycle = StreamLifecycle.CLOSED
-        if ctx.handshake_timer is not None:
-            ctx.handshake_timer.cancel()
-            ctx.handshake_timer = None
-        ctx.session.close()
-        ctx.tx_queue.clear()
-        for unsub in ctx.unsubscribers:
+        with self._tx_lock:
+            ctx = self._streams.pop(stream_id, None)
+            if ctx is None:
+                return
+            ctx.lifecycle = StreamLifecycle.CLOSED
+            if ctx.handshake_timer is not None:
+                ctx.handshake_timer.cancel()
+                ctx.handshake_timer = None
+            ctx.session.close()
+            ctx.tx_queue.clear()
+            unsubs = list(ctx.unsubscribers)
+            ctx.unsubscribers.clear()
+        for unsub in unsubs:
             try:
                 unsub()
             except Exception:  # pragma: no cover - defensive cleanup
                 _LOGGER.exception("Error cleaning up stream %s", stream_id)
-        ctx.unsubscribers.clear()
         if notify_peer:
             self._enqueue_control(encode_json_frame(FrameType.CLOSE, stream_id, {"code": code}))
 
     def close_binding_streams(self, binding_id: str, code: int = CLOSE_REVOKED) -> int:
         """Immediately destroy all active streams belonging to a binding."""
-        sids = [sid for sid, ctx in self._streams.items() if ctx.binding_id == binding_id]
+        with self._tx_lock:
+            sids = [sid for sid, ctx in self._streams.items() if ctx.binding_id == binding_id]
         for sid in sids:
             self.close_stream(sid, code, notify_peer=True)
         return len(sids)
 
     def destroy_all(self) -> None:
         """Destroy every active stream when the tunnel disconnects (do not wait for CLOSE)."""
-        self._closed = True
-        for sid in list(self._streams):
+        with self._tx_lock:
+            self._closed = True
+            sids = list(self._streams)
+            self._control_queue.clear()
+            self._rr_streams.clear()
+            self._tx_ready.clear()
+        for sid in sids:
             self.close_stream(sid, CLOSE_NORMAL, notify_peer=False)
-        self._control_queue.clear()
-        self._rr_streams.clear()
 
     async def handle_frame(self, raw: bytes) -> None:
         """Handle one inbound binary frame from the relay tunnel."""
@@ -460,6 +490,7 @@ class TunnelClient:
                 authorize_open=self._authorize_open,
                 on_app_message=self._on_app_message,
                 on_control_frame=self._on_control_frame,
+                loop=asyncio.get_running_loop(),
             )
             self._mux = mux
             replaced = False
@@ -474,6 +505,7 @@ class TunnelClient:
                     max_msg_size=0,
                 ) as ws:
                     backoff = RECONNECT_MIN_SECONDS
+                    _LOGGER.info("House 3D relay tunnel connected")
                     mux.send_control(
                         FrameType.BINDINGS_SYNC_REQ,
                         {"sync_id": uuid.uuid4().hex},
