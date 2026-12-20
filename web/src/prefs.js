@@ -3,7 +3,7 @@ import { QUALITY } from './three/quality.js';
 
 const LAYOUT_KEY = 'house3d:layout';
 const GFX_KEY = 'house3d.gfx';
-const GROUPS_KEY = 'house3d:hide-groups';
+const GROUPS_KEY = 'house3d:show-groups';
 const GAP_KEY = 'house3d:floor-gap';
 
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -21,11 +21,11 @@ export function setLayoutPin(v) {
   window.dispatchEvent(new Event('house3d:layout'));
 }
 
-let groupsShown = read(GROUPS_KEY) !== '1';
+let groupsShown = read(GROUPS_KEY) === '1';
 export const showGroups = () => groupsShown;
 export function setShowGroups(on) {
   groupsShown = on;
-  write(GROUPS_KEY, on ? null : '1');
+  write(GROUPS_KEY, on ? '1' : null);
   window.dispatchEvent(new Event('house3d:groups'));
 }
 
