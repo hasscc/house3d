@@ -10,6 +10,7 @@ globalThis.document = { documentElement: { classList: { add() {} } }, addEventLi
 
 const { createStore, lightDiff } = await import('../src/store.js');
 const { callsFor, lightReading, lightAbilities } = await import('../src/ha.js');
+const { normalize } = await import('../src/config.js');
 
 const home = (over = {}) => ({
   name: 'test', rooms: [{ id: 'r' }], outdoorTemp: 27, lights: [], acs: [], scenes: [], ...over,
@@ -114,4 +115,50 @@ test('lightAbilities takes what the entity says, and defaults when it says nothi
     lightAbilities({ attributes: { supported_color_modes: ['color_temp', 'brightness'], min_color_temp_kelvin: 2700, max_color_temp_kelvin: 5000 } }),
     { modes: ['color_temp', 'brightness'], min: 2700, max: 5000 });
   assert.deepEqual(lightAbilities(null), { modes: null, min: 2200, max: 6500 });
+});
+
+test('a curtain linked to a cover entity opens, closes and sets position with it', () => {
+  const open = { entity_id: 'cover.bedroom_curtain', state: 'open', attributes: { device_class: 'curtain', current_position: 100 } };
+  const half = { ...open, attributes: { device_class: 'curtain', current_position: 45 } };
+  const closed = { ...open, state: 'closed', attributes: { device_class: 'curtain', current_position: 0 } };
+  assert.deepEqual(lightReading(open), { on: true, position: 1 });
+  assert.deepEqual(lightReading(half), { on: true, position: 0.45 });
+  assert.deepEqual(lightReading(closed), { on: false, position: 0 });
+  assert.deepEqual(callsFor('cover.bedroom_curtain', { on: true }, null, closed),
+    [['cover', 'open_cover', { entity_id: 'cover.bedroom_curtain' }]]);
+  assert.deepEqual(callsFor('cover.bedroom_curtain', { on: false }, null, open),
+    [['cover', 'close_cover', { entity_id: 'cover.bedroom_curtain' }]]);
+  assert.deepEqual(callsFor('cover.bedroom_curtain', { on: true, position: 0.45 }, null, open),
+    [['cover', 'set_cover_position', { entity_id: 'cover.bedroom_curtain', position: 45 }]]);
+  assert.deepEqual(callsFor('cover.bedroom_curtain', { position: 1 }, null, half),
+    [['cover', 'open_cover', { entity_id: 'cover.bedroom_curtain' }]]);
+  assert.deepEqual(callsFor('cover.bedroom_curtain', { position: 0 }, null, half),
+    [['cover', 'close_cover', { entity_id: 'cover.bedroom_curtain' }]]);
+});
+
+test('a curtain is a device with its own motor, simulated when it is not linked', (t) => {
+  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
+  const cfg = normalize({
+    wallHeight: 2.6, rooms: [{ id: 'r', rect: [0, 0, 4, 3] }], acs: [], scenes: [], openings: [], furniture: [],
+    lights: [
+      { id: 'c', name: 'Curtain', room: 'r', type: 'curtain', pos: [2, 0], travel: 5 },
+      { id: 's', name: 'Sheer', room: 'r', type: 'curtain', pos: [2, 0], sheer: true },
+    ],
+  });
+  const [c, s] = cfg.lights;
+  assert.equal(c.device, true);
+  assert.equal(c.dumb, false);
+  assert.deepEqual(c.capabilities, []);
+  assert.equal(c.color, '#ded8cc');
+  assert.equal(c.travel, 5);
+  assert.equal(c.sheer, undefined);
+  assert.equal(s.sheer, true);
+  assert.equal(s.color, '#f7f8fa');
+  const store = createStore(cfg);
+  store.setLight('c', { position: 0.6 });
+  assert.equal(store.state.lights.c.on, true);
+  assert.equal(store.state.lights.c.position, 0.6);
+  store.setLight('c', { position: 0 });
+  assert.equal(store.state.lights.c.on, false);
+  assert.equal(store.state.lights.c.position, 0);
 });

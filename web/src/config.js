@@ -5,7 +5,7 @@ import { vacuumURL } from './vacuum-url.js';
 // know about the apartment comes from this one document, so swapping the file swaps the home.
 
 const LIGHT_TYPES = ['ceiling', 'pendant', 'spots', 'floor', 'table', 'strip',
-  'switch', 'outlet', 'ceilingFan', 'fan', 'tv', 'soundbar', 'speaker', 'appliance', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'vacuum', 'floorFan'];
+  'switch', 'outlet', 'ceilingFan', 'fan', 'tv', 'soundbar', 'speaker', 'appliance', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'vacuum', 'floorFan', 'curtain'];
 // house3d: wall plates (a smart or plain wall switch, a smart plug / outlet) and "dumb" devices
 // (no smart chip of their own: a ceiling fan, a TV, a plain lamp...). A dumb device names the
 // plate (or smart plug) that powers it in "poweredBy"; it shows that plate's on/off state, and
@@ -18,7 +18,7 @@ export const hasFixedColour = (l) => LED_TYPES.includes(l.type) && !(l.type === 
   && !(l.capabilities || []).some((c) => c === 'color' || c === 'temp');
 export const ledState = (l) => (typeof l.led === 'string' && /^#[0-9a-f]{6}$/i.test(l.led)
   ? { color: l.led } : { temp: Number.isFinite(l.led) ? Math.min(6500, Math.max(2200, l.led)) : 3000, color: null });
-export const DEVICE_TYPES = ['ceilingFan', 'fan', 'tv', 'soundbar', 'speaker', 'appliance', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'vacuum', 'floorFan'];
+export const DEVICE_TYPES = ['ceilingFan', 'fan', 'tv', 'soundbar', 'speaker', 'appliance', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'vacuum', 'floorFan', 'curtain'];
 const PLATE_Y = { switch: 1.2, outlet: 0.3 };
 
 // house3d: furniture tops (metres, matching three/furniture.js) that small devices stand on.
@@ -268,7 +268,10 @@ export function normalize(raw, { gap = 0 } = {}) {
   function house3dKind(l) {
     const plate = PLATE_TYPES.includes(l.type);
     const linked = Boolean(l.link?.id || l.tuya?.deviceId);
-    const out = { plate, dumb: !plate && !linked && (Boolean(l.poweredBy) || DEVICE_TYPES.includes(l.type)),
+    // house3d: a curtain has a motor of its own (a cover entity), so an unlinked one is simulated,
+    // not a dumb device that follows a wall plate.
+    const selfSwitched = l.type === 'curtain';
+    const out = { plate, dumb: !plate && !linked && !selfSwitched && (Boolean(l.poweredBy) || DEVICE_TYPES.includes(l.type)),
       device: DEVICE_TYPES.includes(l.type), poweredBy: l.poweredBy || null };
     if (plate) {
       out.capabilities = [];
@@ -282,6 +285,11 @@ export function normalize(raw, { gap = 0 } = {}) {
     if (l.type === 'washer') out.color = l.color || '#9cc8ff';   // running: a cool-lit drum
     if (l.type === 'dryer') out.color = l.color || '#ffb27a';    // running: a warm one
     if (l.type === 'bike') out.color = l.color || '#5dff9a';     // charging: the battery's LEDs
+    if (l.type === 'curtain') {
+      out.color = l.color || (l.sheer ? '#f7f8fa' : '#ded8cc');
+      if (l.sheer) out.sheer = true;
+      if (Number.isFinite(l.travel)) out.travel = Math.max(0.3, Math.min(30, l.travel));
+    }  // the fabric colour
     // Standing on furniture: sit on its top (unless the plan says "ySnap": false).
     if (RESTING[l.type] && l.ySnap !== false) {
       const s = surfaceUnder(l.pos, raw.furniture || [], l.level);

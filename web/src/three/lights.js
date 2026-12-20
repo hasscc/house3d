@@ -6,6 +6,7 @@ import { makeTimerBadge } from './timer.js';
 import { createTVPicture } from './tv-picture.js';
 import { createCar } from './car.js';
 import { createVacuum } from './vacuum.js';
+import { createCurtain } from './curtain.js';
 
 const STOPS = [
   [2200, new THREE.Color('#ff9438')],
@@ -71,6 +72,7 @@ function point(intensity, y, { shadow = true, distance = 0, x = 0, z = 0 } = {})
 const fixtures = {
   car: createCar,
   vacuum: createVacuum,
+  curtain: createCurtain,
   ceiling(cfg, H) {
     const y = cfg.y ?? H - 0.14;
     return {
@@ -500,6 +502,7 @@ function ringMap() {
 
 const tmp = new THREE.Color();
 const PLATE_FACE = { switch: 0.14, outlet: 0.14 }; // halo sits just in front of a wall plate
+const DEFAULT_CURTAIN_TRAVEL = 5;
 
 export class LightUnit {
   constructor(cfg, H) {
@@ -543,6 +546,8 @@ export class LightUnit {
     for (const m of this.glow) m.userData.live = true;  // emissive and colour follow the state
     this.lights = f.lights;
     this.spin = f.spin || null;           // fan blades: turn while powered
+    this.pose = f.pose || null;           // a curtain: drawn open or closed by this.level
+    this.travel = this.pose ? (cfg.travel ?? DEFAULT_CURTAIN_TRAVEL) : 0;
     // ceiling fan pull-strings: powered by its switch, only what is pulled on runs
     this.spinOn = cfg.fanString !== 'off';
     this.lightOn = !(cfg.type === 'ceilingFan' && cfg.lightString === 'off');
@@ -562,9 +567,9 @@ export class LightUnit {
       if (l.target) this.group.add(l.target);
     }
 
-    const [hw, hh, hd, hy] = f.hit;
+    const [hw, hh, hd, hy, hz = 0] = f.hit;
     this.hit = new THREE.Mesh(new THREE.BoxGeometry(hw, hh, hd), new THREE.MeshBasicMaterial());
-    this.hit.position.y = hy;
+    this.hit.position.set(0, hy, hz);
     if (this.robot) this.hit.position.y += cfg.y ?? 0;
     this.hit.visible = false;
     this.hit.userData = { kind: 'light', id: cfg.id };
@@ -599,7 +604,9 @@ export class LightUnit {
 
   apply(state, { instant = false, delay = 0 } = {}) {
     const dimmable = this.cfg.capabilities.includes('brightness');
-    this.goal = state.on ? (dimmable ? state.brightness : 1) : 0;
+    this.goal = this.pose
+      ? (Number.isFinite(state.position) ? state.position : (state.on ? 1 : 0))
+      : (state.on ? (dimmable ? state.brightness : 1) : 0);
     lightColor(state, this.goalColor);
     this.delay = delay;
     if (instant) {
@@ -612,6 +619,10 @@ export class LightUnit {
   }
 
   bump() { this.pulse = 1; }
+
+  stop() {
+    if (this.pose) this.goal = this.level;
+  }
 
   setPicture(url, load, redraw) {
     if (!this.screen) return;
@@ -682,7 +693,12 @@ export class LightUnit {
       }
       return false;
     }
-    this.level += dl * k;
+    if (this.pose) {
+      const maxStep = dt / Math.max(0.2, this.travel || DEFAULT_CURTAIN_TRAVEL);
+      this.level += Math.sign(dl) * Math.min(Math.abs(dl), maxStep);
+    } else {
+      this.level += dl * k;
+    }
     this.hover += dh * (1 - Math.exp(-dt * 14));
     this.pulse *= Math.exp(-dt * 7);
     this.color.lerp(this.goalColor, 1 - Math.exp(-dt * 6));
@@ -691,6 +707,10 @@ export class LightUnit {
   }
 
   write() {
+    if (this.pose) {
+      const x = Math.max(0, Math.min(1, this.level));
+      this.pose(x * x * (3 - 2 * x));
+    }
     const out = this.lightOn ? Math.pow(this.level, 1.5) : 0;
     for (const l of this.lights) {
       l.intensity = l.userData.max * out;

@@ -20,7 +20,8 @@ Every item is centred on `pos` (`[x, z]` metres, x east, z south) and faces +z b
 | `hidden: true` | room | Kept out of the room filter (closets…). |
 | `showHuman: false` | room | Presence sensors in this room draw no figure. |
 | `north` | plan | True north, degrees clockwise from the plan's up. Sunlight follows HA's `sun.sun` (`?sun=az,el` to try a position). |
-| `type` | light | Besides lamps (`ceiling`, `pendant`, `spots`, `floor`, `table`, `strip`): wall plates `switch`, `outlet`; devices `ceilingFan`, `fan`, `floorFan`, `tv`, `soundbar`, `speaker`, `appliance`, `washer`, `dryer`, `fridge`, `bike`, `presence`. |
+| `type` | light | Besides lamps (`ceiling`, `pendant`, `spots`, `floor`, `table`, `strip`): wall plates `switch`, `outlet`; devices `ceilingFan`, `fan`, `floorFan`, `tv`, `soundbar`, `speaker`, `appliance`, `washer`, `dryer`, `fridge`, `bike`, `presence`, `curtain`. |
+| `type: "curtain"`, `length`, `y`, `color`, `sheer`, `travel` | device | A pair of curtains on a rod: off closes them over the opening, on draws them to the sides. Link it to a Home Assistant `cover.*` entity (`open_cover` / `close_cover` / `set_cover_position`, state `open` is on); unlinked it is simulated with a tap or position slider. `length` is the opening width (default 1.6 m), `y` the rod's height, `color` the fabric colour, `travel` the full open/close animation duration in seconds (default 5 s). Set `sheer: true` for a translucent inner-track sheer curtain that pairs cleanly behind a cloth curtain at the same `pos`. |
 | `count` | `spots` | Number of visible lamp heads (1–8, default 3). They share one light source. |
 | `poweredBy: "<item id>"` | device | A dumb device follows that plate's (or smart plug's) on/off; tapping it highlights the plate. |
 | `led` | lamp | What a lamp that can't change colour looks like in 3D: Kelvin (default 3000) or `"#rrggbb"`. |

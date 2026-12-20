@@ -118,6 +118,7 @@ async function boot() {
       onPick: (target) => handlePick(target),
       onAmbiguous: (targets, at, mode) => panel.choose(targets, at, (t) => (mode === 'hold' ? holdTarget(t) : handlePick(t)), {
         onHover: (t) => { if (t?.kind === 'light') world.highlight(t.id, 1.2); },
+        onHold: (t) => holdTarget(t),
       }),
       // house3d: press and hold in 3D = the same detailed controls as holding a tile
       onHold: (target) => holdTarget(target),

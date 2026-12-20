@@ -31,6 +31,7 @@ const ADD_LABELS = {
   room: t('Add a room'), light: t('Add a lamp'), switch: t('Add a switch'), outlet: t('Add an outlet'),
   device: t('Add a device'), ac: t('Add an air conditioner'), door: t('Add a door'), window: t('Add a window'),
   stairs: t('Add stairs'), furniture: t('Add furniture'), opening: t('Add a door or window'), scene: t('Add a scene'),
+  curtain: t('Add a curtain'),
 };
 // Display names only: option values and the names stored in plans stay unchanged.
 const FIXTURE_LABELS = {
@@ -39,6 +40,7 @@ const FIXTURE_LABELS = {
   ceilingFan: t('Ceiling fan'), fan: t('Fan'), tv: t('TV'), soundbar: t('Soundbar'), speaker: t('Speaker'),
   appliance: t('Appliance'), washer: t('Washing machine'), dryer: t('Dryer'), fridge: t('Fridge'),
   presence: t('Presence sensor'), bike: t('Bike'), car: t('Car'), vacuum: t('Robot vacuum'), floorFan: t('Floor fan'),
+  curtain: t('Curtain'),
 };
 const FURNITURE_LABELS = {
   rug: t('Rug'), sofa: t('Sofa'), armchair: t('Armchair'), coffeeTable: t('Coffee table'),
@@ -90,13 +92,14 @@ const closeEditor = () => {
 };
 // house3d: plan symbols for wall plates and devices (lucide icons drawn into the SVG plan).
 const GLYPH_TYPES = ['switch', 'outlet', 'ceilingFan', 'fan', 'tv', 'speaker', 'appliance', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'vacuum', 'floorFan'];
-const FACING_TYPES = ['speaker', 'tv', 'fan', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'vacuum', 'floorFan'];
+const FACING_TYPES = ['speaker', 'tv', 'fan', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'vacuum', 'floorFan', 'curtain'];
 // footprint [width, depth] of devices drawn as boxes on the plan (matches three/lights.js)
 const BOX_TYPES = {
   fridge: () => [0.7, 0.68], washer: () => [0.6, 0.6], dryer: () => [0.6, 0.6], bike: () => [0.62, 1.86], floorFan: () => [0.38, 0.22],
   car: (l) => { const s = l.scale ?? 1; return [2 * s, 5.02 * s]; },
   vacuum: () => [0.46, 0.62],
   tv: (l) => [(l.length ?? 1.25) + 0.03, 0.1], appliance: (l) => [l.length ?? 0.4, l.length ?? 0.4], speaker: () => [0.22, 0.2],
+  curtain: (l) => [l.length ?? 1.6, 0.16],
 }; // drawn with an arrow on the side they face (the soundbar too)
 function planGlyph(name, x, y, size, counterRot = 0) {
   // The icon's shapes are copied into a plain <g> (scaled from lucide's 24-unit box, centred on
@@ -592,6 +595,7 @@ export async function bootEditor(root) {
       ['switch', 'switch', t('Switch'), () => add('light', { type: 'switch' })],
       ['outlet', 'outlet', FIXTURE_LABELS.outlet, () => add('light', { type: 'outlet' })],
       ['device', 'appliance', t('Device'), () => add('light', { type: 'ceilingFan' })],
+      ['curtain', 'curtain', FIXTURE_LABELS.curtain, () => add('light', { type: 'curtain' })],
       ['ac', 'ac', t('Air conditioner'), () => add('ac')],
       ['door', 'opening', OPENING_LABELS.door, () => add('opening', { type: 'door' })],
       ['window', 'window', OPENING_LABELS.window, () => add('opening', { type: 'window' })],
@@ -788,7 +792,7 @@ export async function bootEditor(root) {
     } else if (kind === 'light') {
       if (!room) return toast(t('Add a room first'), true);
       const fixture = type || 'ceiling';
-      const names = { switch: 'Wall switch', outlet: 'Outlet', ceilingFan: 'Ceiling fan', bike: 'Bike', car: 'Car', vacuum: 'Robot vacuum', floorFan: 'Floor fan' };
+      const names = { switch: 'Wall switch', outlet: 'Outlet', ceilingFan: 'Ceiling fan', bike: 'Bike', car: 'Car', vacuum: 'Robot vacuum', floorFan: 'Floor fan', curtain: 'Curtain' };
       const base = fixture === 'switch' || fixture === 'outlet' ? fixture : fixture === 'ceiling' ? 'light' : 'device';
       // A plate starts on the room's north wall (it snaps to the nearest wall when moved).
       const pos = fixture === 'switch' || fixture === 'outlet' ? [center[0], room.rect[1]] : freeSpot(room, center);
@@ -1835,7 +1839,16 @@ export async function bootEditor(root) {
         })(),
         row(bind(t('Height (auto if empty)'), number(), { ...optional(item, 'y'), parse: optNum }),
           bind(t('Rotation, °'), number(15), { ...prop(item, 'rot', 0), parse: parseNum })),
-        item.type === 'strip' ? bind(t('Strip length, m'), number(0.1), { ...prop(item, 'length', 1), parse: parseNum }) : null),
+        item.type === 'strip' ? bind(t('Strip length, m'), number(0.1), { ...prop(item, 'length', 1), parse: parseNum }) : null,
+        item.type === 'curtain' ? row(
+          bind(t('Width, m'), number(0.1), { ...prop(item, 'length', 1.6), parse: parseNum }),
+          bind(t('Travel time, s'), Object.assign(number(0.5), { min: '0.5', placeholder: '5' }), { ...optional(item, 'travel'), parse: optNum }),
+          bind(t('Sheer curtain'), h('input', { type: 'checkbox' }), {
+            get: () => Boolean(item.sheer),
+            set: (on) => { if (on) item.sheer = true; else delete item.sheer; },
+            event: 'change',
+          }),
+        ) : null),
       item.type === 'presence' ? presenceSection(item) : null,
       item.type === 'car' ? section(t('Vehicle size'),
         bind(t('Model scale, %'), h('input', { type: 'number', min: 25, max: 200, step: 1, inputmode: 'numeric' }), {
@@ -1888,7 +1901,7 @@ export async function bootEditor(root) {
         h('p.note', ['switch', 'outlet'].includes(item.type)
           ? t('A wall plate. Link it to its Home Assistant switch below to switch it from the dashboard; unlinked, it is a plain switch that only shows which devices it powers. It snaps to the nearest wall of its room.')
           : t('Optional. A device with no smart chip of its own (a plain lamp, a fan, a washer, a fridge) can sit behind a smart plug or a switch either way: link it straight to the plug under “Real device” (its tile and a tap switch the plug), or add an Outlet / Switch item and pick it here (a tap then highlights it). With neither, it is only drawn.'))),
-      ['switch', 'outlet', 'ceilingFan', 'fan', 'tv', 'soundbar', 'speaker', 'appliance', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'vacuum', 'floorFan'].includes(item.type) ? null : section(t('What it can do'),
+      ['switch', 'outlet', 'ceilingFan', 'fan', 'tv', 'soundbar', 'speaker', 'appliance', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'vacuum', 'floorFan', 'curtain'].includes(item.type) ? null : section(t('What it can do'),
         h('div.checks',
           bind(t('Dimming'), h('input', { type: 'checkbox' }), { ...cap('brightness'), event: 'change' }),
           bind(t('Colour temperature'), h('input', { type: 'checkbox' }), { ...cap('temp'), event: 'change' }),

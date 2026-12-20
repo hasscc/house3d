@@ -44,6 +44,10 @@ function shortLeft(seconds) {
 
 function lightStatus(cfg, s) {
   if (cfg.type === 'bike') return s.on ? t('Charging') : t('Not charging'); // house3d: its charger's plug
+  if (cfg.type === 'curtain') {
+    const p = Number.isFinite(s.position) ? Math.round(s.position * 100) : (s.on ? 100 : 0);
+    return p <= 0 ? t('Closed') : p >= 100 ? t('Open') : percent(p / 100);
+  }
   if (!s.on) return t('Off');
   // house3d: a ceiling fan runs only what its pull-strings leave on
   if (cfg.type === 'ceilingFan') {
@@ -288,7 +292,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
   function lightTile(cfg) {
     const dimmable = cfg.capabilities.includes('brightness');
     // house3d: an auto-off timer also gives a plain device a sheet (timer sources arrive later)
-    const hasSheet = () => cfg.capabilities.length > 0 || isMedia(cfg) || timerSources.has(cfg.id);
+    const hasSheet = () => cfg.type === 'curtain' || cfg.capabilities.length > 0 || isMedia(cfg) || timerSources.has(cfg.id);
     const sub = h('div.tile-sub');
     // A phone has no room for the button: touching and holding the tile opens the sheet there.
     const more = !isPhone
@@ -309,7 +313,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       const s = state.lights[cfg.id];
       gesture = { x: ev.clientX, y: ev.clientY, start: s.on ? s.brightness : 0, moved: false, step: null };
       el.classList.add('pressed');
-      if (isPhone && hasSheet()) {
+      if (hasSheet()) {
         gesture.hold = setTimeout(() => {
           if (!gesture || gesture.moved) return;
           gesture = null;
@@ -355,7 +359,10 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
         const s = state.lights[cfg.id];
         el.classList.toggle('on', s.on);
         el.style.setProperty('--c', css(lightColor(s, tmp)));
-        el.style.setProperty('--level', s.on ? String(s.brightness) : '0');
+        const level = cfg.type === 'curtain'
+          ? (Number.isFinite(s.position) ? s.position : (s.on ? 1 : 0))
+          : (s.on ? s.brightness : 0);
+        el.style.setProperty('--level', String(level));
         // On a phone the group heading above the tile already names the room.
         const timer = timers.get(cfg.id);
         const status = lightStatus(cfg, s) + (timer ? ` · ${t('off in {time}', { time: shortLeft(timer.left) })}` : '');
@@ -479,8 +486,10 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     if (target.kind === 'group' && !groupsById.has(target.id)) return;
     ui.sheet = target;
     if (target.kind === 'group') groupHooks?.show(groupsById.get(target.id), true);
+    const lcfg = target.kind === 'light' ? store.lightCfg.get(target.id) : null;
     sheetView = target.kind === 'display' ? displaySheet() : target.kind === 'ac' ? acSheet(target.id) : target.kind === 'group' ? groupSheet(target.id)
-      : isMedia(store.lightCfg.get(target.id)) ? mediaSheet(target.id) : lightSheet(target.id);
+      : lcfg?.type === 'curtain' ? curtainSheet(target.id)
+      : isMedia(lcfg) ? mediaSheet(target.id) : lightSheet(target.id);
     // a media player's volume, track and source change without the store knowing: refresh while open
     clearInterval(sheetTimer);
     if (sheetView.live) sheetTimer = setInterval(() => sheetView?.update(), 1000);
@@ -1135,6 +1144,65 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     };
   }
 
+  function curtainSheet(id) {
+    const cfg = store.lightCfg.get(id);
+    const s = () => state.lights[id];
+    const set = (patch) => store.setLight(id, patch);
+    const posOf = () => {
+      const l = s();
+      return Math.round((Number.isFinite(l.position) ? l.position : (l.on ? 1 : 0)) * 100);
+    };
+    const sub = h('div.sheet-sub');
+    const powerBtn = h('button.round.power', { 'aria-label': t('Power'), onclick: () => toggleLight(id) }, icon('power', 21, 2.2));
+    const big = bigNumber('%');
+    const slider = createSlider({
+      min: 0, max: 100, value: posOf(), gradient: DIM_GRADIENT, detent: 5,
+      onInput: (v) => set({ on: v > 0, position: v / 100 }),
+    });
+    const stepPos = (d) => {
+      haptic('tick');
+      const next = clamp(posOf() + d, 0, 100);
+      set({ on: next > 0, position: next / 100 });
+    };
+    const entity = cfg.link?.service === 'homeassistant' ? cfg.link.id : null;
+    const actions = h('div.curtain-actions',
+      h('button.pill', { onclick: () => { haptic('light'); set({ on: false, position: 0 }); } }, t('Closed')),
+      entity?.startsWith('cover.') ? h('button.pill', {
+        onclick: () => {
+          haptic('light');
+          world?.lights.get(id)?.stop();
+          serviceCall('cover', 'stop_cover', {}, entity).catch((e) => toast(e.message || String(e)));
+        },
+      }, t('Stop')) : null,
+      h('button.pill', { onclick: () => { haptic('light'); set({ on: true, position: 0.5 }); } }, '50%'),
+      h('button.pill', { onclick: () => { haptic('light'); set({ on: true, position: 1 }); } }, t('Open')));
+
+    const timerBox = timerSection(id);
+    const nodes = [
+      sheetHead(cfg.name, sub, powerBtn),
+      h('div.readout', big.el),
+      h('div.slider-row',
+        h('button.round', { 'aria-label': t('Close more'), onclick: () => stepPos(-10) }, icon('minus', 18, 2.2)),
+        slider.el,
+        h('button.round', { 'aria-label': t('Open more'), onclick: () => stepPos(10) }, icon('plus', 18, 2.2))),
+      actions,
+      ...(timerBox ? [timerBox.el] : []),
+    ];
+
+    return {
+      nodes,
+      update() {
+        const l = s();
+        const pct = posOf();
+        powerBtn.classList.toggle('on', l.on);
+        timerBox?.update();
+        sub.replaceChildren(roomName.get(cfg.room), ' · ', h('b', lightStatus(cfg, l)));
+        big.set(pct, pct === 0);
+        slider.set(pct);
+      },
+    };
+  }
+
   function lightSheet(id, group = null) {
     const cfg = group ? { ...store.lightCfg.get(id), name: group.name, capabilities: group.caps } : store.lightCfg.get(id);
     const s = group ? group.s : () => state.lights[id];
@@ -1404,23 +1472,47 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     },
     confirmPower,
     setKioskIcon(on) { fullBtn.replaceChildren(icon(on ? 'minimize' : 'maximize', 17)); },
-    /** house3d: a ring of the devices near a touch; `run(target)` gets the one picked. */
-    choose(targets, at, run, { onHover = () => {} } = {}) {
+    /** house3d: a ring of the devices near a touch; `run(target)` gets the one picked, `onHold(target)` on press-and-hold. */
+    choose(targets, at, run, { onHover = () => {}, onHold = null } = {}) {
       const box = card.getBoundingClientRect();
       const cx = at.x - box.left, cy = at.y - box.top;
       const n = targets.length;
       const R = n <= 2 ? 62 : n <= 4 ? 74 : 88;
-      const close = () => { ringEl.classList.add('hidden'); ringEl.replaceChildren(); onHover(null); };
+      let hold = 0;
+      const cancelHold = () => { clearTimeout(hold); hold = 0; };
+      const close = () => { cancelHold(); ringEl.classList.add('hidden'); ringEl.replaceChildren(); onHover(null); };
       const items = targets.slice(0, 8).map((t, i) => {
         const cfg = t.kind === 'ac' ? store.acCfg.get(t.id) : store.lightCfg.get(t.id);
         const a = -Math.PI / 2 + (i * 2 * Math.PI) / Math.min(n, 8);
         const on = t.kind === 'ac' ? state.acs[t.id]?.on : state.lights[t.id]?.on;
         const name = (cfg?.name || t.id).length > 16 ? `${(cfg?.name || t.id).slice(0, 15)}…` : cfg?.name || t.id;
+        let held = false;
         return h(`button.ring-item${on ? '.on' : ''}`, {
           style: { left: `${cx + Math.cos(a) * R}px`, top: `${cy + Math.sin(a) * R}px` },
-          onclick: (e) => { e.stopPropagation(); close(); run(t); },
+          onclick: (e) => {
+            e.stopPropagation();
+            if (held) { held = false; return; }
+            close();
+            run(t);
+          },
+          onpointerdown: (e) => {
+            if (!onHold || e.button !== 0) return;
+            e.stopPropagation();
+            cancelHold();
+            held = false;
+            hold = setTimeout(() => {
+              hold = 0;
+              held = true;
+              haptic('medium');
+              close();
+              onHold(t);
+            }, 420);
+          },
+          onpointerup: cancelHold,
+          onpointercancel: cancelHold,
           onpointerenter: () => onHover(t),
-          onpointerleave: () => onHover(null),
+          onpointerleave: () => { cancelHold(); onHover(null); },
+          oncontextmenu: (e) => e.preventDefault(),
         }, h('span.ring-icon', icon(t.kind === 'ac' ? (cfg?.type === 'thermostat' ? 'thermo' : 'ac') : cfg?.type || 'bulb', 17)), h('span.ring-name', name));
       });
       ringEl.replaceChildren(h('div.ring-dot', { style: { left: `${cx}px`, top: `${cy}px` } }), ...items);

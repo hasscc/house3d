@@ -139,6 +139,14 @@ export function lightReading(s) {
   if (offline(s)) return null;
   const a = s.attributes || {};
   if (s.entity_id?.startsWith('media_player.')) return { on: !['off', 'standby'].includes(s.state) }; // on, idle, playing…
+  if (s.entity_id?.startsWith('cover.')) {
+    const out = { on: ['open', 'opening'].includes(s.state) };
+    if (Number.isFinite(a.current_position)) {
+      out.position = clamp(a.current_position / 100, 0, 1);
+      out.on = out.position > 0 || out.on;
+    }
+    return out;
+  }
   const light = { on: s.state === 'on' };
   if (s.state === 'on' && Number.isFinite(a.brightness)) light.brightness = clamp(a.brightness / 255, 0.05, 1);
   if (a.color_mode === 'color_temp' && Number.isFinite(a.color_temp_kelvin)) {
@@ -231,6 +239,16 @@ export function callsFor(entity, patch, current, stateObj, states = null) {
   if (domain === 'switch' || domain === 'fan' || domain === 'input_boolean' || domain === 'media_player') {
     if (typeof patch.on !== 'boolean') return [];
     return [call(patch.on ? 'turn_on' : 'turn_off')];
+  }
+  if (domain === 'cover') {
+    if (Number.isFinite(patch.position)) {
+      const pos = Math.round(clamp(patch.position, 0, 1) * 100);
+      if (pos === 0) return [call('close_cover')];
+      if (pos === 100) return [call('open_cover')];
+      return [call('set_cover_position', { position: pos })];
+    }
+    if (typeof patch.on !== 'boolean') return [];
+    return [call(patch.on ? 'open_cover' : 'close_cover')];
   }
   if (domain === 'light') {
     if (patch.on === false) return [call('turn_off')];
@@ -379,6 +397,8 @@ export function listDevices({ domains } = {}) {
       out.push({ ...d, kind: 'light', capabilities: [], detail: `${domain} · ${a.device_class || 'on/off'}` });
     } else if (domain === 'media_player') {
       out.push({ ...d, kind: 'light', capabilities: [], detail: `media player · ${a.device_class || 'on/off'}` });
+    } else if (domain === 'cover') {
+      out.push({ ...d, kind: 'light', capabilities: [], detail: `cover · ${a.device_class || 'curtain'}` });
     } else if (domain === 'climate') {
       out.push({ ...d, kind: 'ac', min: a.min_temp, max: a.max_temp, detail: `climate · ${(a.hvac_modes || []).join(', ')}` });
     } else if (domain === 'sensor' && (a.device_class === 'temperature' || ['°C', '°F'].includes(a.unit_of_measurement))) {

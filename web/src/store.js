@@ -25,7 +25,9 @@ export function lightDiff(cur, clean) {
 }
 
 function defaultLight(cfg) {
-  return { on: false, brightness: 0.8, temp: 3000, color: cfg.color || null };
+  const base = { on: false, brightness: 0.8, temp: 3000, color: cfg.color || null };
+  if (cfg.type === 'curtain') base.position = 0;
+  return base;
 }
 
 // house3d: plain lamps (not plates, not dumb devices) are what "all lights" and scenes' "*" mean.
@@ -197,9 +199,18 @@ export function createStore(config) {
   // `white` is the local intent "go back to white": a report that happens to carry a temperature
   // must not clear the colour, or a stale reading undoes a colour the person has just picked.
   function sanitizeLight(id, patch, white = true) {
-    const caps = lightCfg.get(id).capabilities;
+    const cfg = lightCfg.get(id);
+    const caps = cfg.capabilities;
     const out = {};
     if ('on' in patch) out.on = Boolean(patch.on);
+    if (cfg.type === 'curtain') {
+      if (Number.isFinite(patch.position)) {
+        out.position = Math.round(clamp(patch.position, 0, 1) * 100) / 100;
+        if (!('on' in out)) out.on = out.position > 0;
+      } else if ('on' in out && white) {
+        out.position = out.on ? 1 : 0;
+      }
+    }
     if ('brightness' in patch && caps.includes('brightness')) out.brightness = clamp(patch.brightness, 0.05, 1);
     if ('temp' in patch && caps.includes('temp')) {
       const { min, max } = kelvinOf(id);

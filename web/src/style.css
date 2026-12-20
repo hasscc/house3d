@@ -1007,6 +1007,11 @@ html.ios .card.relayout .panel:not(.hidden), html.ios .card.relayout .sheet:not(
 .disp-toggle.follow { flex: none; width: 100%; margin-top: 18px; }
 html.ios .disp-toggle.follow { margin-top: 22px; }
 
+/* house3d: curtain quick presets (Closed / Stop / 50% / Open) under the position slider */
+.curtain-actions { display: flex; gap: 10px; margin-top: 20px; }
+.curtain-actions .pill { flex: 1; text-align: center; padding: 10px 6px; }
+html.ios .curtain-actions { margin-top: 24px; }
+
 /* house3d: header count. Never broken inside a part; stacked in portrait, the label under the number */
 .home-sub .hs-count { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .home-sub .hs-label { white-space: nowrap; }
