@@ -162,3 +162,21 @@ test('a curtain is a device with its own motor, simulated when it is not linked'
   assert.equal(store.state.lights.c.on, false);
   assert.equal(store.state.lights.c.position, 0);
 });
+
+test('car fixtures preserve valid model styles and default unknown ones to su7', () => {
+  const cfg = normalize({
+    wallHeight: 2.6, rooms: [{ id: 'r', rect: [0, 0, 6, 6] }], acs: [], scenes: [], openings: [], furniture: [],
+    lights: [
+      { id: 'c1', name: 'SU7', room: 'r', type: 'car', pos: [2, 2], model: 'su7' },
+      { id: 'c2', name: 'LiONE', room: 'r', type: 'car', pos: [4, 2], model: 'li-one' },
+      { id: 'c3', name: 'MPV', room: 'r', type: 'car', pos: [4, 2], model: 'mpv' },
+      { id: 'c4', name: 'Mini', room: 'r', type: 'car', pos: [2, 4], model: 'mini' },
+      { id: 'c5', name: 'Unknown', room: 'r', type: 'car', pos: [4, 4], model: 'spaceship' },
+    ],
+  });
+  assert.equal(cfg.lights[0].model, 'su7');
+  assert.equal(cfg.lights[1].model, 'li-one');
+  assert.equal(cfg.lights[2].model, 'mpv');
+  assert.equal(cfg.lights[3].model, 'mini');
+  assert.equal(cfg.lights[4].model, 'su7');
+});

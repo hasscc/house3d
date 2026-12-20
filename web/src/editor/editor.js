@@ -3,7 +3,7 @@
 // real devices. On a phone the same pieces are laid out for a finger: the plan fills the
 // screen, the inspector is a sheet from the bottom, pinch zooms and drag pans.
 import './editor.css';
-import { normalize, loadRawConfig, LIGHT_KINDS, FLOOR_KINDS, isLinked, levelsOf, RESTING, surfaceUnder, hasFixedColour, ledState } from '../config.js';
+import { normalize, loadRawConfig, LIGHT_KINDS, FLOOR_KINDS, isLinked, levelsOf, RESTING, surfaceUnder, hasFixedColour, ledState, CAR_STYLES, DEFAULT_CAR_STYLE } from '../config.js';
 import { createWorld } from '../three/world.js';
 import { FURNITURE_TYPES, footprint } from '../three/furniture.js';
 import { h, clamp } from '../ui/dom.js';
@@ -41,6 +41,12 @@ const FIXTURE_LABELS = {
   appliance: t('Appliance'), washer: t('Washing machine'), dryer: t('Dryer'), fridge: t('Fridge'),
   presence: t('Presence sensor'), bike: t('Bike'), car: t('Car'), vacuum: t('Robot vacuum'), floorFan: t('Floor fan'),
   curtain: t('Curtain'),
+};
+const CAR_STYLE_LABELS = {
+  'li-one': t('Li (SUV)'),
+  su7: t('Xiaomi SU7'),
+  mpv: t('MPV'),
+  mini: t('Mini EV'),
 };
 const FURNITURE_LABELS = {
   rug: t('Rug'), sofa: t('Sofa'), armchair: t('Armchair'), coffeeTable: t('Coffee table'),
@@ -96,7 +102,11 @@ const FACING_TYPES = ['speaker', 'tv', 'fan', 'washer', 'dryer', 'fridge', 'pres
 // footprint [width, depth] of devices drawn as boxes on the plan (matches three/lights.js)
 const BOX_TYPES = {
   fridge: () => [0.7, 0.68], washer: () => [0.6, 0.6], dryer: () => [0.6, 0.6], bike: () => [0.62, 1.86], floorFan: () => [0.38, 0.22],
-  car: (l) => { const s = l.scale ?? 1; return [2 * s, 5.02 * s]; },
+  car: (l) => {
+    const s = l.scale ?? 1;
+    const spec = CAR_STYLES[l.model] || CAR_STYLES[DEFAULT_CAR_STYLE];
+    return [spec.width * s, spec.length * s];
+  },
   vacuum: () => [0.46, 0.62],
   tv: (l) => [(l.length ?? 1.25) + 0.03, 0.1], appliance: (l) => [l.length ?? 0.4, l.length ?? 0.4], speaker: () => [0.22, 0.2],
   curtain: (l) => [l.length ?? 1.6, 0.16],
@@ -1577,7 +1587,10 @@ export async function bootEditor(root) {
       field(t('Charging cable connected'), 'plugConnected'), field(t('Charging in progress'), 'charging'),
       field(t('Vehicle powered on'), 'powered', entities),
       h('p.note', t('For a lock entity, unlocked turns on the vehicle lights; locked turns them off. This does not control the lock.')),
-      bind(t('Body colour'), h('input', { type: 'color' }), { ...prop(item, 'color', '#303540'), event: 'change' }));
+      bind(t('Body colour'), h('input', { type: 'color' }), {
+        ...prop(item, 'color', (CAR_STYLES[item.model] || CAR_STYLES[DEFAULT_CAR_STYLE]).defaultColor),
+        event: 'change',
+      }));
   }
 
   function vacuumSection(item) {
@@ -1851,6 +1864,11 @@ export async function bootEditor(root) {
         ) : null),
       item.type === 'presence' ? presenceSection(item) : null,
       item.type === 'car' ? section(t('Vehicle size'),
+        bind(t('Vehicle style'), choice(labeled(Object.keys(CAR_STYLES), CAR_STYLE_LABELS)), {
+          get: () => (item.model && Object.hasOwn(CAR_STYLES, item.model) ? item.model : DEFAULT_CAR_STYLE),
+          set: (v) => { if (v === DEFAULT_CAR_STYLE) delete item.model; else item.model = v; },
+          event: 'change',
+        }),
         bind(t('Model scale, %'), h('input', { type: 'number', min: 25, max: 200, step: 1, inputmode: 'numeric' }), {
           get: () => Math.round((item.scale ?? 1) * 100),
           set: (v) => { item.scale = v / 100; },

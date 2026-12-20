@@ -7,14 +7,16 @@ import { createInterior } from './li-one/interior.js';
 import { createWheels } from './li-one/wheels.js';
 import { createCarMaterials } from './li-one/materials.js';
 import { beltlineYAtZ, bodyHalfWidthAtZ, clamp, flankProfileFactor, CAR_SPECS } from './li-one/specs.js';
+import { buildStylizedCar } from './car-models.js';
 
-// Metres, with +Z forward. Match the rear-quarter surface from the detailed body.
-const portZ = -1.52;
-const portY = 0.905;
+// Default Li ONE charge port & wallbox coordinates (metres, +Z forward).
+const liPortZ = -1.52;
+const liPortY = 0.905;
 const { rockerY } = CAR_SPECS;
-const portV = clamp((portY - rockerY) / (beltlineYAtZ(portZ) - rockerY), 0, 1);
-const portX = -bodyHalfWidthAtZ(portZ) * flankProfileFactor(portV, portZ);
-const POST = [-1.48, -1.96];
+const liPortV = clamp((liPortY - rockerY) / (beltlineYAtZ(liPortZ) - rockerY), 0, 1);
+const liPortX = -bodyHalfWidthAtZ(liPortZ) * flankProfileFactor(liPortV, liPortZ);
+const LI_PORT = [liPortX, liPortY, liPortZ];
+const LI_POST = [-1.48, -1.96];
 
 function curve(points) {
   return new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
@@ -24,11 +26,11 @@ function tubing(path, radius, material, segments = 24) {
   return new THREE.Mesh(new THREE.TubeGeometry(path, segments, radius, 8, false), material);
 }
 
-function createCharging({ paint, glossBlack: trim, tireSidewall: rubber }) {
+function createCharging({ paint, glossBlack: trim, tireSidewall: rubber }, port = LI_PORT, postPos = LI_POST) {
   const root = new THREE.Group();
   root.name = 'EV charging';
-  const [x, z] = POST;
-  const [px, py, pz] = [portX, portY, portZ];
+  const [x, z] = postPos;
+  const [px, py, pz] = port;
   const base = at(box(0.36, 0.075, 0.29, trim, { r: 0.03 }), x, 0, z);
   const post = at(box(0.14, 0.87, 0.15, trim, { r: 0.04 }), x, 0.06, z);
   const caseWhite = mat('#dfe5e8', { rough: 0.45 });
@@ -103,30 +105,48 @@ function createCharging({ paint, glossBlack: trim, tireSidewall: rubber }) {
   };
 }
 
-export function createCar(cfg) {
+function buildLiOne(cfg) {
   const m = createCarMaterials(cfg.color);
-  const parts = [createBody(m), createGreenhouse(m), createWheels(m).group, createInterior(m)];
+  return {
+    parts: [createBody(m), createGreenhouse(m), createWheels(m).group, createInterior(m)],
+    materials: m,
+    halos: [m.drlHalo, m.headlightFlare, m.taillightHalo, m.taillightFlare],
+    port: LI_PORT,
+    post: LI_POST,
+    hit: [2.22, 1.8, CAR_SPECS.length, 0.9],
+  };
+}
+
+export function createCar(cfg) {
+  const style = cfg.model || 'su7';
+  const built = style === 'li-one' ? buildLiOne(cfg) : (buildStylizedCar(style, cfg) || buildStylizedCar('su7', cfg));
+  const { parts, materials: m, port, post, hit, halos = [] } = built;
   for (const part of parts) part.traverse((o) => {
     // Like other fixtures, do not add shadow passes for every small detail.
     o.castShadow = o.receiveShadow = false;
     if (o.material?.transparent) o.userData.noBatch = true;
   });
-  const charging = createCharging(m);
+  const charging = createCharging(m, port, post);
   const setCharging = charging.set;
-  const emitters = [m.drlGlow, m.projectorGlow, m.taillightRed, m.dashboardScreen];
-  const halos = [m.drlHalo, m.headlightFlare, m.taillightHalo, m.taillightFlare];
+  const emitters = [m.drlGlow, m.projectorGlow, m.taillightRed, m.dashboardScreen].filter(Boolean);
   for (const material of emitters) material.userData.live = true;
   charging.set = (connected, active, powered) => {
     setCharging(connected, active);
-    m.drlGlow.color.set(powered ? '#ffffff' : '#3a404a');
-    m.drlGlow.emissiveIntensity = powered ? 3.8 : 0;
-    m.projectorGlow.color.set(powered ? '#ffffff' : '#262b33');
-    m.projectorGlow.emissiveIntensity = powered ? 5.2 : 0;
-    m.taillightRed.color.set(powered ? '#ff222a' : '#4a1015');
-    m.taillightRed.emissiveIntensity = powered ? 3.2 : 0;
-    m.dashboardScreen.emissiveIntensity = powered ? 0.85 : 0;
-    for (const material of halos) material.visible = powered;
+    if (m.drlGlow) {
+      m.drlGlow.color.set(powered ? '#ffffff' : '#3a404a');
+      m.drlGlow.emissiveIntensity = powered ? 3.8 : 0;
+    }
+    if (m.projectorGlow) {
+      m.projectorGlow.color.set(powered ? '#ffffff' : '#262b33');
+      m.projectorGlow.emissiveIntensity = powered ? 5.2 : 0;
+    }
+    if (m.taillightRed) {
+      m.taillightRed.color.set(powered ? '#ff222a' : '#4a1015');
+      m.taillightRed.emissiveIntensity = powered ? 3.2 : 0;
+    }
+    if (m.dashboardScreen) m.dashboardScreen.emissiveIntensity = powered ? 0.85 : 0;
+    for (const halo of halos) halo.visible = powered;
   };
   charging.set(false, false, false);
-  return { parts, glow: [], lights: [], hit: [2.22, 1.8, CAR_SPECS.length, 0.9], charging };
+  return { parts, glow: [], lights: [], hit, charging };
 }

@@ -19,6 +19,13 @@ export const hasFixedColour = (l) => LED_TYPES.includes(l.type) && !(l.type === 
 export const ledState = (l) => (typeof l.led === 'string' && /^#[0-9a-f]{6}$/i.test(l.led)
   ? { color: l.led } : { temp: Number.isFinite(l.led) ? Math.min(6500, Math.max(2200, l.led)) : 3000, color: null });
 export const DEVICE_TYPES = ['ceilingFan', 'fan', 'tv', 'soundbar', 'speaker', 'appliance', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'vacuum', 'floorFan', 'curtain'];
+export const DEFAULT_CAR_STYLE = 'su7';
+export const CAR_STYLES = {
+  su7: { length: 4.99, width: 1.96, height: 1.46, defaultColor: '#4b9cd3' },
+  'li-one': { length: 5.02, width: 2.0, height: 1.76, defaultColor: '#303540' },
+  mpv: { length: 5.15, width: 1.98, height: 1.88, defaultColor: '#e4e7ec' },
+  mini: { length: 3.05, width: 1.52, height: 1.62, defaultColor: '#9ed6c0' },
+};
 const PLATE_Y = { switch: 1.2, outlet: 0.3 };
 
 // house3d: furniture tops (metres, matching three/furniture.js) that small devices stand on.
@@ -285,6 +292,7 @@ export function normalize(raw, { gap = 0 } = {}) {
     if (l.type === 'washer') out.color = l.color || '#9cc8ff';   // running: a cool-lit drum
     if (l.type === 'dryer') out.color = l.color || '#ffb27a';    // running: a warm one
     if (l.type === 'bike') out.color = l.color || '#5dff9a';     // charging: the battery's LEDs
+    if (l.type === 'car') out.model = l.model && Object.hasOwn(CAR_STYLES, l.model) ? l.model : DEFAULT_CAR_STYLE;
     if (l.type === 'curtain') {
       out.color = l.color || (l.sheer ? '#f7f8fa' : '#ded8cc');
       if (l.sheer) out.sheer = true;
