@@ -17,7 +17,7 @@ except ImportError:  # pragma: no cover - unit tests without HA installed
 _LOGGER = logging.getLogger(__name__)
 
 ALLOWED_DOMAINS = frozenset(
-    {"light", "switch", "fan", "climate", "media_player", "vacuum", "scene"}
+    {"light", "switch", "fan", "climate", "media_player", "vacuum", "scene", "cover"}
 )
 FORBIDDEN_SELECTOR_KEYS = frozenset({"area_id", "device_id", "floor_id", "label_id"})
 READONLY_EXTRA_ENTITIES = frozenset({"sun.sun"})
@@ -211,6 +211,13 @@ SERVICE_SCHEMAS: dict[str, dict[str, Callable[[Any], bool]]] = {
     },
     "scene.turn_on": {
         "transition": lambda v: _check_num(v, 0, 300),
+    },
+    "cover.open_cover": {},
+    "cover.close_cover": {},
+    "cover.stop_cover": {},
+    "cover.toggle": {},
+    "cover.set_cover_position": {
+        "position": lambda v: _check_int(v, 0, 100),
     },
 }
 

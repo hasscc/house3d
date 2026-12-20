@@ -86,6 +86,7 @@ class TestServiceValidation(unittest.TestCase):
             "media_player.tv",
             "vacuum.roborock",
             "scene.movie",
+            "cover.living_curtain",
         }
     )
 
@@ -115,6 +116,30 @@ class TestServiceValidation(unittest.TestCase):
             self.ALLOWED,
         )
         self.assertEqual(call2.entity_ids, ["vacuum.roborock"])
+
+        call3 = validate_service_call(
+            {
+                "domain": "cover",
+                "service": "set_cover_position",
+                "target": {"entity_id": "cover.living_curtain"},
+                "service_data": {"position": 50},
+            },
+            self.ALLOWED,
+        )
+        self.assertEqual(call3.entity_ids, ["cover.living_curtain"])
+        self.assertEqual(call3.service_data["position"], 50)
+
+        with self.assertRaises(CommandDeniedError) as ctx:
+            validate_service_call(
+                {
+                    "domain": "cover",
+                    "service": "set_cover_position",
+                    "target": {"entity_id": "cover.living_curtain"},
+                    "service_data": {"position": 101},
+                },
+                self.ALLOWED,
+            )
+        self.assertEqual(ctx.exception.code, "invalid_param")
 
     def test_rule1_reject_entity_outside_plan(self) -> None:
         with self.assertRaises(CommandDeniedError) as ctx:
