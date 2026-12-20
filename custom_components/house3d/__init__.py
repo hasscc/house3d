@@ -10,7 +10,6 @@ from .const import (
     CONF_PANEL_PATH,
     CONF_PANEL_TITLE,
     CONF_PLAN_ID,
-    CONF_RELAY_ENABLED,
     CONF_SHOW_IN_SIDEBAR,
     DEFAULT_PANEL_ICON,
     DEFAULT_PANEL_PATH,
@@ -45,11 +44,6 @@ def is_supported_ha_version(current: str, minimum: str = MIN_HA_VERSION) -> bool
         return _parts(current) >= _parts(minimum)
 
 
-def _is_relay_enabled(entry: Any) -> bool:
-    merged = {**(getattr(entry, "data", None) or {}), **(getattr(entry, "options", None) or {})}
-    return bool(merged.get(CONF_RELAY_ENABLED, False))
-
-
 def _ensure_default_plan_subentry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Ensure upgraded or empty entries always have at least one default floor_plan subentry."""
     from homeassistant.config_entries import ConfigSubentry
@@ -79,14 +73,14 @@ def _ensure_default_plan_subentry(hass: HomeAssistant, entry: ConfigEntry) -> No
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up House 3D from a config entry."""
-    from homeassistant.const import Platform
+    from homeassistant.const import Platform, __version__ as HA_VERSION
     from homeassistant.exceptions import ConfigEntryError
 
     from .coordinator import House3DRelayRuntime, create_status_coordinator
     from .frontend import async_register_static_files, async_sync_panels
     from .plan_store import PlanStore, async_register_ws_commands, set_plan_store
 
-    current_version = getattr(hass.config, "version", "") or ""
+    current_version = HA_VERSION or getattr(hass.config, "version", "") or ""
     if not is_supported_ha_version(current_version, MIN_HA_VERSION):
         raise ConfigEntryError(
             f"House 3D requires Home Assistant {MIN_HA_VERSION} or newer "
@@ -112,7 +106,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         "coordinator": coordinator,
     }
 
-    if _is_relay_enabled(entry):
+    await relay_runtime.async_load_state()
+    if relay_runtime.has_active_work():
         try:
             await relay_runtime.async_start()
             await coordinator.async_refresh()
@@ -125,7 +120,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def _async_entry_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Handle options or subentry updates in place without reloading the parent entry."""
+    """Handle subentry updates in place without reloading the parent entry."""
     from .frontend import async_sync_panels, collect_plan_subentries
 
     await async_sync_panels(hass, entry)
@@ -143,18 +138,15 @@ async def _async_entry_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
     if relay_runtime is None:
         return
 
-    want_relay = _is_relay_enabled(entry)
-    if want_relay and not relay_runtime.is_running:
+    if relay_runtime.is_running:
+        await relay_runtime.async_handle_subentries_changed()
+    elif relay_runtime.has_active_work():
         try:
             await relay_runtime.async_start()
             if coordinator is not None:
                 await coordinator.async_refresh()
         except Exception as err:
-            _LOGGER.warning("Failed to enable House 3D relay: %s", err)
-    elif not want_relay and relay_runtime.is_running:
-        await relay_runtime.async_stop()
-    elif relay_runtime.is_running:
-        await relay_runtime.async_handle_subentries_changed()
+            _LOGGER.warning("Failed to start House 3D relay: %s", err)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

@@ -3,25 +3,11 @@
     "step": {
       "user": {
         "title": "配置 House 3D",
-        "description": "安装 House 3D 界面并自动创建默认户型。后续可在集成页以子条目方式添加更多户型或微信绑定。",
-        "data": {
-          "relay_enabled": "启用远程中继访问"
-        }
+        "description": "安装 House 3D 界面并自动创建默认户型。后续可在集成页以子条目方式添加更多户型或微信绑定；没有任何微信绑定时不会启用远程中继。"
       }
     },
     "abort": {
       "already_configured": "House 3D 已配置。"
-    }
-  },
-  "options": {
-    "step": {
-      "init": {
-        "title": "House 3D 选项",
-        "description": "开关远程中继访问。各户型的侧边栏标题、图标和路径在对应户型子条目中单独设置。",
-        "data": {
-          "relay_enabled": "启用远程中继访问"
-        }
-      }
     }
   },
   "config_subentries": {
@@ -81,7 +67,7 @@
           "title": "管理微信绑定",
           "menu_options": {
             "attach_device": "添加一台设备（同一微信）",
-            "renew": "续费",
+            "renew": "升级订阅 / 续费",
             "select_plans": "可见户型",
             "rotate_key": "重置密钥"
           }
@@ -95,11 +81,11 @@
         },
         "attach_device": {
           "title": "添加一台设备",
-          "description": "请使用同一微信号的另一台手机扫描此二维码（**{label}**）：\n\n{qr_image}\n\n扫码完成后点击「提交」。"
+          "description": "由于采用端到端加密，密钥仅保存在设备本地，更换设备或重装小程序需要重新扫码。\n\n请使用同一微信号的另一台手机扫描此二维码（**{label}**）：\n\n{qr_image}\n\n扫码完成后点击「提交」。"
         },
         "renew": {
-          "title": "套餐与续费",
-          "description": "当前套餐：**{plan}**\n本月已用：**{used_mb} MB**\n到期日：**{expiry}**\n\n点击「提交」生成续费链接。"
+          "title": "升级订阅 / 续费",
+          "description": "当前套餐：**{plan}**\n本月已用：**{used_mb} MB**\n到期日：**{expiry}**\n\n点击「提交」生成支付链接。"
         },
         "renew_pay": {
           "title": "完成支付",

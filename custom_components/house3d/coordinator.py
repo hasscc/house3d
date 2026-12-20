@@ -99,6 +99,7 @@ class House3DRelayRuntime:
         self._revoke_task: asyncio.Task[None] | None = None
         self._failed_revocations: set[str] = set()
         self._rotation_waiters: dict[str, asyncio.Future[tuple[bool, Any]]] = {}
+        self._pairing_waiters: dict[str, asyncio.Future[dict[str, Any]]] = {}
         self._running = False
         self.status_by_binding: dict[str, dict[str, Any]] = {}
 
@@ -117,6 +118,15 @@ class House3DRelayRuntime:
     @property
     def is_running(self) -> bool:
         return self._running
+
+    def has_active_work(self) -> bool:
+        """Return True if any WeChat binding, pending pairing, or pending revocation exists."""
+        return bool(
+            collect_wechat_subentries(self._entry)
+            or self.state.known
+            or self.state.pending
+            or self.state.pending_revocations()
+        )
 
     @property
     def node_id(self) -> str | None:
@@ -185,12 +195,14 @@ class House3DRelayRuntime:
     async def async_stop(self) -> None:
         """Stop tunnel, background revocation retries, and clear repair issues."""
         self._running = False
-        if self._revoke_task is not None:
+        current = asyncio.current_task()
+        if self._revoke_task is not None and self._revoke_task is not current:
             self._revoke_task.cancel()
             try:
                 await self._revoke_task
             except asyncio.CancelledError:
                 pass
+        if self._revoke_task is not current:
             self._revoke_task = None
         if self._tunnel is not None:
             await self._tunnel.stop()
@@ -199,6 +211,10 @@ class House3DRelayRuntime:
             if not fut.done():
                 fut.set_result((False, "stopped"))
         self._rotation_waiters.clear()
+        for fut in list(self._pairing_waiters.values()):
+            if not fut.done():
+                fut.set_result({"state": "stopped"})
+        self._pairing_waiters.clear()
         async_clear_all_repairs(self._hass, self._entry.entry_id)
 
     # ---- Tunnel callbacks ----
@@ -343,6 +359,13 @@ class House3DRelayRuntime:
             await self._handle_key_rotate_err(rid, code)
             return
 
+        if frame_type == FrameType.PAIRING_RESULT:
+            pid = str(body.get("pairing_id", ""))
+            waiter = self._pairing_waiters.pop(pid, None)
+            if waiter and not waiter.done():
+                waiter.set_result(body)
+            return
+
     # ---- Subentry synchronization & notifications ----
 
     async def async_handle_subentries_changed(self) -> None:
@@ -434,6 +457,8 @@ class House3DRelayRuntime:
         if not pending:
             self._failed_revocations.clear()
             self._sync_repairs()
+            if self._running and not self.has_active_work():
+                await self.async_stop()
             return
 
         changed = False
@@ -458,6 +483,8 @@ class House3DRelayRuntime:
         if changed:
             await self.async_save_state()
         self._sync_repairs()
+        if self._running and not self.has_active_work():
+            await self.async_stop()
 
     async def _revocation_retry_loop(self) -> None:
         while self._running:
@@ -467,6 +494,9 @@ class House3DRelayRuntime:
                     await self.async_process_revocation_queue()
                 if self.state.prune_expired_pending():
                     await self.async_save_state()
+                if self._running and not self.has_active_work():
+                    await self.async_stop()
+                    return
             except asyncio.CancelledError:
                 raise
             except Exception:  # pragma: no cover
@@ -524,43 +554,70 @@ class House3DRelayRuntime:
         }
 
     async def async_find_claimed_binding(self, pairing_id: str) -> dict[str, Any] | None:
-        """Check whether a new pairing has been claimed by a WeChat client."""
-        bindings = await self.api.list_bindings()
-        for item in bindings:
-            if item.get("pairing_id") == pairing_id:
-                bid = str(item.get("binding_id") or item.get("id") or "")
-                if not bid:
-                    continue
-                pend = self.state.pending.pop(pairing_id, None)
-                if pend is None:
-                    # Already created by BINDINGS_SYNC background reconciliation.
-                    subs = collect_wechat_subentries(self._entry)
-                    if bid in subs:
-                        return {
-                            "already_created": True,
-                            "binding_id": bid,
-                            "label": subs[bid]["label"],
-                            "key_ver": subs[bid]["key_ver"],
-                            "psk": subs[bid]["psk"],
-                        }
-                    return None
-                kv = int(item.get("key_ver", 1))
-                label = str(pend.get("label") or item.get("label") or bid[:8])
-                self.state.known[bid] = {
-                    "label": label,
-                    "key_ver": kv,
-                    "first_seen": int(datetime.now(timezone.utc).timestamp()),
-                    "pairing_id": pairing_id,
-                }
-                await self.async_save_state()
+        """Check whether a new pairing has been claimed via tunnel PAIRING_RESULT_REQ."""
+        # If BINDINGS_SYNC already reconciled it in the background, return immediately.
+        subs = collect_wechat_subentries(self._entry)
+        for bid, info in self.state.known.items():
+            if info.get("pairing_id") == pairing_id and bid in subs:
                 return {
-                    "already_created": False,
+                    "already_created": True,
                     "binding_id": bid,
-                    "label": label,
-                    "key_ver": kv,
-                    "psk": pend["psk"],
+                    "label": subs[bid]["label"],
+                    "key_ver": subs[bid]["key_ver"],
+                    "psk": subs[bid]["psk"],
                 }
-        return None
+
+        mux = self._tunnel.mux if self._tunnel else None
+        if mux is None:
+            raise RelayAPIError(503, "tunnel_offline", "Relay tunnel is currently offline")
+
+        loop = asyncio.get_running_loop()
+        waiter: asyncio.Future[dict[str, Any]] = loop.create_future()
+        self._pairing_waiters[pairing_id] = waiter
+        mux.send_control(FrameType.PAIRING_RESULT_REQ, {"pairing_id": pairing_id})
+
+        try:
+            body = await asyncio.wait_for(waiter, timeout=10.0)
+        except asyncio.TimeoutError:
+            self._pairing_waiters.pop(pairing_id, None)
+            return None
+
+        if body.get("state") != "claimed":
+            return None
+
+        bid = str(body.get("result_binding_id") or "")
+        if not bid:
+            return None
+
+        pend = self.state.pending.pop(pairing_id, None)
+        if pend is None:
+            subs = collect_wechat_subentries(self._entry)
+            if bid in subs:
+                return {
+                    "already_created": True,
+                    "binding_id": bid,
+                    "label": subs[bid]["label"],
+                    "key_ver": subs[bid]["key_ver"],
+                    "psk": subs[bid]["psk"],
+                }
+            return None
+
+        kv = int(body.get("key_ver", 1))
+        label = str(pend.get("label") or bid[:8])
+        self.state.known[bid] = {
+            "label": label,
+            "key_ver": kv,
+            "first_seen": int(datetime.now(timezone.utc).timestamp()),
+            "pairing_id": pairing_id,
+        }
+        await self.async_save_state()
+        return {
+            "already_created": False,
+            "binding_id": bid,
+            "label": label,
+            "key_ver": kv,
+            "psk": pend["psk"],
+        }
 
     async def async_rotate_binding_key(
         self,

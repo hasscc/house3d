@@ -3,25 +3,11 @@
     "step": {
       "user": {
         "title": "Set up House 3D",
-        "description": "Install the House 3D web interface with a default floor plan. You can add more floor plans and WeChat bindings as subentries afterwards.",
-        "data": {
-          "relay_enabled": "Enable remote relay access"
-        }
+        "description": "Install the House 3D web interface with a default floor plan. You can add more floor plans and WeChat bindings as subentries afterwards. Remote relay activates automatically once a WeChat binding is added."
       }
     },
     "abort": {
       "already_configured": "House 3D is already configured."
-    }
-  },
-  "options": {
-    "step": {
-      "init": {
-        "title": "House 3D options",
-        "description": "Toggle remote relay access. Individual floor plan sidebar settings are managed on each floor plan subentry.",
-        "data": {
-          "relay_enabled": "Enable remote relay access"
-        }
-      }
     }
   },
   "config_subentries": {
@@ -81,7 +67,7 @@
           "title": "Manage WeChat binding",
           "menu_options": {
             "attach_device": "Add another device (same WeChat account)",
-            "renew": "Renew subscription",
+            "renew": "Upgrade / Renew subscription",
             "select_plans": "Visible floor plans",
             "rotate_key": "Reset encryption key"
           }
@@ -95,11 +81,11 @@
         },
         "attach_device": {
           "title": "Add another device",
-          "description": "Scan with another phone logged into the same WeChat account (**{label}**):\n\n{qr_image}\n\nClick Submit when done."
+          "description": "Because end-to-end encryption keys are stored only on your devices and never on the relay server, switching phones or reinstalling the mini program requires scanning this QR code again.\n\nScan with another phone logged into the same WeChat account (**{label}**):\n\n{qr_image}\n\nClick Submit when done."
         },
         "renew": {
-          "title": "Subscription & renewal",
-          "description": "Current plan: **{plan}**\nUsed this month: **{used_mb} MB**\nExpires: **{expiry}**\n\nClick Submit to generate a renewal link."
+          "title": "Upgrade / Renew subscription",
+          "description": "Current plan: **{plan}**\nUsed this month: **{used_mb} MB**\nExpires: **{expiry}**\n\nClick Submit to generate a payment link."
         },
         "renew_pay": {
           "title": "Complete payment",

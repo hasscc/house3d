@@ -14,7 +14,6 @@ from homeassistant.config_entries import (
     ConfigFlowResult,
     ConfigSubentryData,
     ConfigSubentryFlow,
-    OptionsFlow,
     SubentryFlowResult,
 )
 from homeassistant.core import callback
@@ -30,7 +29,6 @@ from .const import (
     CONF_PLAN_ID,
     CONF_PLAN_IDS,
     CONF_PSK,
-    CONF_RELAY_ENABLED,
     CONF_SHOW_IN_SIDEBAR,
     DEFAULT_PANEL_ICON,
     DEFAULT_PANEL_PATH,
@@ -112,7 +110,6 @@ class House3DConfigFlow(ConfigFlow, domain=DOMAIN):
         self._abort_if_unique_id_configured()
 
         if user_input is not None:
-            relay_enabled = bool(user_input.get(CONF_RELAY_ENABLED, False))
             default_plan_subentry = ConfigSubentryData(
                 data={
                     CONF_PLAN_ID: DEFAULT_PLAN_ID,
@@ -127,19 +124,14 @@ class House3DConfigFlow(ConfigFlow, domain=DOMAIN):
             )
             return self.async_create_entry(
                 title="House 3D",
-                data={CONF_RELAY_ENABLED: relay_enabled},
+                data={},
                 subentries=[default_plan_subentry],
             )
 
         return self.async_show_form(
             step_id="user",
-            data_schema=vol.Schema({vol.Required(CONF_RELAY_ENABLED, default=False): bool}),
+            data_schema=vol.Schema({}),
         )
-
-    @staticmethod
-    @callback
-    def async_get_options_flow(config_entry: ConfigEntry) -> House3DOptionsFlow:
-        return House3DOptionsFlow(config_entry)
 
     @classmethod
     @callback
@@ -150,28 +142,6 @@ class House3DConfigFlow(ConfigFlow, domain=DOMAIN):
             SUBENTRY_TYPE_PLAN: FloorPlanSubentryFlow,
             SUBENTRY_TYPE_WECHAT: WeChatBindingSubentryFlow,
         }
-
-
-class House3DOptionsFlow(OptionsFlow):
-    """Handle parent-entry options (remote relay toggle) without reloading."""
-
-    def __init__(self, config_entry: ConfigEntry) -> None:
-        self._config_entry = config_entry
-
-    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        merged = {**self._config_entry.data, **self._config_entry.options}
-        current = bool(merged.get(CONF_RELAY_ENABLED, False))
-
-        if user_input is not None:
-            return self.async_create_entry(
-                title="",
-                data={CONF_RELAY_ENABLED: bool(user_input.get(CONF_RELAY_ENABLED, False))},
-            )
-
-        return self.async_show_form(
-            step_id="init",
-            data_schema=vol.Schema({vol.Required(CONF_RELAY_ENABLED, default=current): bool}),
-        )
 
 
 class FloorPlanSubentryFlow(ConfigSubentryFlow):
@@ -269,7 +239,7 @@ class WeChatBindingSubentryFlow(ConfigSubentryFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         runtime = self._get_runtime()
-        if runtime is None or not runtime.is_running:
+        if runtime is None:
             return self.async_abort(reason="relay_not_enabled")
 
         errors: dict[str, str] = {}
@@ -279,6 +249,8 @@ class WeChatBindingSubentryFlow(ConfigSubentryFlow):
                 errors[CONF_BINDING_LABEL] = "label_required"
             else:
                 try:
+                    if not runtime.is_running:
+                        await runtime.async_start()
                     pairing = await runtime.async_create_pairing(kind="new", label=label)
                 except (RelayAPIError, Exception) as err:
                     _LOGGER.warning("Failed to create pairing QR: %s", err)
@@ -347,8 +319,14 @@ class WeChatBindingSubentryFlow(ConfigSubentryFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         runtime = self._get_runtime()
-        if runtime is None or not runtime.is_running:
+        if runtime is None:
             return self.async_abort(reason="relay_not_enabled")
+        if not runtime.is_running:
+            try:
+                await runtime.async_start()
+            except Exception as err:
+                _LOGGER.warning("Failed to start relay on reconfigure: %s", err)
+                return self.async_abort(reason="relay_request_failed")
 
         return self.async_show_menu(
             step_id="reconfigure",
@@ -447,21 +425,28 @@ class WeChatBindingSubentryFlow(ConfigSubentryFlow):
         binding_id = str(subentry.data[CONF_BINDING_ID])
         status = runtime.status_by_binding.get(binding_id) or {}
         plan = str(status.get("plan") or "free")
-        used_mb = bytes_to_mb_floor(
-            int(status.get("quota_used_up", 0) or 0) + int(status.get("quota_used_down", 0) or 0)
-        )
+        raw_used = status.get("used_bytes")
+        if raw_used is None:
+            raw_used = int(status.get("quota_used_up", 0) or 0) + int(
+                status.get("quota_used_down", 0) or 0
+            )
+        used_mb = bytes_to_mb_floor(int(raw_used or 0))
         expiry = format_expiry_date(status.get("expiry_exclusive")) or "-"
 
         errors: dict[str, str] = {}
         if user_input is not None:
             try:
                 checkout = await runtime.api.create_checkout(binding_id)
+                intent_id = str(checkout.get("intent_id") or "")
+                pay_url = str(checkout.get("checkout_url") or checkout.get("pay_url") or "")
+                if not intent_id or not pay_url:
+                    raise RelayAPIError(502, "invalid_checkout", "Missing checkout_url in response")
             except (RelayAPIError, Exception) as err:
                 _LOGGER.warning("Failed to create checkout link: %s", err)
                 errors["base"] = "relay_request_failed"
             else:
-                self._intent_id = str(checkout["intent_id"])
-                self._pay_url = str(checkout["pay_url"])
+                self._intent_id = intent_id
+                self._pay_url = pay_url
                 return await self.async_step_renew_pay()
 
         return self.async_show_form(
@@ -469,7 +454,7 @@ class WeChatBindingSubentryFlow(ConfigSubentryFlow):
             data_schema=vol.Schema({}),
             description_placeholders={
                 "plan": plan,
-                "used_mb": str(used_mb),
+                "used_mb": f"{used_mb:.2f}",
                 "expiry": expiry,
             },
             errors=errors,
