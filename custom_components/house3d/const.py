@@ -9,7 +9,7 @@ STATIC_URL_PATH = "/house3d_static"
 STATIC_ASSETS_URL_PATH = f"{STATIC_URL_PATH}/assets"
 
 DEFAULT_PANEL_PATH = "house3d"
-DEFAULT_PANEL_TITLE = "House 3D"
+DEFAULT_PANEL_TITLE = "3D智家"
 DEFAULT_PANEL_ICON = "mdi:home-floor-3"
 
 CONF_SHOW_IN_SIDEBAR = "show_in_sidebar"

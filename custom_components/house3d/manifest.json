@@ -1,6 +1,6 @@
 {
   "domain": "house3d",
-  "name": "House 3D",
+  "name": "3D智家",
   "codeowners": [],
   "config_flow": true,
   "dependencies": ["frontend", "http", "websocket_api"],

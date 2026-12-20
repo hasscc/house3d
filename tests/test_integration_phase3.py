@@ -46,9 +46,13 @@ def _load_sensor_helpers():
     uc.CoordinatorEntity = type("CoordinatorEntity", (), {})
     sys.modules.setdefault("homeassistant.helpers.update_coordinator", uc)
 
-    from custom_components.house3d.sensor import bytes_to_mb_floor, format_expiry_date
+    from custom_components.house3d.sensor import (
+        bytes_to_mb_floor,
+        format_expiry_date,
+        make_binding_entity_id,
+    )
 
-    return bytes_to_mb_floor, format_expiry_date
+    return bytes_to_mb_floor, format_expiry_date, make_binding_entity_id
 
 
 class TestPhase3Glue(unittest.TestCase):
@@ -62,7 +66,7 @@ class TestPhase3Glue(unittest.TestCase):
         self.assertIn('stroke="#000"', svg.lower())
 
     def test_sensor_formatters(self) -> None:
-        bytes_to_mb_floor, format_expiry_date = _load_sensor_helpers()
+        bytes_to_mb_floor, format_expiry_date, make_binding_entity_id = _load_sensor_helpers()
         self.assertEqual(bytes_to_mb_floor(0), 0.0)
         self.assertEqual(bytes_to_mb_floor(512 * 1024), 0.5)
         self.assertEqual(bytes_to_mb_floor(1024 * 1024 - 1), 0.99)
@@ -70,6 +74,14 @@ class TestPhase3Glue(unittest.TestCase):
         self.assertEqual(bytes_to_mb_floor(300 * 1024 * 1024 + 500), 300.0)
         self.assertIsNone(format_expiry_date(None))
         self.assertIsNotNone(format_expiry_date(1800000000))
+        self.assertEqual(
+            make_binding_entity_id("a1b2c3d4e5f6", "My Phone", "status"),
+            "sensor.house3d_my_phone_status",
+        )
+        self.assertEqual(
+            make_binding_entity_id("a1b2c3d4e5f6", "客厅平板", "usage_mb"),
+            "sensor.house3d_a1b2c3d4_usage_mb",
+        )
 
     def test_collect_wechat_subentries(self) -> None:
         sub_ok = types.SimpleNamespace(

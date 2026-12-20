@@ -1,13 +1,14 @@
 {
+  "title": "3D智家",
   "config": {
     "step": {
       "user": {
-        "title": "配置 House 3D",
-        "description": "安装 House 3D 界面并自动创建默认户型。后续可在集成页以子条目方式添加更多户型或微信绑定；没有任何微信绑定时不会启用远程中继。"
+        "title": "配置 3D智家",
+        "description": "安装 3D智家 界面并自动创建默认户型。后续可在集成页以子条目方式添加更多户型或微信绑定；没有任何微信绑定时不会启用远程中继。"
       }
     },
     "abort": {
-      "already_configured": "House 3D 已配置。"
+      "already_configured": "3D智家 已配置。"
     }
   },
   "config_subentries": {
@@ -61,7 +62,7 @@
         },
         "scan_qr": {
           "title": "请在小程序内扫码",
-          "description": "绑定标签：**{label}**\n\n{qr_image}\n\n请打开 House 3D 微信小程序并在 5 分钟内扫描此二维码（请勿截图转发）。扫码完成后点击「提交」。"
+          "description": "绑定标签：**{label}**\n\n{qr_image}\n\n请打开 3D智家 微信小程序并在 5 分钟内扫描此二维码（请勿截图转发）。扫码完成后点击「提交」。"
         },
         "reconfigure": {
           "title": "管理微信绑定",
@@ -113,7 +114,7 @@
         "rotation_failed": "密钥重置失败，请检查中继连接或修复提示。"
       },
       "abort": {
-        "relay_not_enabled": "远程中继未启用，请先在 House 3D 选项中启用远程中继访问。",
+        "relay_not_enabled": "远程中继未就绪，请稍后重试。",
         "already_bound": "该绑定已添加完成。",
         "device_attached": "设备配对码已结束。",
         "renew_success": "续费成功。",
@@ -131,11 +132,11 @@
   },
   "issues": {
     "relay_binding_repair": {
-      "title": "House 3D 中继绑定需要处理（{binding_id}）",
+      "title": "3D智家 中继绑定需要处理（{binding_id}）",
       "description": "绑定 `{binding_id}` 因 `{reason}` 已暂停接入。请在该绑定的「管理绑定」中重置密钥，或直接删除该子条目以撤销。"
     },
     "relay_revoke_failed": {
-      "title": "House 3D 中继撤销待确认（{binding_id}）",
+      "title": "3D智家 中继撤销待确认（{binding_id}）",
       "description": "绑定 `{binding_id}` 的本地授权已立即撤销，但通知中继服务器失败，系统将继续自动重试。"
     }
   }

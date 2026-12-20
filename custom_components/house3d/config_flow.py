@@ -123,7 +123,7 @@ class House3DConfigFlow(ConfigFlow, domain=DOMAIN):
                 unique_id=DEFAULT_PLAN_ID,
             )
             return self.async_create_entry(
-                title="House 3D",
+                title=DEFAULT_PANEL_TITLE,
                 data={},
                 subentries=[default_plan_subentry],
             )
@@ -156,7 +156,7 @@ class FloorPlanSubentryFlow(ConfigSubentryFlow):
         next_idx = len(existing) + 1
 
         defaults: dict[str, Any] = {
-            CONF_PANEL_TITLE: f"House 3D {next_idx}",
+            CONF_PANEL_TITLE: f"{DEFAULT_PANEL_TITLE} {next_idx}",
             CONF_SHOW_IN_SIDEBAR: True,
             CONF_PANEL_ICON: DEFAULT_PANEL_ICON,
             CONF_PANEL_PATH: f"{DEFAULT_PANEL_PATH}_{next_idx}",

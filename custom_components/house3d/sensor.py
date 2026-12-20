@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
@@ -64,6 +65,17 @@ async def async_setup_entry(
         async_add_entities(entities, config_subentry_id=subentry_id)
 
 
+_NON_ALNUM_RE = re.compile(r"[^a-z0-9]+")
+
+
+def make_binding_entity_id(binding_id: str, label: str, kind: str) -> str:
+    """Build a clean ASCII entity_id with a fixed sensor.house3d_ prefix."""
+    slug = _NON_ALNUM_RE.sub("_", (label or "").lower()).strip("_")
+    if not slug:
+        slug = _NON_ALNUM_RE.sub("", binding_id.lower())[:8] or "binding"
+    return f"sensor.house3d_{slug}_{kind}"
+
+
 _SENSOR_ICONS: dict[str, str] = {
     "status": "mdi:connection",
     "plan": "mdi:crown-outline",
@@ -93,13 +105,14 @@ class House3DBindingSensor(CoordinatorEntity, SensorEntity):
         self._attr_unique_id = f"{binding_id}_{kind}"
         self._attr_translation_key = f"binding_{kind}"
         self._attr_icon = _SENSOR_ICONS.get(kind)
+        self.entity_id = make_binding_entity_id(binding_id, label, kind)
         if kind == "usage_mb":
             self._attr_native_unit_of_measurement = "MB"
             self._attr_suggested_display_precision = 2
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, binding_id)},
-            name=f"House 3D ({label})",
-            manufacturer="House 3D",
+            name=f"3D智家 ({label})",
+            manufacturer="3D智家",
             model="WeChat Relay Binding",
         )
 
