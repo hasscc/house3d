@@ -9,7 +9,7 @@ import { createPullUp } from './ui/pullup.js';
 import { icon } from './ui/icons.js';
 import { isNative, isPhone, post, incoming, haptic } from './bridge.js';
 import { publishWidgets, runWidgetAction } from './widgets.js';
-import { bindPlan, watch, resync, findGroups, setGroup, watchSun, watchPresence, watchCarCharging, watchVacuumPositions, restoreStandalone, tvPictureSource, loadTVPicture } from './ha.js';
+import { bindPlan, watch, resync, findGroups, setGroup, watchSun, watchWeather, watchPresence, watchCarCharging, watchVacuumPositions, restoreStandalone, tvPictureSource, loadTVPicture } from './ha.js';
 import { ZONE_COLORS } from './three/zones.js';
 import { initKiosk, toggleKiosk } from './kiosk.js';
 import { layoutPin, applyUiPrefs, showGroups, floorGap } from './prefs.js';
@@ -223,6 +223,10 @@ async function boot() {
   // house3d: sunlight from Home Assistant's sun.sun (?sun=azimuth,elevation tries a position)
   const sunQ = new URLSearchParams(location.search).get('sun');
   if (sunQ) { const [az, el] = sunQ.split(',').map(Number); world.setSun({ azimuth: az, elevation: el }); } else watchSun((s) => world.setSun(s));
+  // house3d: outdoor 3D weather effects from a Home Assistant weather.* entity (?weather=rainy tries a state)
+  const weatherQ = new URLSearchParams(location.search).get('weather');
+  if (weatherQ) world.setWeather({ state: weatherQ.trim().toLowerCase() });
+  else if (config.weather) watchWeather(config.weather, (w) => world.setWeather(w));
 
   // house3d: Home Assistant groups -> rounded floor zones + chips (hover shows, tap switches).
   const groups = findGroups(config).map((g, i) => ({ ...g, color: ZONE_COLORS[i % ZONE_COLORS.length] }));

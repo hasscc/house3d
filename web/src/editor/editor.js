@@ -1680,6 +1680,11 @@ export async function bootEditor(root) {
       section(t('Orientation'),
         bind(t('True north, ° (clockwise from the plan’s up)'), number(1), { ...prop(doc, 'north', 0), parse: parseNum }),
         h('p.note', t('Turns the sunlight: the 3D view follows Home Assistant’s sun (sun.sun) from this heading. The red compass mark on the plan and on the 3D model’s base shows it.'))),
+      section(t('Weather'),
+        bind(t('Weather entity'), entityPicker([['homeassistant', listDevices({ domains: ['weather'] })]], doc.weather || '', t('Not linked')), {
+          ...optional(doc, 'weather'), event: 'change',
+        }),
+        h('p.note', t('Drives outdoor 3D weather effects (clouds, rain, snow, fog, wind) and adjusts sunlight from a Home Assistant weather entity.'))),
       section(t('Graphics on this device'),
         bind(t('Quality'), choice([
           ['auto', t('Automatic (now {quality})', { quality: QUALITY.low ? tc('graphics startup', 'low power') : tc('graphics startup', 'full') })],

@@ -10,6 +10,7 @@ import { LightUnit } from './lights.js';
 import { makeClimateUnit } from './ac.js';
 import { buildZones } from './zones.js';
 import { createPresence } from './presence.js';
+import { createWeather } from './weather.js';
 import { batchStatic } from './batch.js';
 import { isSharedMaterial } from './kit.js';
 import { LiteBloom } from './glow.js';
@@ -310,8 +311,12 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
   const northMark = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow('#ff6b5a', 'N'), transparent: true, depthWrite: false }));
   northMark.scale.setScalar(0.9);
   scene.add(northMark);
+  const weather = createWeather(scene, config, { lowPower: G.low });
+  weather.setLevel(level);
   let sunState = null;
   function placeSun() {
+    const wx = weather.lighting();
+    const flash = wx.flash || 0;
     const base = new THREE.Vector3(center.x, level.elevation, center.z);
     northMark.position.copy(base).addScaledVector(northDir, span * 0.5 + 0.45).setY(level.elevation + 0.35);
     const el = sunState ? rad(sunState.elevation) : -1;
@@ -322,7 +327,7 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
       .multiplyScalar(Math.cos(el)).setY(Math.sin(el)).normalize();
     sun.position.copy(base).addScaledVector(dir, 18);
     sun.target.position.copy(base);
-    sun.intensity = up > 0 ? 0.4 + 1.35 * day : 0;
+    sun.intensity = (up > 0 ? 0.4 + 1.35 * day : 0) * wx.sunScale;
     // bounced daylight in rooms with windows: some from the sky always, more from sun on the glass
     for (const f of fills) {
       let sky = 0, direct = 0;
@@ -330,31 +335,34 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
         sky += w.area;
         direct += w.area * Math.max(0, w.nx * dir.x + w.nz * dir.z);
       }
-      f.light.intensity = up > 0 && f.level === level.id ? day * (0.15 * sky + 0.45 * direct) : 0;
+      f.light.intensity = up > 0 && f.level === level.id ? day * (0.15 * sky + 0.45 * direct) * wx.fillScale : 0;
       f.light.color.set('#dfe9ff').lerp(new THREE.Color('#ffe2b8'), Math.min(1, direct / Math.max(sky, 0.01)));
     }
     sun.color.set('#ff9a52').lerp(new THREE.Color('#fff3dc'), day);
     moon.intensity = 0.6 * (1 - day);
-    sky.intensity = 0.42 + 0.25 * day; // daylight comes in through the windows, not from everywhere
+    sky.intensity = (0.42 + 0.25 * day) * wx.skyScale + flash * 1.4; // daylight comes in through the windows, not from everywhere
     for (const { beam, w, level: lid } of windowBeams) {
       const facing = Math.max(0, w.nx * dir.x + w.nz * dir.z) * Math.cos(el);
-      beam.intensity = up > 0 && lid === level.id ? day * w.area * (1.2 + 4.2 * facing) : 0;
+      beam.intensity = up > 0 && lid === level.id ? day * w.area * (1.2 + 4.2 * facing) * wx.beamScale : 0;
       beam.color.set('#dfeaff').lerp(new THREE.Color('#ffd7a0'), Math.min(1, facing * 1.5));
     }
     for (const f of floors.values()) {
       const g = f.house.glass;
       if (!g) continue;
       g.emissive.set('#3d5fae').lerp(new THREE.Color('#e6f0ff'), day);
-      g.emissiveIntensity = 0.4 + 0.55 * day;
+      g.emissiveIntensity = (0.4 + 0.55 * day) * wx.glassScale + flash * 0.6;
       g.opacity = 0.22 + 0.2 * day;
     }
     sky.color.set('#8ea6ff').lerp(new THREE.Color('#bcd4ff'), day);
-    sunDisc.visible = up > 0;
+    if (wx.skyTint && wx.skyMix > 0) sky.color.lerp(new THREE.Color(wx.skyTint), wx.skyMix);
+    if (flash > 0) sky.color.lerp(new THREE.Color('#e8f2ff'), Math.min(1, flash));
+    sunDisc.visible = up > 0 && wx.sunDisc > 0.05;
+    sunDisc.material.opacity = wx.sunDisc;
     sunDisc.position.copy(base).addScaledVector(dir, span * 1.15);
     sunDisc.material.color.set('#ffb36b').lerp(new THREE.Color('#ffffff'), day);
   }
   placeSun();
-  sunPlaced = placeSun;
+  sunPlaced = () => { weather.setLevel(level); placeSun(); };
 
   /* ---------- post-processing ---------- */
 
@@ -1012,6 +1020,9 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
     for (const unit of lights.values()) active = unit.update(dt) || active;
     for (const unit of acs.values()) active = unit.update(dt) || active;
     active = presence.update(dt) || active;
+    const prevFlash = weather.lighting().flash;
+    active = weather.update(dt, camera) || active;
+    if (weather.lighting().flash !== prevFlash) placeSun();
     for (const m of zoneMeshes.values()) {
       const o = m.material.opacity;
       const g = m.userData.goal;
@@ -1219,6 +1230,14 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
       wake(3);
     },
 
+    // house3d: Home Assistant weather.* state ({ state, windSpeed, windBearing, ... }), or null.
+    setWeather(w) {
+      weather.setWeather(w);
+      placeSun();
+      shadowFrames = 2;
+      wake(3);
+    },
+
     // house3d: Home Assistant groups as rounded floor zones (faint; bright while highlighted).
     setGroups(groups) {
       for (const z of zoneMeshes.values()) { z.parent?.remove(z); z.material.map?.dispose(); z.material.dispose(); z.geometry.dispose(); }
@@ -1291,6 +1310,7 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
       unsubscribe();
       listening.abort();
       clearInterval(pictureTimer);
+      weather.dispose();
       for (const unit of tvs) unit.picture?.dispose();
       running = false;
       if (raf) cancelAnimationFrame(raf);

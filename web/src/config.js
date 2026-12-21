@@ -341,6 +341,9 @@ export function normalize(raw, { gap = 0 } = {}) {
     l.bounds = own.length ? box(own) : all;
   }
 
+  const weather = raw.weather == null || raw.weather === '' ? null : String(raw.weather).trim();
+  need(weather == null || /^weather\.[a-z0-9_]+$/.test(weather), 'Plan "weather" must be a weather.* entity');
+
   return {
     name: raw.name || 'Home',
     wallHeight,
@@ -348,6 +351,7 @@ export function normalize(raw, { gap = 0 } = {}) {
     camera: { azimuth: raw.camera?.azimuth ?? 34, elevation: raw.camera?.elevation ?? 47 },
     outdoorTemp: raw.outdoorTemp ?? 27,
     north: Number.isFinite(raw.north) ? raw.north : 0, // house3d: true north, ° clockwise from the plan's up
+    weather, // house3d: optional Home Assistant weather.* entity for 3D weather effects
     levels,
     rooms,
     roomParts,

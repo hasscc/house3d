@@ -180,3 +180,11 @@ test('car fixtures preserve valid model styles and default unknown ones to su7',
   assert.equal(cfg.lights[3].model, 'mini');
   assert.equal(cfg.lights[4].model, 'su7');
 });
+
+test('plan weather field accepts weather.* entity or empty, rejects invalid domains', () => {
+  const base = { wallHeight: 2.6, rooms: [{ id: 'r', rect: [0, 0, 4, 4] }], acs: [], scenes: [], openings: [], furniture: [], lights: [] };
+  assert.equal(normalize(base).weather, null);
+  assert.equal(normalize({ ...base, weather: '' }).weather, null);
+  assert.equal(normalize({ ...base, weather: 'weather.home' }).weather, 'weather.home');
+  assert.throws(() => normalize({ ...base, weather: 'sensor.temp' }));
+});

@@ -512,6 +512,30 @@ export function watchSun(cb, { interval = 5000 } = {}) {
   return () => clearInterval(t);
 }
 
+/** Calls back with Home Assistant's weather entity state whenever it changes. */
+export function watchWeather(entityId, cb, { interval = 5000 } = {}) {
+  if (!entityId) return () => {};
+  let last = undefined;
+  const tick = () => {
+    const s = getHass()?.states?.[entityId] || null;
+    if (s === last) return;
+    last = s;
+    if (offline(s)) { cb(null); return; }
+    const a = s.attributes || {};
+    cb({
+      state: String(s.state || '').toLowerCase(),
+      temperature: Number.isFinite(Number(a.temperature)) ? Number(a.temperature) : null,
+      windSpeed: Number.isFinite(Number(a.wind_speed)) ? Number(a.wind_speed) : null,
+      windBearing: Number.isFinite(Number(a.wind_bearing)) ? Number(a.wind_bearing) : null,
+      humidity: Number.isFinite(Number(a.humidity)) ? Number(a.humidity) : null,
+      cloudCoverage: Number.isFinite(Number(a.cloud_coverage)) ? Number(a.cloud_coverage) : null,
+    });
+  };
+  tick();
+  const t = setInterval(tick, interval);
+  return () => clearInterval(t);
+}
+
 // ---------- media players (TV / soundbar sheets) ----------
 
 /** The live Home Assistant state of an entity, or null. */
