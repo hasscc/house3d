@@ -353,20 +353,22 @@ class ContextAuditMap:
         return self._map.get(context_id)
 
 
+def _to_json_safe(value: Any) -> Any:
+    if hasattr(value, "isoformat"):
+        return value.isoformat()
+    if isinstance(value, dict):
+        return {k: _to_json_safe(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_to_json_safe(v) for v in value]
+    if hasattr(value, "as_dict"):
+        return _to_json_safe(value.as_dict())
+    return value
+
+
 def _serialize_state(state: Any) -> dict[str, Any]:
     if hasattr(state, "as_dict"):
-        d = state.as_dict()
-        # Convert datetime objects to ISO strings if present
-        out = {}
-        for k, v in d.items():
-            if hasattr(v, "isoformat"):
-                out[k] = v.isoformat()
-            elif k == "context" and hasattr(v, "as_dict"):
-                out[k] = v.as_dict()
-            else:
-                out[k] = v
-        return out
-    return dict(state)
+        return _to_json_safe(state.as_dict())
+    return _to_json_safe(dict(state))
 
 
 class RelayCommandDispatcher:

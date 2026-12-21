@@ -64,6 +64,14 @@ class StreamContext:
     unsubscribers: list[Callable[[], None]] = field(default_factory=list)
 
 
+def _json_default(obj: Any) -> Any:
+    if hasattr(obj, "isoformat"):
+        return obj.isoformat()
+    if isinstance(obj, set):
+        return list(obj)
+    return str(obj)
+
+
 # Lookup callback returns (psk_bytes, None) when allowed, or (None, error_code) when rejected.
 # Error codes: "not_synced", "binding_unknown", "not_ready", "key_rotated".
 OpenAuthorizer = Callable[[str, int], tuple[bytes | None, str | None]]
@@ -141,7 +149,16 @@ class TunnelMultiplexer:
 
     def send_app_json(self, stream_id: int, message: dict[str, Any]) -> bool:
         """Encrypt and enqueue a JSON HA message on an established stream."""
-        raw = json.dumps(message, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        try:
+            raw = json.dumps(
+                message,
+                separators=(",", ":"),
+                ensure_ascii=False,
+                default=_json_default,
+            ).encode("utf-8")
+        except (TypeError, ValueError) as err:
+            _LOGGER.warning("JSON encode failed on stream %s: %s", stream_id, err)
+            return False
         with self._tx_lock:
             ctx = self._streams.get(stream_id)
             if ctx is None or ctx.lifecycle != StreamLifecycle.ACTIVE:

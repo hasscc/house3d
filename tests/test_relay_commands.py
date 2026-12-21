@@ -5,6 +5,7 @@ from __future__ import annotations
 import sys
 import unittest
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -319,6 +320,36 @@ class TestRelayCommandDispatcher(unittest.IsolatedAsyncioTestCase):
         await disp.handle_message(1, "b1", {"id": 8, "type": "get_states"})
         self.assertFalse(sent[-1][1]["success"])
         self.assertEqual(sent[-1][1]["error"]["code"], "unauthorized")
+
+    async def test_nested_datetime_in_state_serializes_cleanly(self) -> None:
+        import json
+
+        dt = datetime(2026, 12, 21, 5, 1, 41, tzinfo=timezone.utc)
+        hass = FakeHass(
+            [
+                FakeState(
+                    "light.living",
+                    "on",
+                    {"updated_at": dt, "history": [{"at": dt}]},
+                )
+            ]
+        )
+        sent: list[tuple[int, dict[str, Any]]] = []
+        disp = RelayCommandDispatcher(
+            hass=hass,
+            get_plan_entities=lambda bid: {"light.living"},
+            get_plan_payload=lambda bid, pid: {"plan_id": pid or "default", "plan": {}, "version": "v1"},
+            get_lovelace_payload=lambda bid: {},
+            is_binding_active=lambda bid: True,
+            get_binding_label=lambda bid: "Alice",
+            send_response=lambda sid, msg: (sent.append((sid, msg)) or True),
+            attach_unsubscriber=lambda sid, fn: None,
+        )
+        await disp.handle_message(1, "b1", {"id": 9, "type": "get_states"})
+        payload = sent[-1][1]
+        # Must be strictly JSON-serializable without TypeError
+        encoded = json.dumps(payload)
+        self.assertIn("2026-12-21T05:01:41+00:00", encoded)
 
 
 if __name__ == "__main__":
