@@ -157,10 +157,13 @@ class TestPlanStoreHelpers(unittest.TestCase):
 class TestFrontendAndMetadata(unittest.TestCase):
     def test_read_build_version(self) -> None:
         read_build_version = _load_frontend_read_build_version()
+        manifest = json.loads(
+            (ROOT / "custom_components" / "house3d" / "manifest.json").read_text(encoding="utf-8")
+        )
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             # Missing index.html falls back to manifest version
-            self.assertEqual(read_build_version(root), "0.1.0")
+            self.assertEqual(read_build_version(root), manifest["version"])
 
             (root / "index.html").write_text(
                 '<script type="module" src="./assets/index-AbCd1234.js"></script>',
