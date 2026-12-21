@@ -789,6 +789,9 @@ html.ios .card-clip { border-radius: 0; box-shadow: none; }
 html.ios .notch { display: none; }
 
 html.ios .top { padding: calc(var(--safe-top) + 6px) 18px 0 20px; }
+html.ios.ha-below-header .card { --safe-top: 0px; }
+html.ios.ha-below-header .top { padding-top: 12px; }
+html.ios.ha-below-header .fatal { margin-top: 20px; }
 html.ios .stage::after { height: calc(var(--safe-top) + 96px); }
 html.ios .home-name { font-size: 18px; }
 html.ios .home-sub { font-size: 13px; }

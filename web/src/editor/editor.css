@@ -369,6 +369,7 @@ html.ios.mode-editor body { background: var(--bg); }
   --peek-h: min(40vh, 360px);
   position: relative; display: block; height: 100%; overflow: hidden; font-size: 15px;
 }
+html.ha-below-header .editor.phone { --safe-top: 0px; }
 .p-bar {
   position: absolute; left: 0; right: 0; top: 0; z-index: 5; height: var(--bar-h);
   display: flex; align-items: center; gap: 4px; padding: var(--safe-top) 10px 0;

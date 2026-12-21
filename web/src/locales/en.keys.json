@@ -400,14 +400,14 @@
   },
   {
     "key": "{name} is a plain switch",
-    "at": "web/src/main.js:152",
+    "at": "web/src/main.js:172",
     "placeholders": [
       "name"
     ]
   },
   {
     "key": "{name} is a plain switch for {devices}",
-    "at": "web/src/main.js:151",
+    "at": "web/src/main.js:171",
     "placeholders": [
       "devices",
       "name"
@@ -415,7 +415,7 @@
   },
   {
     "key": "{name} is powered by {switch}",
-    "at": "web/src/main.js:144",
+    "at": "web/src/main.js:164",
     "placeholders": [
       "name",
       "switch"
@@ -423,7 +423,7 @@
   },
   {
     "key": "{name} is powered by {switch} (a plain switch)",
-    "at": "web/src/main.js:145",
+    "at": "web/src/main.js:165",
     "placeholders": [
       "name",
       "switch"
@@ -471,7 +471,7 @@
   },
   {
     "key": "{name}: no switch or outlet set for it yet (editor → Powered by)",
-    "at": "web/src/main.js:143",
+    "at": "web/src/main.js:163",
     "placeholders": [
       "name"
     ]
@@ -601,7 +601,7 @@
   },
   {
     "key": "3D view failed to start",
-    "at": "web/src/main.js:167"
+    "at": "web/src/main.js:187"
   },
   {
     "key": "3D view failed to start: {error}",
@@ -804,7 +804,7 @@
   },
   {
     "key": "AI access…",
-    "at": "web/src/main.js:361"
+    "at": "web/src/main.js:382"
   },
   {
     "key": "Air conditioner",
@@ -1233,7 +1233,7 @@
   },
   {
     "key": "Could not find Home Assistant’s bars here (open it from the House 3D dashboard)",
-    "at": "web/src/main.js:100"
+    "at": "web/src/main.js:120"
   },
   {
     "key": "Could not import the plan: {error}",
@@ -1251,7 +1251,7 @@
   },
   {
     "key": "Could not open this home",
-    "at": "web/src/main.js:75"
+    "at": "web/src/main.js:93"
   },
   {
     "key": "Could not read the file: {error}",
@@ -1519,7 +1519,7 @@
   },
   {
     "key": "Edit home…",
-    "at": "web/src/main.js:360"
+    "at": "web/src/main.js:381"
   },
   {
     "key": "Edit the plan and its devices",
@@ -1527,7 +1527,7 @@
   },
   {
     "key": "Editor failed to start",
-    "at": "web/src/main.js:426"
+    "at": "web/src/main.js:449"
   },
   {
     "key": "Elevation, °",
@@ -1745,7 +1745,7 @@
   },
   {
     "key": "Full screen off",
-    "at": "web/src/main.js:101"
+    "at": "web/src/main.js:121"
   },
   {
     "key": "Full screen on this device",
@@ -1753,7 +1753,7 @@
   },
   {
     "key": "Full screen on this device · tap again to leave",
-    "at": "web/src/main.js:101"
+    "at": "web/src/main.js:121"
   },
   {
     "key": "Furniture",
@@ -2075,7 +2075,7 @@
   },
   {
     "key": "Load floor plan…",
-    "at": "web/src/main.js:362"
+    "at": "web/src/main.js:383"
   },
   {
     "key": "Loading your devices…",
@@ -2217,7 +2217,7 @@
   },
   {
     "key": "My home",
-    "at": "web/src/main.js:352"
+    "at": "web/src/main.js:373"
   },
   {
     "key": "Name",
@@ -2425,11 +2425,11 @@
   },
   {
     "key": "Open at login",
-    "at": "web/src/main.js:366"
+    "at": "web/src/main.js:387"
   },
   {
     "key": "Open at login — allow in Settings…",
-    "at": "web/src/main.js:366"
+    "at": "web/src/main.js:387"
   },
   {
     "key": "Open Connections",
@@ -2616,7 +2616,7 @@
   },
   {
     "key": "Quit House Control",
-    "at": "web/src/main.js:371"
+    "at": "web/src/main.js:392"
   },
   {
     "key": "Real device",
@@ -2722,7 +2722,7 @@
   },
   {
     "key": "Reveal plan file",
-    "at": "web/src/main.js:363"
+    "at": "web/src/main.js:384"
   },
   {
     "key": "Right",
@@ -2893,7 +2893,7 @@
   },
   {
     "key": "Settings…",
-    "at": "web/src/main.js:370"
+    "at": "web/src/main.js:391"
   },
   {
     "key": "Sharpen after moving",
@@ -3178,7 +3178,7 @@
   },
   {
     "key": "The floor plan could not be loaded. Fix the file and reload, or pick another plan from the menu bar icon.",
-    "at": "web/src/main.js:63"
+    "at": "web/src/main.js:81"
   },
   {
     "key": "the Hue Bridge",

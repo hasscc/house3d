@@ -36,8 +36,26 @@ for (const edge of ['top', 'bottom']) {
   if (isPhone && px) document.documentElement.style.setProperty(`--safe-${edge}-preview`, `${px}px`);
 }
 
-// Height of the status bar / Dynamic Island on a phone; 0 everywhere else.
+// When embedded in a Home Assistant iframe below HA's own top bar, iOS WKWebView still forwards
+// env(safe-area-inset-top) into the iframe, which would double-pad the header. Detect when the
+// frame sits below the top edge and zero out --safe-top until Kiosk hides the parent header.
+function frameBelowHeader() {
+  try {
+    const fe = window.frameElement;
+    return Boolean(fe && fe.getBoundingClientRect().top > 4);
+  } catch {
+    return false;
+  }
+}
+function syncFrameTopSafeArea() {
+  document.documentElement.classList.toggle('ha-below-header', frameBelowHeader());
+}
+syncFrameTopSafeArea();
+window.addEventListener('resize', syncFrameTopSafeArea);
+
+// Height of the status bar / Dynamic Island on a phone; 0 everywhere else or below HA's top bar.
 function safeAreaTop() {
+  if (document.documentElement.classList.contains('ha-below-header')) return 0;
   const probe = document.body.appendChild(h('div', { style: { position: 'fixed', paddingTop: 'var(--safe-top-preview, env(safe-area-inset-top, 0px))' } }));
   const top = parseFloat(getComputedStyle(probe).paddingTop) || 0;
   probe.remove();
@@ -97,6 +115,8 @@ async function boot() {
       else if (reason === 'kiosk') {
         const { on, ok } = toggleKiosk();
         panel.setKioskIcon(on);
+        syncFrameTopSafeArea();
+        requestAnimationFrame(() => { syncFrameTopSafeArea(); window.dispatchEvent(new Event('resize')); });
         panel.toast(!ok ? t('Could not find Home Assistant’s bars here (open it from the House 3D dashboard)')
           : on ? t('Full screen on this device · tap again to leave') : t('Full screen off'));
       }
@@ -170,6 +190,7 @@ async function boot() {
 
   panel.attach(world);
   initKiosk(); // this device's full-screen choice
+  syncFrameTopSafeArea();
 
   // house3d: people seen by presence sensors
   watchPresence(config, (id, s) => world.setPresence(id, s));
@@ -423,6 +444,8 @@ async function start() {
   const mode = window.__HOUSE_BOOT__?.mode || new URLSearchParams(location.search).get('mode') || 'panel';
   if (mode === 'editor') {
     document.documentElement.classList.add('mode-editor');
+    initKiosk();
+    syncFrameTopSafeArea();
     import('./editor/editor.js').then((m) => m.bootEditor(app)).catch((e) => fatal(t('Editor failed to start'), e));
   } else if (mode === 'scan') {
     document.documentElement.classList.add('mode-scan');
