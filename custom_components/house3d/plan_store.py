@@ -77,6 +77,10 @@ def extract_plan_entities(plan: dict[str, Any] | None) -> list[str]:
             if eid:
                 found.add(eid)
 
+    weather = plan.get("weather")
+    if isinstance(weather, str) and weather.strip().startswith("weather."):
+        found.add(weather.strip())
+
     return sorted(found)
 
 
