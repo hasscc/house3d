@@ -237,7 +237,7 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
   Object.assign(sun.shadow.camera, { left: -span * 0.85, bottom: -span * 0.85, right: span * 0.85, top: span * 0.85, near: 1, far: 40 });
   sun.shadow.bias = -0.0008;
   sun.shadow.normalBias = 0.04;
-  sun.shadow.radius = 3;
+  sun.shadow.radius = 4.5;
   scene.add(sun, sun.target);
 
   // Bounced daylight: rooms with windows get a soft fill, more when the sun faces their windows
@@ -322,7 +322,7 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
       .multiplyScalar(Math.cos(el)).setY(Math.sin(el)).normalize();
     sun.position.copy(base).addScaledVector(dir, 18);
     sun.target.position.copy(base);
-    sun.intensity = up > 0 ? 0.6 + 2.6 * day : 0;
+    sun.intensity = up > 0 ? 0.4 + 1.35 * day : 0;
     // bounced daylight in rooms with windows: some from the sky always, more from sun on the glass
     for (const f of fills) {
       let sky = 0, direct = 0;
@@ -330,23 +330,23 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
         sky += w.area;
         direct += w.area * Math.max(0, w.nx * dir.x + w.nz * dir.z);
       }
-      f.light.intensity = up > 0 && f.level === level.id ? day * (0.2 * sky + 0.8 * direct) : 0;
+      f.light.intensity = up > 0 && f.level === level.id ? day * (0.15 * sky + 0.45 * direct) : 0;
       f.light.color.set('#dfe9ff').lerp(new THREE.Color('#ffe2b8'), Math.min(1, direct / Math.max(sky, 0.01)));
     }
     sun.color.set('#ff9a52').lerp(new THREE.Color('#fff3dc'), day);
     moon.intensity = 0.6 * (1 - day);
-    sky.intensity = 0.42 + 0.3 * day; // daylight comes in through the windows, not from everywhere
+    sky.intensity = 0.42 + 0.25 * day; // daylight comes in through the windows, not from everywhere
     for (const { beam, w, level: lid } of windowBeams) {
       const facing = Math.max(0, w.nx * dir.x + w.nz * dir.z) * Math.cos(el);
-      beam.intensity = up > 0 && lid === level.id ? day * w.area * (2.2 + 9 * facing) : 0;
+      beam.intensity = up > 0 && lid === level.id ? day * w.area * (1.2 + 4.2 * facing) : 0;
       beam.color.set('#dfeaff').lerp(new THREE.Color('#ffd7a0'), Math.min(1, facing * 1.5));
     }
     for (const f of floors.values()) {
       const g = f.house.glass;
       if (!g) continue;
       g.emissive.set('#3d5fae').lerp(new THREE.Color('#e6f0ff'), day);
-      g.emissiveIntensity = 0.5 + 1.1 * day;
-      g.opacity = 0.22 + 0.25 * day;
+      g.emissiveIntensity = 0.4 + 0.55 * day;
+      g.opacity = 0.22 + 0.2 * day;
     }
     sky.color.set('#8ea6ff').lerp(new THREE.Color('#bcd4ff'), day);
     sunDisc.visible = up > 0;
