@@ -1362,7 +1362,7 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
   };
 
   // Looking at an AC slightly from the side shows its airflow better.
-  const acView = (cfg) => baseAz + (WALL_SIDE[cfg.wall] ?? 0);
+  const acView = (cfg) => cfg.type === 'cabinet' ? cfg.rot + 20 : baseAz + (WALL_SIDE[cfg.wall] ?? 0);
 
   // The floor a room, a lamp or an AC is on.
   function levelOf(t) {

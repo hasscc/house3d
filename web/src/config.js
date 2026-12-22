@@ -19,6 +19,7 @@ export const hasFixedColour = (l) => LED_TYPES.includes(l.type) && !(l.type === 
 export const ledState = (l) => (typeof l.led === 'string' && /^#[0-9a-f]{6}$/i.test(l.led)
   ? { color: l.led } : { temp: Number.isFinite(l.led) ? Math.min(6500, Math.max(2200, l.led)) : 3000, color: null });
 export const DEVICE_TYPES = ['ceilingFan', 'fan', 'tv', 'soundbar', 'speaker', 'appliance', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'vacuum', 'floorFan', 'curtain'];
+export const CABINET_AC_RADIUS = 0.18;
 export const DEFAULT_CAR_STYLE = 'su7';
 export const CAR_STYLES = {
   su7: { length: 4.99, width: 1.96, height: 1.46, defaultColor: '#4b9cd3' },
@@ -311,9 +312,10 @@ export function normalize(raw, { gap = 0 } = {}) {
     unique(a.id, 'An AC');
     need(roomIds.has(a.room), `AC "${a.id}" refers to unknown room "${a.room}"`);
     need(isPoint(a.pos), `AC "${a.id}" needs "pos": [x, z]`);
-    need(WALLS.includes(a.wall), `AC "${a.id}" needs "wall": one of ${WALLS.join(', ')}`);
-    return { ...a, name: a.name || a.id, type: a.type === 'thermostat' ? 'thermostat' : 'ac', y: a.y ?? (a.type === 'thermostat' ? 1.5 : 2.2),
-      min: a.min ?? 16, max: a.max ?? 30, level: roomLevel.get(a.room) };
+    const type = a.type === 'cabinet' || a.type === 'thermostat' ? a.type : 'ac';
+    if (type !== 'cabinet') need(WALLS.includes(a.wall), `AC "${a.id}" needs "wall": one of ${WALLS.join(', ')}`);
+    const placement = type === 'cabinet' ? { y: 0, rot: Number.isFinite(a.rot) ? a.rot : 0 } : { y: a.y ?? (type === 'thermostat' ? 1.5 : 2.2) };
+    return { ...a, ...placement, name: a.name || a.id, type, min: a.min ?? 16, max: a.max ?? 30, level: roomLevel.get(a.room) };
   });
 
   const scenes = (raw.scenes || []).map((s) => {

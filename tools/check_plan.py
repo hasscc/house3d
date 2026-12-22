@@ -656,6 +656,8 @@ def check(plan_path):
     # ----- climate units -----
     for a in cfg['acs']:
         lab = f"ac {a['id']} ({a['type']})"
+        if a['type'] == 'cabinet':
+            continue  # floor-standing, with no wall mount to check
         n = {'north': (0, 1), 'south': (0, -1), 'west': (1, 0), 'east': (-1, 0)}[a['wall']]
         on = [w for w in B.walls(a['room']) if w['n'] == n and w['a'] <= (a['pos'][0] if w['axis'] == 'x' else a['pos'][1]) <= w['b']
               and abs((a['pos'][1] if w['axis'] == 'x' else a['pos'][0]) - w['c']) < 1e-3]

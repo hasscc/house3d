@@ -3,7 +3,7 @@
 // real devices. On a phone the same pieces are laid out for a finger: the plan fills the
 // screen, the inspector is a sheet from the bottom, pinch zooms and drag pans.
 import './editor.css';
-import { normalize, loadRawConfig, LIGHT_KINDS, FLOOR_KINDS, isLinked, levelsOf, RESTING, surfaceUnder, hasFixedColour, ledState, CAR_STYLES, DEFAULT_CAR_STYLE } from '../config.js';
+import { normalize, loadRawConfig, LIGHT_KINDS, FLOOR_KINDS, isLinked, levelsOf, RESTING, surfaceUnder, hasFixedColour, ledState, CAR_STYLES, DEFAULT_CAR_STYLE, CABINET_AC_RADIUS } from '../config.js';
 import { createWorld } from '../three/world.js';
 import { FURNITURE_TYPES, footprint } from '../three/furniture.js';
 import { h, clamp } from '../ui/dom.js';
@@ -59,7 +59,8 @@ const FURNITURE_LABELS = {
 const FLOOR_LABELS = { oak: t('Oak'), walnut: t('Walnut'), tile: t('Tile'), stone: t('Stone') };
 const WALL_LABELS = { north: t('North wall'), east: t('East wall'), south: t('South wall'), west: t('West wall') };
 const OPENING_LABELS = { door: t('Door'), open: t('Open passage'), window: t('Window') };
-const AC_LABELS = { ac: t('Wall air conditioner'), thermostat: t('Thermostat (wall screen)') };
+const AC_LABELS = { ac: t('Wall air conditioner'), cabinet: t('Floor-standing air conditioner'), thermostat: t('Thermostat (wall screen)') };
+const AC_WALL_ANGLE = { north: 0, east: -90, south: 180, west: 90 };
 const SCAN_LABELS = { ...FIXTURE_LABELS, ...FURNITURE_LABELS, ...AC_LABELS, bicycle: FIXTURE_LABELS.bike };
 const labelFor = (labels, id) => Object.hasOwn(labels, id) ? labels[id] : id;
 const labeled = (ids, labels) => ids.map((id) => [id, labelFor(labels, id)]);
@@ -848,7 +849,7 @@ export async function bootEditor(root) {
     } else if (kind === 'light' || kind === 'ac') {
       copy.id = uniqueId(item.id);
       for (const key of ['tuya', 'link', 'sensor']) delete copy[key];
-      if (kind === 'ac') {
+      if (kind === 'ac' && item.type !== 'cabinet') {
         const along = item.wall === 'north' || item.wall === 'south' ? 0 : 1;
         copy.pos[along] = fix(copy.pos[along] + 1.1);
       } else copy.pos = [fix(item.pos[0] + 0.5), fix(item.pos[1])];
@@ -1071,16 +1072,21 @@ export async function bootEditor(root) {
 
     doc.acs.forEach((a, i) => {
       if (!here('ac', a)) return;
-      const rot = { north: 0, east: 90, south: 180, west: 270 }[a.wall] || 0;
+      const cabinet = a.type === 'cabinet';
+      const rot = -(cabinet ? a.rot || 0 : AC_WALL_ANGLE[a.wall] || 0);
       kids.push(sv('g', {
         class: `p-ac${isSel('ac', i) ? ' sel' : ''}`, 'data-kind': 'ac', 'data-index': i,
         transform: `translate(${a.pos[0]} ${a.pos[1]}) rotate(${rot})`,
-      }, big ? sv('rect', { x: -0.62, y: -0.12, width: 1.24, height: 0.74, class: 'hit' }) : null,
+      }, ...(cabinet ? [
+        sv('circle', { r: Math.max(CABINET_AC_RADIUS, pixels(22)), class: 'hit' }),
+        sv('circle', { r: CABINET_AC_RADIUS, class: 'cabinet-ac' }),
+        sv('path', { d: `M0 ${CABINET_AC_RADIUS}v0.13m-0.065 -0.055L0 ${CABINET_AC_RADIUS + 0.13}l0.065 -0.055`, class: 'flow' }),
+      ] : [big ? sv('rect', { x: -0.62, y: -0.12, width: 1.24, height: 0.74, class: 'hit' }) : null,
         ...(a.type === 'thermostat'
           // a small wall screen with a thermometer on it
           ? [sv('rect', { x: -0.2, y: 0.06, width: 0.4, height: 0.3, rx: 0.06, class: 'thermostat' }), planGlyph('thermo', 0, 0.21, 0.26, -rot)]
           : [sv('rect', { x: -0.47, y: 0.08, width: 0.94, height: 0.24, rx: 0.07 }),
-            sv('path', { d: 'M-0.3 0.42v0.22M0 0.42v0.3M0.3 0.42v0.22', class: 'flow' })])));
+            sv('path', { d: 'M-0.3 0.42v0.22M0 0.42v0.3M0.3 0.42v0.22', class: 'flow' })])])));
     });
 
     doc.lights.forEach((l, i) => {
@@ -1138,13 +1144,11 @@ export async function bootEditor(root) {
       }
     }
 
-    // house3d: a rotate handle on a selected lamp or piece of furniture, in front of it along the way it
-    // faces (+z turned by rot): drag it round with one finger or the mouse to turn the item. On a touch
-    // screen this is the easy way to turn things (two fingers twisting also works).
-    const rk = (sel.kind === 'furniture' || sel.kind === 'light') && doc[KEYS[sel.kind]][sel.index];
+    // A rotate handle in front of the selected item, along +z turned by rot.
+    const rk = canRotate(sel.kind, sel.index) && doc[KEYS[sel.kind]][sel.index];
     if (rk && Array.isArray(rk.pos) && here(sel.kind, rk)) {
-      const fp = sel.kind === 'furniture' ? footprint(rk) : [0.3, 0.3];
-      const dist = Math.max(fp[0], fp[1]) / 2 + pixels(big ? 34 : 24);
+      const half = sel.kind === 'furniture' ? Math.max(...footprint(rk)) / 2 : sel.kind === 'ac' ? CABINET_AC_RADIUS : 0.15;
+      const dist = half + pixels(big ? 34 : 24);
       const t = ((rk.rot || 0) * Math.PI) / 180;
       const hx = rk.pos[0] + dist * Math.sin(t);
       const hz = rk.pos[1] + dist * Math.cos(t);
@@ -1169,6 +1173,19 @@ export async function bootEditor(root) {
     pt.y = ev.clientY;
     const p = pt.matrixTransform(plan.getScreenCTM().inverse());
     return [p.x, p.y];
+  }
+
+  function setACType(ac, type) {
+    const wasCabinet = ac.type === 'cabinet';
+    if (type === 'ac') delete ac.type;
+    else ac.type = type;
+    if (type === 'cabinet') {
+      const angle = AC_WALL_ANGLE[ac.wall] ?? 0;
+      ac.rot ??= angle;
+      const offset = CABINET_AC_RADIUS + 0.12; // clear the inner face of an exterior wall
+      const rad = angle * Math.PI / 180;
+      ac.pos = [fix(ac.pos[0] + offset * Math.sin(rad)), fix(ac.pos[1] + offset * Math.cos(rad))];
+    } else if (wasCabinet) snapAC(ac, ac.pos);
   }
 
   // Puts an AC on the nearest wall of the room under (or nearest to) the pointer.
@@ -1252,8 +1269,8 @@ export async function bootEditor(root) {
       wideFingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       if (wideFingers.size > 1) {
         plan.setPointerCapture(ev.pointerId);
-        // a second finger while the first holds a lamp / piece of furniture: twist it
-        if (wideFingers.size === 2 && drag && TWISTS.includes(drag.kind)) {
+        // A second finger while the first holds a rotatable item: twist it.
+        if (wideFingers.size === 2 && drag && canRotate(drag.kind, drag.index)) {
           const [a, b] = [...wideFingers.values()];
           startTwist(a, b);
         }
@@ -1273,8 +1290,8 @@ export async function bootEditor(root) {
         drag = { kind: 'rotate', target, index, moved: false, rot0: item.rot || 0, a0: Math.atan2(pz - item.pos[1], px - item.pos[0]) };
         return;
       }
-    // house3d: the right button turns furniture, lamps and devices around their centre.
-    if (ev.button === 2 && (kind === 'furniture' || kind === 'light')) {
+    // The right button turns a rotatable item around its centre.
+    if (ev.button === 2 && canRotate(kind, Number(el?.dataset.index))) {
       const index = Number(el.dataset.index);
       if (!isSel(kind, index)) select({ kind, index });
       const item = doc[KEYS[kind]][index];
@@ -1352,7 +1369,9 @@ export async function bootEditor(root) {
 
   // house3d: two fingers twist an item (touch's right-drag): the first finger on it, the second
   // anywhere; the line between them turns it. Snaps to 15° when within 4° of a step, else 1°.
-  const TWISTS = ['furniture', 'light'];
+  function canRotate(kind, index) {
+    return kind === 'furniture' || kind === 'light' || (kind === 'ac' && doc.acs[index]?.type === 'cabinet');
+  }
   function startTwist(a, b) {
     const { kind: target, index } = drag;
     const item = doc[KEYS[target]][index];
@@ -1454,12 +1473,12 @@ export async function bootEditor(root) {
         item.from = [fix(drag.from[0] + dx), fix(drag.from[1] + dz)];
         item.to = [fix(drag.to[0] + dx), fix(drag.to[1] + dz)];
       } else placeOpening(item, mid, len); // doors and windows slide along the walls, and jump to the nearest one
-    } else if (drag.kind === 'ac') {
+    } else if (drag.kind === 'ac' && doc.acs[drag.index].type !== 'cabinet') {
       snapAC(doc.acs[drag.index], [px, pz]);
     } else {
       const item = doc[KEYS[drag.kind]][drag.index];
       item.pos = [fix(drag.pos[0] + dx), fix(drag.pos[1] + dz)];
-      if (drag.kind === 'light') {
+      if (drag.kind === 'light' || drag.kind === 'ac') {
         const room = roomAt(item.pos);
         if (room) item.room = room.id;
       }
@@ -1935,23 +1954,26 @@ export async function bootEditor(root) {
       readOnly ? null : followSection(item),
       readOnly ? null : confirmSection(item));
     } else if (kind === 'ac') {
+      const cabinet = item.type === 'cabinet';
       head(item.name || item.id, t('id: {id}', { id: item.id }));
       nodes.push(section(item.type === 'thermostat' ? t('Thermostat') : t('Air conditioner'),
         bind(t('Name'), text(), prop(item, 'name', '')),
         bind(t('Type'), choice(Object.entries(AC_LABELS)), {
-          get: () => item.type || 'ac', set: (v) => { if (v === 'ac') delete item.type; else item.type = v; }, event: 'change',
+          get: () => item.type || 'ac', set: (v) => setACType(item, v), event: 'change',
         }),
         row(bind(t('Room'), choice(doc.rooms.map((r) => [r.id, r.name || r.id])), { ...prop(item, 'room'), event: 'change' }),
-          bind(t('Mounted on wall'), choice(labeled(WALLS, WALL_LABELS)), { ...prop(item, 'wall', 'north'), event: 'change' }))),
+          cabinet ? null : bind(t('Mounted on wall'), choice(labeled(WALLS, WALL_LABELS)), { ...prop(item, 'wall', 'north'), event: 'change' }))),
       section(t('Position, m'),
         row(bind('X', number(), { ...at(item, 'pos', 0), parse: parseNum }), bind('Z', number(), { ...at(item, 'pos', 1), parse: parseNum })),
-        row(bind(t('Height'), number(), { ...prop(item, 'y', 2.2), parse: parseNum }),
+        row(cabinet ? bind(t('Rotation, °'), number(15), { ...prop(item, 'rot', 0), parse: parseNum })
+          : bind(t('Height'), number(), { ...prop(item, 'y', item.type === 'thermostat' ? 1.5 : 2.2), parse: parseNum }),
           bind(t('Min / max °C'), text(), {
             get: () => `${item.min ?? 16}-${item.max ?? 30}`,
             set: ([a, b]) => { item.min = a; item.max = b; },
             parse: (v) => { const m = /^(\d+)\s*-\s*(\d+)$/.exec(v.trim()); return m && +m[1] < +m[2] ? [+m[1], +m[2]] : undefined; },
           })),
-        h('p.note', t('Dragging the unit on the plan snaps it to the nearest wall of its room.'))),
+        h('p.note', cabinet ? t('Drag to place it on the floor. The arrow shows which way the vent faces.')
+          : t('Dragging the unit on the plan snaps it to the nearest wall of its room.'))),
       links.deviceSection(item, 'ac', linkHooks),
       links.sensorSection(item, linkHooks),
       confirmSection(item));
@@ -2450,8 +2472,8 @@ export async function bootEditor(root) {
       plan.setPointerCapture(ev.pointerId);
       fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       if (fingers.size === 2) {
-        // house3d: the first finger holds the selected lamp / piece of furniture: the second twists it
-        if (gesture?.type === 'drag' && drag && TWISTS.includes(drag.kind)) {
+        // A second finger while the first holds a rotatable item: twist it.
+        if (gesture?.type === 'drag' && drag && canRotate(drag.kind, drag.index)) {
           const [a, b] = [...fingers.values()];
           startTwist(a, b);
           gesture = { type: 'twist' };
