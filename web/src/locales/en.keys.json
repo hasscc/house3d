@@ -151,7 +151,7 @@
   },
   {
     "key": "{mode} {temp}°",
-    "at": "web/src/ui/panel.js:1315",
+    "at": "web/src/ui/panel.js:1316",
     "placeholders": [
       "mode",
       "temp"
@@ -291,7 +291,7 @@
   },
   {
     "key": "{n} of {total} on",
-    "at": "web/src/ui/panel.js:1386",
+    "at": "web/src/ui/panel.js:1387",
     "plural": true,
     "one": "{n} of {total} on",
     "placeholders": [
@@ -346,7 +346,7 @@
   },
   {
     "key": "{n}/{total} on · hold for controls",
-    "at": "web/src/ui/panel.js:1311",
+    "at": "web/src/ui/panel.js:1312",
     "placeholders": [
       "n",
       "total"
@@ -461,7 +461,7 @@
   },
   {
     "key": "{name}: {n} devices · tap to switch, press and hold for brightness and colour",
-    "at": "web/src/ui/panel.js:1450",
+    "at": "web/src/ui/panel.js:1451",
     "plural": true,
     "one": "{name}: {n} device · tap to switch, press and hold for brightness and colour",
     "placeholders": [
@@ -501,14 +501,14 @@
   },
   {
     "key": "{room} · drag across a light tile to dim it, or click the lamp in the 3D view to toggle.",
-    "at": "web/src/ui/panel.js:1266",
+    "at": "web/src/ui/panel.js:1267",
     "placeholders": [
       "room"
     ]
   },
   {
     "key": "{room} · drag across a light tile to dim it, or tap the lamp in the 3D view to toggle.",
-    "at": "web/src/ui/panel.js:1265",
+    "at": "web/src/ui/panel.js:1266",
     "placeholders": [
       "room"
     ]
@@ -560,7 +560,7 @@
   },
   {
     "key": "**{n} of {total}** lights on",
-    "at": "web/src/ui/panel.js:1357",
+    "at": "web/src/ui/panel.js:1358",
     "plural": true,
     "one": "**{n} of {total}** lights on",
     "placeholders": [
@@ -571,7 +571,7 @@
   },
   {
     "key": "**No** lights on",
-    "at": "web/src/ui/panel.js:1358",
+    "at": "web/src/ui/panel.js:1359",
     "note": "Keep the ** markers around the part drawn in bold."
   },
   {
@@ -645,7 +645,7 @@
   },
   {
     "key": "AC {temp}°",
-    "at": "web/src/ui/panel.js:1364",
+    "at": "web/src/ui/panel.js:1365",
     "placeholders": [
       "temp"
     ]
@@ -1013,7 +1013,7 @@
   },
   {
     "key": "Brighter",
-    "at": "web/src/ui/panel.js:1229"
+    "at": "web/src/ui/panel.js:1230"
   },
   {
     "key": "Brightness",
@@ -1113,7 +1113,7 @@
   },
   {
     "key": "Close more",
-    "at": "web/src/ui/panel.js:1189"
+    "at": "web/src/ui/panel.js:1190"
   },
   {
     "key": "Closed",
@@ -1133,7 +1133,7 @@
   },
   {
     "key": "Colour {hex}",
-    "at": "web/src/ui/panel.js:1260",
+    "at": "web/src/ui/panel.js:1261",
     "placeholders": [
       "hex"
     ]
@@ -1366,7 +1366,7 @@
   },
   {
     "key": "Dimmer",
-    "at": "web/src/ui/panel.js:1227"
+    "at": "web/src/ui/panel.js:1228"
   },
   {
     "key": "Dimming",
@@ -1705,7 +1705,7 @@
   },
   {
     "key": "Follow the TV picture",
-    "at": "web/src/ui/panel.js:1249"
+    "at": "web/src/ui/panel.js:1250"
   },
   {
     "key": "For a lock entity, unlocked turns on the vehicle lights; locked turns them off. This does not control the lock.",
@@ -1954,7 +1954,7 @@
   },
   {
     "key": "its colour comes from the top of the TV screen",
-    "at": "web/src/ui/panel.js:1249"
+    "at": "web/src/ui/panel.js:1250"
   },
   {
     "key": "Its lamps, air conditioners and thermometers appear here. Link them like any other device.",
@@ -2457,7 +2457,7 @@
   },
   {
     "key": "Open more",
-    "at": "web/src/ui/panel.js:1191"
+    "at": "web/src/ui/panel.js:1192"
   },
   {
     "key": "Open passage",
@@ -3102,7 +3102,7 @@
   },
   {
     "key": "Stop",
-    "at": "web/src/ui/panel.js:1180"
+    "at": "web/src/ui/panel.js:1181"
   },
   {
     "key": "Stored on this device only. Refresh reloads Home Assistant and House 3D, so a new version shows without clearing the app cache.",
@@ -3612,7 +3612,7 @@
   },
   {
     "key": "White",
-    "at": "web/src/ui/panel.js:1285"
+    "at": "web/src/ui/panel.js:1286"
   },
   {
     "key": "White temperature",

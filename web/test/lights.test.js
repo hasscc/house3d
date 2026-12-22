@@ -163,6 +163,22 @@ test('a curtain is a device with its own motor, simulated when it is not linked'
   assert.equal(store.state.lights.c.position, 0);
 });
 
+test('a curtain hold ignores motor intermediates and lets Stop release it', (t) => {
+  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
+  const cfg = normalize({
+    wallHeight: 2.6, rooms: [{ id: 'r', rect: [0, 0, 4, 3] }], acs: [], scenes: [], openings: [], furniture: [],
+    lights: [{ id: 'c', name: 'Curtain', room: 'r', type: 'curtain', pos: [2, 0], travel: 10 }],
+  });
+  const store = createStore(cfg);
+  store.setLight('c', { on: true, position: 0.5 });
+  // While the motor is moving, Home Assistant reports where it is now, not the target.
+  store.applyRemote({ lights: { c: { on: true, position: 0.8 } } });
+  assert.equal(store.state.lights.c.position, 0.5);
+  store.cancelHold('c'); // Stop: accept the next real position at once
+  store.applyRemote({ lights: { c: { on: true, position: 0.82 } } });
+  assert.equal(store.state.lights.c.position, 0.82);
+});
+
 test('car fixtures preserve valid model styles and default unknown ones to su7', () => {
   const cfg = normalize({
     wallHeight: 2.6, rooms: [{ id: 'r', rect: [0, 0, 6, 6] }], acs: [], scenes: [], openings: [], furniture: [],

@@ -1174,6 +1174,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       entity?.startsWith('cover.') ? h('button.pill', {
         onclick: () => {
           haptic('light');
+          store.cancelHold(id);
           world?.lights.get(id)?.stop();
           serviceCall('cover', 'stop_cover', {}, entity).catch((e) => toast(e.message || String(e)));
         },

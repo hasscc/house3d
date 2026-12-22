@@ -115,7 +115,8 @@ export function createStore(config) {
   // the hold ends, onSettled asks for the device's real state again: a command a cloud device
   // silently dropped then shows as not done instead of looking done forever.
   const HOLD = { light: 2500, ac: 6000 };
-  const intent = new Map(); // id -> { want: { key: value }, timer }
+  const COVER_GRACE = 2500; // a slow cover keeps its hold while it is still reporting motion
+  const intent = new Map(); // id -> { want: { key: value }, timer, deadline }
   // Devices report back slightly different numbers than were sent (4200 K -> 4201 K, a colour after
   // HSV rounding): close enough counts as confirmed, so the control does not jump when the hold ends.
   const rgbOfHex = (x) => (typeof x === 'string' && /^#[0-9a-f]{6}$/i.test(x) ? [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)) : null);
@@ -125,27 +126,56 @@ export function createStore(config) {
     const ra = rgbOfHex(a), rb = rgbOfHex(b);
     return Boolean(ra && rb && ra.every((v, i) => Math.abs(v - rb[i]) <= 8));
   };
+  const coverHoldMs = (id) => {
+    const travel = lightCfg.get(id)?.travel;
+    return Math.max(HOLD.light, (Number.isFinite(travel) ? travel : 5) * 1000 + 1500);
+  };
+  function dropIntent(id) {
+    const g = intent.get(id);
+    if (!g) return;
+    clearTimeout(g.timer);
+    intent.delete(id);
+  }
+  function arm(id, g, ms) {
+    clearTimeout(g.timer);
+    g.deadline = performance.now() + ms;
+    g.timer = setTimeout(() => {
+      if (intent.get(id) !== g) return;
+      intent.delete(id);
+      store.onSettled?.(id);
+    }, ms);
+  }
   function hold(id, keys) {
-    const g = intent.get(id) || { want: {}, timer: 0 };
+    const g = intent.get(id) || { want: {}, timer: 0, deadline: 0 };
     Object.assign(g.want, keys);
-    clearTimeout(g.timer); g.timer = 0; // held for as long as a command is in flight
+    clearTimeout(g.timer); g.timer = 0; g.deadline = 0; // held for as long as a command is in flight
     intent.set(id, g);
   }
   function release(kind, id) {
     const g = intent.get(id);
     if (!g) return;
-    clearTimeout(g.timer);
-    g.timer = setTimeout(() => { if (intent.get(id) === g) intent.delete(id); store.onSettled?.(id); }, HOLD[kind]);
+    const ms = kind === 'light' && lightCfg.get(id)?.type === 'curtain' ? coverHoldMs(id) : HOLD[kind];
+    arm(id, g, ms);
   }
   /** A remote patch minus the keys a local change still owns. */
   function screen(id, patch) {
     const g = intent.get(id);
     if (!g) return patch;
+    const cover = lightCfg.get(id)?.type === 'curtain';
     const out = {};
+    let moving = false;
     for (const [k, v] of Object.entries(patch)) {
       if (!(k in g.want)) out[k] = v;
       else if (same(v, g.want[k], k)) { delete g.want[k]; out[k] = v; } // confirmed by the device
+      else if (k === 'position') moving = true;
     }
+    // A slow motor can report intermediate positions long after a short hold would expire:
+    // keep the optimistic target until it stops reporting motion, then resync the real position.
+    if (cover && moving && g.timer) {
+      const now = performance.now();
+      if (now + COVER_GRACE > g.deadline) arm(id, g, COVER_GRACE);
+    }
+    if (!Object.keys(g.want).length) dropIntent(id);
     return out;
   }
 
@@ -313,6 +343,9 @@ export function createStore(config) {
     },
 
     on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+
+    /** Drop a local hold now (a cover's Stop) so the next device reading wins. */
+    cancelHold(id) { dropIntent(id); store.onSettled?.(id); },
 
     setLight(id, patch) {
       const cfg = lightCfg.get(id);

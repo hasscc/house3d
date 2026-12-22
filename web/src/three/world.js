@@ -683,17 +683,31 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
   function syncAll(opts = {}) {
     let i = 0;
     for (const [id, unit] of lights) {
-      unit.apply(store.state.lights[id], { ...opts, delay: opts.stagger ? 0.25 + i++ * 0.06 : 0 });
+      // house3d: curtains show their real position at once; the intro's stagger is for lamps only.
+      if (opts.stagger && unit.pose) { unit.apply(store.state.lights[id], { instant: true }); continue; }
+      const instant = Boolean(opts.instant || (opts.poseInstant && unit.pose));
+      unit.apply(store.state.lights[id], { ...opts, instant, delay: opts.stagger ? 0.25 + i++ * 0.06 : 0 });
     }
     for (const [id, unit] of acs) unit.apply(store.state.acs[id], opts);
     wake();
   }
 
+  let remoteSeen = false;
   const unsubscribe = store.on((change) => {
     if (change.type === 'tick') return;
-    if (change.type === 'light') lights.get(change.id).apply(store.state.lights[change.id]);
-    else if (change.type === 'ac') acs.get(change.id).apply(store.state.acs[change.id]);
-    else syncAll();
+    if (change.type === 'light') {
+      const unit = lights.get(change.id);
+      // house3d: the first real reading of a curtain is a position, not an opening move.
+      const snap = Boolean(unit?.pose && change.remote && !remoteSeen);
+      if (change.remote) remoteSeen = true;
+      unit.apply(store.state.lights[change.id], snap ? { instant: true } : undefined);
+    } else if (change.type === 'ac') {
+      acs.get(change.id).apply(store.state.acs[change.id]);
+    } else {
+      const snapPose = Boolean(change.remote && !remoteSeen);
+      if (change.remote) remoteSeen = true;
+      syncAll(snapPose ? { poseInstant: true } : {});
+    }
     wake();
   });
 
@@ -1293,7 +1307,11 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
     // Camera sweep + staggered light-up, played whenever the panel appears.
     intro() {
       syncAll({ instant: true });
-      for (const unit of lights.values()) { unit.level = 0; unit.write(); }
+      for (const unit of lights.values()) {
+        if (unit.pose) continue; // house3d: a curtain keeps its real position, never replaying closed -> open
+        unit.level = 0;
+        unit.write();
+      }
       for (const unit of acs.values()) unit.power = 0;
       syncAll({ stagger: true });
       frameGoal();
