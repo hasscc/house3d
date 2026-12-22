@@ -10,7 +10,7 @@ import { isLinked } from '../config.js';
 import { entityState, mediaCall, serviceCall, deviceModel, getHass } from '../ha.js';
 import { longLeft } from '../timers.js';
 import { kioskWanted } from '../kiosk.js';
-import { layoutPin, setLayoutPin, gfx, setGfx, resetGfx, GFX_PRESETS, gfxCustomised, applyUiPrefs, showGroups, setShowGroups, floorGap, setFloorGap } from '../prefs.js';
+import { layoutPin, setLayoutPin, gfx, setGfx, resetGfx, GFX_PRESETS, gfxCustomised, applyUiPrefs, showGroups, setShowGroups, floorGap, setFloorGap, visualTheme, setVisualTheme } from '../prefs.js';
 import { QUALITY } from '../three/quality.js';
 import { t, tc, tn, formatDuration, formatNumber, languageChoice, setLanguageChoice } from '../i18n.js';
 
@@ -665,6 +665,9 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     }, h('span.disp-knob', { 'aria-hidden': 'true' }),
     h('span', h('b', t('Show Home Assistant groups')), h('small', t('Show group controls and their zones on the 3D floor plan'))));
     const layout = pills([[null, t('Automatic')], ['split', t('Side by side')], ['stack', t('Stacked')]], layoutPin, (v) => { setLayoutPin(v); view.update(); });
+    // house3d: the 3D view's theme (only the 3D scene changes; materials are built on load)
+    const theme = pills([['classic', t('Classic')], ['gray', t('Premium gray')]], visualTheme,
+      (v) => { setVisualTheme(v); toast(t('This one takes effect after a refresh (button below)')); view.update(); });
     const language = h('select.media-select', { onchange: (e) => setLanguageChoice(e.currentTarget.value) },
       h('option', { value: 'auto' }, tc('language', 'Automatic')),
       h('option', { value: 'en', lang: 'en' }, 'English'),
@@ -734,6 +737,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       multiLevel ? h('div.field-label', h('span', t('Gap between floors'))) : null,
       multiLevel ? gap.el : null,
       h('div.disp-toggles', groupsToggle),
+      h('div.field-label', h('span', t('Theme'))), theme.el,
       h('div.field-label', h('span', t('Graphics on this device'))), preset.el,
       h('div.field-label', h('span', t('Resolution when still (pixels per screen point)'))), res.el,
       h('div.field-label', h('span', t('Resolution while moving'))), motionRes.el,
@@ -752,7 +756,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       nodes,
       update() {
         const cur = g();
-        layout.draw(); home.draw(); preset.draw(); res.draw(); motionRes.draw(); sharpen.draw(); sunDetail.draw(); shadowCap.draw(); glowSamples.draw();
+        layout.draw(); theme.draw(); home.draw(); preset.draw(); res.draw(); motionRes.draw(); sharpen.draw(); sunDetail.draw(); shadowCap.draw(); glowSamples.draw();
         if (multiLevel) gap.draw();
         for (const t of [...toggles, ...perfToggles]) t.draw();
         groupsToggle.classList.toggle('on', showGroups());

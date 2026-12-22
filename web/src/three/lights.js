@@ -7,6 +7,7 @@ import { createTVPicture } from './tv-picture.js';
 import { createCar } from './car.js';
 import { createVacuum } from './vacuum.js';
 import { createCurtain } from './curtain.js';
+import { visualTheme } from '../prefs.js';
 
 const STOPS = [
   [2200, new THREE.Color('#ff9438')],
@@ -36,7 +37,8 @@ function glowMaterial() {
 }
 
 function spot(intensity, y) {
-  const light = new THREE.SpotLight(0xffffff, 0, 0, 1.2, 0.75, 2);
+  const gray = visualTheme() === 'gray';
+  const light = new THREE.SpotLight(0xffffff, 0, 0, gray ? 1.32 : 1.2, gray ? 0.85 : 0.75, gray ? 1.75 : 2);
   light.position.set(0, y, 0);
   light.target.position.set(0, y - 1, 0);
   light.castShadow = true;
@@ -52,7 +54,7 @@ function spot(intensity, y) {
 }
 
 function point(intensity, y, { shadow = true, distance = 0, x = 0, z = 0 } = {}) {
-  const light = new THREE.PointLight(0xffffff, 0, distance, 2);
+  const light = new THREE.PointLight(0xffffff, 0, distance, visualTheme() === 'gray' ? 1.75 : 2);
   light.position.set(x, y, z);
   if (shadow) {
     light.castShadow = true;
@@ -500,6 +502,26 @@ function ringMap() {
   return ringTexture;
 }
 
+let haloTexture = null;
+function haloMap() {
+  if (haloTexture) return haloTexture;
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(128, 128, 4, 128, 128, 128);
+  grad.addColorStop(0.0, 'rgba(255,255,255,0.92)');
+  grad.addColorStop(0.18, 'rgba(255,255,255,0.52)');
+  grad.addColorStop(0.46, 'rgba(255,255,255,0.18)');
+  grad.addColorStop(0.75, 'rgba(255,255,255,0.04)');
+  grad.addColorStop(1.0, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 256, 256);
+  haloTexture = new THREE.CanvasTexture(c);
+  haloTexture.colorSpace = THREE.SRGBColorSpace;
+  haloTexture.userData.shared = true;
+  return haloTexture;
+}
+
 const tmp = new THREE.Color();
 const PLATE_FACE = { switch: 0.14, outlet: 0.14 }; // halo sits just in front of a wall plate
 const DEFAULT_CURTAIN_TRAVEL = 5;
@@ -562,6 +584,24 @@ export class LightUnit {
     this.badge = null;  // house3d: auto-off countdown (made on first use)
     this.timerLeft = 0;
     this.group.add(this.ring);
+    this.halo = null;
+    this.haloBase = ['ceiling', 'pendant', 'spots'].includes(cfg.type) ? 2.2 : 1.45;
+    if (visualTheme() === 'gray' && this.lights.length > 0 && cfg.type !== 'tv') {
+      this.halo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: haloMap(),
+        color: '#ffffff',
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        depthTest: false,
+      }));
+      this.halo.renderOrder = 4;
+      this.halo.userData.noBatch = true;
+      this.halo.position.set(0, f.hit[3], 0);
+      this.halo.visible = false;
+      this.group.add(this.halo);
+    }
     for (const l of this.lights) {
       this.group.add(l);
       if (l.target) this.group.add(l.target);
@@ -711,18 +751,35 @@ export class LightUnit {
       const x = Math.max(0, Math.min(1, this.level));
       this.pose(x * x * (3 - 2 * x));
     }
-    const out = this.lightOn ? Math.pow(this.level, 1.5) : 0;
+    const gray = visualTheme() === 'gray';
+    const boost = !gray ? 1 : (['floor', 'table', 'strip'].includes(this.cfg.type) ? 1.45 : 1.15);
+    const out = !this.lightOn ? 0
+      : gray ? (this.level > 0.001 ? 0.12 + 0.62 * Math.pow(this.level, 0.9) : 0)
+        : Math.pow(this.level, 1.5);
     for (const l of this.lights) {
-      l.intensity = l.userData.max * out;
+      l.intensity = l.userData.max * out * boost;
       l.color.copy(this.color);
     }
     // Lamp bodies stay faintly readable when off and hot enough to bloom when on.
-    const e = this.level > 0.001 && this.lightOn ? (0.8 + 1.7 * Math.pow(this.level, 0.7)) * this.glowScale : 0;
+    const e = this.level > 0.001 && this.lightOn
+      ? (gray ? 1.0 + 1.5 * Math.pow(this.level, 0.65) : 0.8 + 1.7 * Math.pow(this.level, 0.7)) * this.glowScale
+      : 0;
     for (const m of this.glow) {
       m.emissive.copy(this.color);
       m.emissiveIntensity = e + this.hover * 0.5;
       if (this.level < 0.001) m.emissive.copy(tmp.set('#5b6b93'));
       m.color.copy(tmp.set('#8d8f96')).lerp(this.color, this.lightOn ? Math.min(1, this.level * 2) : 0);
+    }
+    if (this.halo) {
+      const lit = this.lightOn && this.level > 0.001;
+      this.halo.visible = lit;
+      if (lit) {
+        this.halo.material.color.copy(this.color);
+        this.halo.material.opacity = 0.24 + 0.30 * Math.pow(this.level, 0.65);
+        this.halo.scale.setScalar(this.haloBase * (0.72 + 0.45 * Math.pow(this.level, 0.5)));
+      } else {
+        this.halo.material.opacity = 0;
+      }
     }
     const s = 1 + this.hover * 0.14 + Math.sin(this.pulse * Math.PI) * 0.22;
     // Keep the docking bay and the charging socket aligned with their separate models.

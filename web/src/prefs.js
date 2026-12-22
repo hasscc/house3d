@@ -5,6 +5,13 @@ const LAYOUT_KEY = 'house3d:layout';
 const GFX_KEY = 'house3d.gfx';
 const GROUPS_KEY = 'house3d:show-groups';
 const GAP_KEY = 'house3d:floor-gap';
+const THEME_KEY = 'house3d:theme';
+
+// house3d: the 3D view's "Premium gray" palette (walls, floors, furniture, stage background).
+export const GRAY_PALETTE = {
+  bg: '#1d2127', plinth: '#181c22', floor: '#555f6d',
+  wall: '#6e7b8a', wallCap: '#9aa6b5', furniture: '#dde3ea',
+};
 
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private mode */ } };
@@ -72,6 +79,20 @@ export const gfx = () => ({ ...GFX_DEFAULTS, ...changed() });
 export function setGfx(patch) { write(GFX_KEY, JSON.stringify({ ...changed(), ...patch })); return gfx(); }
 export function resetGfx() { write(GFX_KEY, null); return gfx(); }
 export const gfxCustomised = () => Object.keys(changed()).length > 0;
+
+/** 'classic' | 'gray' 3D view theme (URL ?theme= wins, defaults to 'classic'). */
+export function visualTheme() {
+  try {
+    const q = new URLSearchParams(location.search).get('theme');
+    if (q === 'classic' || q === 'gray') return q;
+  } catch { /* non-browser context (unit tests) */ }
+  return read(THEME_KEY) === 'gray' ? 'gray' : 'classic';
+}
+export function setVisualTheme(v) {
+  const next = v === 'gray' ? 'gray' : 'classic';
+  write(THEME_KEY, next);
+  return next;
+}
 
 /** house3d: puts this device's UI preferences on the page: html.lowpower while flatUI is on. */
 export function applyUiPrefs() {

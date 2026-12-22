@@ -1,17 +1,38 @@
 // Small modelling kit: cached materials, primitive helpers and procedural floor textures.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { visualTheme, GRAY_PALETTE } from '../prefs.js';
 
 const materials = new Map();
 // The cached materials (and their textures) serve every world: a world's dispose leaves them alone.
 const shared = new WeakSet();
 export const isSharedMaterial = (m) => shared.has(m);
 
-export function mat(color, { rough = 0.85, metal = 0, emissive = null, emissiveIntensity = 1, opacity = 1 } = {}) {
-  const key = [color, rough, metal, emissive, emissiveIntensity, opacity].join('|');
+const clayTmp = new THREE.Color();
+const clayLight = new THREE.Color(GRAY_PALETTE.furniture);
+const clayDark = clayLight.clone().multiplyScalar(0.72);
+
+function clayT(color) {
+  clayTmp.set(color);
+  const lum = 0.2126 * clayTmp.r + 0.7152 * clayTmp.g + 0.0722 * clayTmp.b;
+  return Math.min(1, Math.max(0, Math.pow(lum, 0.55)));
+}
+
+export function toClayColor(color, out = new THREE.Color()) {
+  return out.copy(clayDark).lerp(clayLight, clayT(color));
+}
+
+export function mat(color, { rough = 0.85, metal = 0, emissive = null, emissiveIntensity = 1, opacity = 1, raw = false } = {}) {
+  const gray = visualTheme() === 'gray';
+  const useClay = gray && !raw && !emissive && opacity >= 1;
+  const finalColor = useClay ? `#${toClayColor(color).getHexString()}` : color;
+  const finalRough = useClay ? 0.86 : rough;
+  const finalMetal = useClay ? 0.02 : metal;
+  const key = [gray ? 'gray' : 'classic', useClay ? `clay:${clayT(color).toFixed(2)}` : 'std', raw ? 'raw' : '',
+    finalColor, finalRough, finalMetal, emissive, emissiveIntensity, opacity].join('|');
   let m = materials.get(key);
   if (!m) {
-    m = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
+    m = new THREE.MeshStandardMaterial({ color: finalColor, roughness: finalRough, metalness: finalMetal });
     if (emissive) { m.emissive = new THREE.Color(emissive); m.emissiveIntensity = emissiveIntensity; }
     if (opacity < 1) { m.transparent = true; m.opacity = opacity; }
     shared.add(m);
@@ -130,18 +151,29 @@ const FLOORS = {
   stone: () => tiles('#a2a7ae', 3, '#7c828b'),
 };
 
+const FLOOR_SHADE = { oak: 1.0, walnut: 0.96, tile: 1.04, stone: 0.94 };
+
 const floorMaterials = new Map();
 
 export function floorMaterial(kind) {
   const name = FLOORS[kind] ? kind : 'oak';
-  if (!floorMaterials.has(name)) {
-    floorMaterials.set(name, new THREE.MeshStandardMaterial({
-      map: FLOORS[name](),
-      roughness: name === 'tile' || name === 'stone' ? 0.55 : 0.75,
-    }));
-    shared.add(floorMaterials.get(name));
+  const gray = visualTheme() === 'gray';
+  const key = `${gray ? 'gray' : 'classic'}:${name}`;
+  if (!floorMaterials.has(key)) {
+    const m = gray
+      ? new THREE.MeshStandardMaterial({
+        color: new THREE.Color(GRAY_PALETTE.floor).multiplyScalar(FLOOR_SHADE[name] ?? 1),
+        roughness: 0.90,
+        metalness: 0.02,
+      })
+      : new THREE.MeshStandardMaterial({
+        map: FLOORS[name](),
+        roughness: name === 'tile' || name === 'stone' ? 0.55 : 0.75,
+      });
+    floorMaterials.set(key, m);
+    shared.add(m);
   }
-  return floorMaterials.get(name);
+  return floorMaterials.get(key);
 }
 
 // Floor quad whose UVs are in world metres, so every room shares one texture scale.

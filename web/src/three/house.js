@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { box, mat, at, floorMesh } from './kit.js';
 import { SLAB } from '../config.js';
+import { visualTheme, GRAY_PALETTE } from '../prefs.js';
 
 const EXT_T = 0.2;   // exterior wall thickness
 // house3d: the sun's blockers (a roof, and outer walls that never sink) are invisible but cast
@@ -112,6 +113,8 @@ function outlineOf(rects) {
 // The outer walls facing the camera sink to a curb so the rooms stay in view: `view()` says
 // where the camera is, `update()` moves the walls and reports when they have stopped.
 export function buildHouse(config, level = config.levels[0]) {
+  const gray = visualTheme() === 'gray';
+  const P = GRAY_PALETTE;
   const group = new THREE.Group();
   const floors = [];
   const H = level.wallHeight;
@@ -121,13 +124,14 @@ export function buildHouse(config, level = config.levels[0]) {
   const { minX, minZ, maxX, maxZ } = level.bounds;
 
   if (level.elevation === 0) {
-    // Plinth the model stands on.
-    const plinth = box(maxX - minX + 0.7, 0.3, maxZ - minZ + 0.7, mat('#141927', { rough: 0.9 }), { r: 0.12 });
+    // Plinth the model stands on (sharp corners in the gray theme).
+    const plinthMat = gray ? mat(P.plinth, { rough: 0.95, metal: 0.02, raw: true }) : mat('#141927', { rough: 0.9 });
+    const plinth = box(maxX - minX + 0.7, 0.3, maxZ - minZ + 0.7, plinthMat, { r: gray ? 0 : 0.12 });
     at(plinth, (minX + maxX) / 2, -0.305, (minZ + maxZ) / 2);
     plinth.receiveShadow = true;
     group.add(plinth);
   } else {
-    const slab = mat('#1d2232', { rough: 0.9 });
+    const slab = gray ? mat('#2a3038', { rough: 0.9, raw: true }) : mat('#1d2232', { rough: 0.9 });
     for (const r of rooms) {
       const s = box(r.w + EXT_T, SLAB - 0.01, r.d + EXT_T, slab, { r: 0 });
       at(s, r.x + r.w / 2, -SLAB, r.z + r.d / 2);
@@ -167,15 +171,20 @@ export function buildHouse(config, level = config.levels[0]) {
     }
   }
 
-  const wallBody = mat('#e7e3db', { rough: 0.95 });
-  const wallCap = mat('#262b3a', { rough: 0.8 });
+  const wallBody = gray ? mat(P.wall, { rough: 0.90, metal: 0.02, raw: true }) : mat('#e7e3db', { rough: 0.95 });
+  const wallCap = gray ? mat(P.wallCap, { rough: 0.78, metal: 0.02, raw: true }) : mat('#262b3a', { rough: 0.8 });
   const wallMats = [wallBody, wallBody, wallCap, wallBody, wallBody, wallBody];
   const blocker = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
-  const glass = new THREE.MeshStandardMaterial({
-    color: '#9cc0ff', roughness: 0.08, transparent: true, opacity: 0.22,
-    emissive: '#3d5fae', emissiveIntensity: 0.5,
-  });
-  const frame = mat('#2c3142', { rough: 0.6 });
+  const glass = gray
+    ? new THREE.MeshStandardMaterial({
+      color: '#9ab0cc', roughness: 0.14, transparent: true, opacity: 0.16,
+      emissive: '#384b66', emissiveIntensity: 0.18,
+    })
+    : new THREE.MeshStandardMaterial({
+      color: '#9cc0ff', roughness: 0.08, transparent: true, opacity: 0.22,
+      emissive: '#3d5fae', emissiveIntensity: 0.5,
+    });
+  const frame = gray ? mat('#4b5563', { rough: 0.72, metal: 0.06, raw: true }) : mat('#2c3142', { rough: 0.6 });
 
   // A wall piece running from a..b along its axis, between heights y0..y1.
   const piece = (s, a, b, y0, y1, t, materials = wallMats, parent = group) => {

@@ -15,7 +15,7 @@ import { batchStatic } from './batch.js';
 import { isSharedMaterial } from './kit.js';
 import { LiteBloom } from './glow.js';
 import { applyShaderPatches, shaderPatchesApplied, fastShaderState } from './shaderpatch.js';
-import { gfx } from '../prefs.js';
+import { gfx, visualTheme, GRAY_PALETTE } from '../prefs.js';
 
 export const STAGE_BG = '#0a0e1a';
 
@@ -28,7 +28,9 @@ const ZOOM_MAX = 1.2;
 const PAN_MARGIN = 1;      // metres the view's centre may go past the edge of the floor
 const PAN_TILT_MIN = 0.35; // keeps a two-finger drag sane when looking almost along the floor
 
-export function createWorld(canvas, config, store, { onHover, onPick, onHold = null, onAmbiguous = null, onLevel = () => {}, onView = () => {}, level: firstLevel, background = STAGE_BG, renderer: shared = null, graphics = null, tvPictures = null }) {
+export function createWorld(canvas, config, store, { onHover, onPick, onHold = null, onAmbiguous = null, onLevel = () => {}, onView = () => {}, level: firstLevel, background = null, renderer: shared = null, graphics = null, tvPictures = null }) {
+  const grayTheme = visualTheme() === 'gray';
+  const stageBg = background ?? (grayTheme ? GRAY_PALETTE.bg : STAGE_BG);
   // house3d: graphics settings for this device (prefs.js: from its GPU, changeable in the Display
   // panel). Antialias (MSAA on the canvas, cheap on tiled mobile GPUs) is fixed at creation.
   // house3d: `graphics` overrides this device's settings for one world (the editor's preview).
@@ -53,7 +55,7 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
   renderer.shadowMap.autoUpdate = false; // the model is static: shadow maps are rendered once
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(background);
+  scene.background = new THREE.Color(stageBg);
 
   const camera = new THREE.PerspectiveCamera(24, 1, 0.5, 120);
 
@@ -77,7 +79,7 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
   const zoneMeshes = new Map(); // house3d: "level|group id" -> zone mesh
   const zoneLayers = [];
   let sunPlaced = null;
-  const ZONE_IDLE = 0.15;
+  const ZONE_IDLE = grayTheme ? 0 : 0.15;
   for (const l of config.levels) {
     const group = new THREE.Group();
     group.position.y = l.elevation;
@@ -210,9 +212,9 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
   }
 
   // Night-time ambience: enough to read the model with every lamp off.
-  const sky = new THREE.HemisphereLight(0x8ea6ff, 0x0b0e17, 0.42);
+  const sky = new THREE.HemisphereLight(grayTheme ? 0xd8e2ee : 0x8ea6ff, grayTheme ? 0x3b424c : 0x0b0e17, grayTheme ? 1.15 : 0.42);
   scene.add(sky);
-  const moon = new THREE.DirectionalLight(0xa9c0ff, 0.6);
+  const moon = new THREE.DirectionalLight(grayTheme ? 0xf0f4fa : 0xa9c0ff, grayTheme ? 1.35 : 0.6);
   // house3d: no moon shadows: the sun's hidden roof would put every room in the moon's shadow
   moon.castShadow = false;
   moon.shadow.mapSize.set(2048, 2048);
@@ -339,8 +341,8 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
       f.light.color.set('#dfe9ff').lerp(new THREE.Color('#ffe2b8'), Math.min(1, direct / Math.max(sky, 0.01)));
     }
     sun.color.set('#ff9a52').lerp(new THREE.Color('#fff3dc'), day);
-    moon.intensity = 0.6 * (1 - day);
-    sky.intensity = (0.42 + 0.25 * day) * wx.skyScale + flash * 1.4; // daylight comes in through the windows, not from everywhere
+    moon.intensity = (grayTheme ? 1.35 : 0.6) * (1 - (grayTheme ? 0.45 : 1) * day);
+    sky.intensity = (grayTheme ? 1.15 + 0.15 * day : 0.42 + 0.25 * day) * wx.skyScale + flash * 1.4; // daylight comes in through the windows, not from everywhere
     for (const { beam, w, level: lid } of windowBeams) {
       const facing = Math.max(0, w.nx * dir.x + w.nz * dir.z) * Math.cos(el);
       beam.intensity = up > 0 && lid === level.id ? day * w.area * (1.2 + 4.2 * facing) * wx.beamScale : 0;
@@ -349,11 +351,17 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
     for (const f of floors.values()) {
       const g = f.house.glass;
       if (!g) continue;
-      g.emissive.set('#3d5fae').lerp(new THREE.Color('#e6f0ff'), day);
-      g.emissiveIntensity = (0.4 + 0.55 * day) * wx.glassScale + flash * 0.6;
-      g.opacity = 0.22 + 0.2 * day;
+      if (grayTheme) {
+        g.emissive.set('#2f4e82').lerp(new THREE.Color('#9ec0ef'), day);
+        g.emissiveIntensity = (0.35 + 0.7 * day) * wx.glassScale + flash * 0.6;
+        g.opacity = 0.18 + 0.18 * day;
+      } else {
+        g.emissive.set('#3d5fae').lerp(new THREE.Color('#e6f0ff'), day);
+        g.emissiveIntensity = (0.4 + 0.55 * day) * wx.glassScale + flash * 0.6;
+        g.opacity = 0.22 + 0.2 * day;
+      }
     }
-    sky.color.set('#8ea6ff').lerp(new THREE.Color('#bcd4ff'), day);
+    sky.color.set(grayTheme ? '#7ea4db' : '#8ea6ff').lerp(new THREE.Color('#bcd4ff'), day);
     if (wx.skyTint && wx.skyMix > 0) sky.color.lerp(new THREE.Color(wx.skyTint), wx.skyMix);
     if (flash > 0) sky.color.lerp(new THREE.Color('#e8f2ff'), Math.min(1, flash));
     sunDisc.visible = up > 0 && wx.sunDisc > 0.05;
