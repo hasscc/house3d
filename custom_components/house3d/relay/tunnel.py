@@ -56,6 +56,8 @@ class StreamContext:
     stream_id: int
     binding_id: str
     session: E2EESession
+    plan: str = "free"
+    features: frozenset[str] = field(default_factory=frozenset)
     reassembler: DataReassembler = field(default_factory=DataReassembler)
     tx_msg_seq: int = 0
     tx_queue: deque[bytes] = field(default_factory=deque)
@@ -123,6 +125,13 @@ class TunnelMultiplexer:
             unsub()
             return
         ctx.unsubscribers.append(unsub)
+
+    def get_stream_features(self, stream_id: int) -> frozenset[str]:
+        """Return the relay-granted feature set for an active stream."""
+        ctx = self._streams.get(stream_id)
+        if ctx is None or ctx.lifecycle != StreamLifecycle.ACTIVE:
+            return frozenset()
+        return ctx.features
 
     def _signal_tx_ready(self) -> None:
         loop = self._loop or self._try_running_loop()
@@ -348,7 +357,23 @@ class TunnelMultiplexer:
             )
             return
 
-        ctx = StreamContext(stream_id=stream_id, binding_id=binding_id, session=session)
+        raw_plan = body.get("plan")
+        plan = raw_plan[:32] if isinstance(raw_plan, str) and raw_plan else "free"
+        raw_features = body.get("features")
+        known_features = {"media_picture"}
+        features = (
+            frozenset(f for f in raw_features[:16] if isinstance(f, str) and f in known_features)
+            if isinstance(raw_features, list)
+            else frozenset()
+        )
+
+        ctx = StreamContext(
+            stream_id=stream_id,
+            binding_id=binding_id,
+            session=session,
+            plan=plan,
+            features=features,
+        )
         loop = self._loop or self._try_running_loop()
         if loop is not None:
             ctx.handshake_timer = loop.call_later(

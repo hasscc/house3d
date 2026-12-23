@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -13,6 +14,14 @@ try:
 except ImportError:  # pragma: no cover - unit tests without HA installed
     def ha_callback(func: Callable[..., Any]) -> Callable[..., Any]:
         return func
+
+from ..media import (
+    DEFAULT_MAX_WIDTH,
+    FEATURE_MEDIA_PICTURE,
+    MAX_WIDTH,
+    MIN_WIDTH,
+    async_fetch_media_picture,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -386,6 +395,7 @@ class RelayCommandDispatcher:
         send_response: Callable[[int, dict[str, Any]], bool],
         attach_unsubscriber: Callable[[int, Callable[[], None]], None],
         list_plans: Callable[[str], list[dict[str, Any]]] | None = None,
+        get_stream_features: Callable[[int], frozenset[str]] | None = None,
     ) -> None:
         self._hass = hass
         self._get_plan_entities = get_plan_entities
@@ -396,6 +406,8 @@ class RelayCommandDispatcher:
         self._get_binding_label = get_binding_label
         self._send = send_response
         self._attach_unsub = attach_unsubscriber
+        self._get_stream_features = get_stream_features
+        self._media_requests: dict[int, list[float]] = {}
         self.audit = ContextAuditMap()
 
     def _result(self, stream_id: int, msg_id: Any, result: Any) -> None:
@@ -472,6 +484,10 @@ class RelayCommandDispatcher:
             self._result(stream_id, msg_id, payload)
             return
 
+        if msg_type == "house3d/media/picture":
+            await self._handle_media_picture(stream_id, binding_id, msg_id, msg)
+            return
+
         if msg_type == "subscribe_events":
             event_type = msg.get("event_type")
             if event_type != "state_changed":
@@ -490,6 +506,66 @@ class RelayCommandDispatcher:
             return
 
         self._error(stream_id, msg_id, "unknown_command", f"Command '{msg_type}' is not supported")
+
+    async def _handle_media_picture(
+        self, stream_id: int, binding_id: str, msg_id: Any, msg: dict[str, Any]
+    ) -> None:
+        features = (
+            self._get_stream_features(stream_id)
+            if self._get_stream_features is not None
+            else frozenset()
+        )
+        if FEATURE_MEDIA_PICTURE not in features:
+            self._error(
+                stream_id,
+                msg_id,
+                "subscription_required",
+                "TV picture sync over relay requires an active subscription",
+            )
+            return
+
+        entity_id = msg.get("entity_id")
+        if not isinstance(entity_id, str) or not entity_id.startswith("media_player."):
+            self._error(stream_id, msg_id, "invalid_entity", "entity_id must be a media_player")
+            return
+
+        allowed = self._get_plan_entities(binding_id)
+        if entity_id not in allowed:
+            self._error(stream_id, msg_id, "forbidden", "Requested entity is not authorized")
+            return
+
+        raw_etag = msg.get("if_none_match")
+        if raw_etag is not None and not _check_str(raw_etag, 64):
+            self._error(stream_id, msg_id, "invalid_params", "Invalid if_none_match parameter")
+            return
+
+        raw_width = msg.get("max_width", DEFAULT_MAX_WIDTH)
+        if not _check_int(raw_width, MIN_WIDTH, MAX_WIDTH):
+            self._error(stream_id, msg_id, "invalid_params", "Invalid max_width parameter")
+            return
+
+        now = time.monotonic()
+        recent = [ts for ts in self._media_requests.get(stream_id, []) if now - ts < 5.0]
+        if len(recent) >= 10:
+            self._media_requests[stream_id] = recent
+            self._error(stream_id, msg_id, "rate_limited", "Too many media picture requests")
+            return
+        recent.append(now)
+        self._media_requests[stream_id] = recent
+
+        try:
+            result = await async_fetch_media_picture(
+                self._hass,
+                entity_id,
+                max_width=raw_width,
+                if_none_match=raw_etag,
+            )
+        except Exception as err:
+            _LOGGER.debug("Relay media picture fetch failed for %s: %s", entity_id, err)
+            self._error(stream_id, msg_id, "fetch_failed", "Failed to fetch media picture")
+            return
+
+        self._result(stream_id, msg_id, result)
 
     def _handle_subscribe_state_changed(
         self, stream_id: int, binding_id: str, msg_id: Any

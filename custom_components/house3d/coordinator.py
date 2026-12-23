@@ -113,6 +113,7 @@ class House3DRelayRuntime:
             get_binding_label=self._get_binding_label,
             send_response=self._send_stream_json,
             attach_unsubscriber=self._attach_stream_unsubscriber,
+            get_stream_features=self._get_stream_features,
         )
 
     @property
@@ -330,6 +331,12 @@ class House3DRelayRuntime:
             unsub()
             return
         mux.add_stream_unsubscriber(stream_id, unsub)
+
+    def _get_stream_features(self, stream_id: int) -> frozenset[str]:
+        mux = self._tunnel.mux if self._tunnel else None
+        if mux is None:
+            return frozenset()
+        return mux.get_stream_features(stream_id)
 
     async def _handle_control_frame(self, frame_type: FrameType, body: dict[str, Any]) -> None:
         if frame_type == FrameType.BINDINGS_SYNC:

@@ -78,6 +78,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     from .coordinator import House3DRelayRuntime, create_status_coordinator
     from .frontend import async_register_static_files, async_sync_panels
+    from .media import async_register_media_ws_commands
     from .plan_store import PlanStore, async_register_ws_commands, set_plan_store
 
     current_version = HA_VERSION or getattr(hass.config, "version", "") or ""
@@ -93,6 +94,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await plan_store.async_load()
     set_plan_store(hass, plan_store)
     async_register_ws_commands(hass)
+    async_register_media_ws_commands(hass)
 
     await async_register_static_files(hass)
     await async_sync_panels(hass, entry)
