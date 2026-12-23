@@ -28,6 +28,10 @@ jobs:
       - name: Check localization keys
         run: node tools/l10n/web-keys.mjs --check
 
+      - name: Install web dependencies
+        working-directory: web
+        run: npm ci
+
       - name: Run web tests
         working-directory: web
         run: node --test test/*.test.js
