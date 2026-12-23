@@ -7,6 +7,7 @@ import { createTVPicture } from './tv-picture.js';
 import { createCar } from './car.js';
 import { createVacuum } from './vacuum.js';
 import { createCurtain } from './curtain.js';
+import { createCamera } from './camera.js';
 import { visualTheme } from '../prefs.js';
 
 const STOPS = [
@@ -75,6 +76,7 @@ const fixtures = {
   car: createCar,
   vacuum: createVacuum,
   curtain: createCurtain,
+  camera: createCamera,
   ceiling(cfg, H) {
     const y = cfg.y ?? H - 0.14;
     return {

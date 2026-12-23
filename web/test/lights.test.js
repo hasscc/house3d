@@ -9,7 +9,7 @@ globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} }
 globalThis.document = { documentElement: { classList: { add() {} } }, addEventListener() {} };
 
 const { createStore, lightDiff } = await import('../src/store.js');
-const { callsFor, lightReading, lightAbilities } = await import('../src/ha.js');
+const { callsFor, lightReading, lightAbilities, cameraSupportsPower, watchPresence } = await import('../src/ha.js');
 const { normalize } = await import('../src/config.js');
 
 const home = (over = {}) => ({
@@ -203,4 +203,50 @@ test('plan weather field accepts weather.* entity or empty, rejects invalid doma
   assert.equal(normalize({ ...base, weather: '' }).weather, null);
   assert.equal(normalize({ ...base, weather: 'weather.home' }).weather, 'weather.home');
   assert.throws(() => normalize({ ...base, weather: 'sensor.temp' }));
+});
+
+test('camera fixtures support camera.* entity calls, reading, and ON_OFF feature detection', () => {
+  assert.deepEqual(lightReading({ entity_id: 'camera.front', state: 'idle', attributes: {} }), { on: true });
+  assert.deepEqual(lightReading({ entity_id: 'camera.front', state: 'recording', attributes: {} }), { on: true });
+  assert.deepEqual(lightReading({ entity_id: 'camera.front', state: 'off', attributes: {} }), { on: false });
+  assert.deepEqual(callsFor('camera.front', { on: true }, { on: false }), [['camera', 'turn_on', { entity_id: 'camera.front' }]]);
+  assert.deepEqual(callsFor('camera.front', { on: false }, { on: true }), [['camera', 'turn_off', { entity_id: 'camera.front' }]]);
+
+  const base = { wallHeight: 2.6, rooms: [{ id: 'r', rect: [0, 0, 4, 4] }], acs: [], scenes: [], openings: [], furniture: [] };
+  const cfg = normalize({
+    ...base,
+    lights: [{ id: 'cam1', name: 'Front', room: 'r', type: 'camera', pos: [1, 1], link: { service: 'homeassistant', id: 'camera.front' } }],
+  });
+  assert.equal(cfg.lights[0].device, true);
+  assert.equal(cfg.lights[0].dumb, false);
+
+  const prevHass = globalThis.window.__HASS__;
+  globalThis.window.__HASS__ = {
+    states: {
+      'camera.with_power': { state: 'idle', attributes: { supported_features: 3 } },
+      'camera.stream_only': { state: 'idle', attributes: { supported_features: 2 } },
+      'camera.plain': { state: 'idle', attributes: { supported_features: 0 } },
+    },
+  };
+  try {
+    assert.equal(cameraSupportsPower('camera.with_power'), true);
+    assert.equal(cameraSupportsPower('camera.stream_only'), false);
+    assert.equal(cameraSupportsPower('camera.plain'), false);
+    assert.equal(cameraSupportsPower('light.kitchen'), false);
+
+    // Optional presence binding on a camera triggers watchPresence just like a presence sensor
+    globalThis.window.__HASS__.states['binary_sensor.door_person'] = { state: 'on', attributes: {} };
+    const camWithPresence = normalize({
+      ...base,
+      lights: [{ id: 'cam_p', name: 'Door Cam', room: 'r', type: 'camera', pos: [1, 1], presence: 'binary_sensor.door_person' }],
+    });
+    const seen = [];
+    const stop = watchPresence(camWithPresence, (id, s) => seen.push([id, s]));
+    stop();
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0][0], 'cam_p');
+    assert.equal(seen[0][1].present, true);
+  } finally {
+    globalThis.window.__HASS__ = prevHass;
+  }
 });

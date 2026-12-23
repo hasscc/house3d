@@ -7,7 +7,7 @@ import { lightColor } from '../three/lights.js';
 import { MODE_COLORS } from '../three/ac.js';
 import { haptic, isPhone } from '../bridge.js';
 import { isLinked } from '../config.js';
-import { entityState, mediaCall, serviceCall, deviceModel, getHass } from '../ha.js';
+import { entityState, mediaCall, serviceCall, deviceModel, getHass, cameraStreamURL, cameraSnapshotURL, cameraSupportsPower } from '../ha.js';
 import { longLeft } from '../timers.js';
 import { kioskWanted } from '../kiosk.js';
 import { layoutPin, setLayoutPin, gfx, setGfx, resetGfx, GFX_PRESETS, gfxCustomised, applyUiPrefs, showGroups, setShowGroups, floorGap, setFloorGap, visualTheme, setVisualTheme } from '../prefs.js';
@@ -22,6 +22,10 @@ const MEDIA_STATE = new Map([
   ['off', t('Off')], ['on', t('On')], ['idle', t('Idle')], ['playing', t('Playing')],
   ['paused', t('Paused')], ['buffering', t('Buffering')], ['standby', t('Standby')],
   ['unavailable', t('Offline')], ['unknown', t('Unknown')],
+]);
+const CAMERA_STATE = new Map([
+  ['recording', t('Recording')], ['streaming', t('Streaming')], ['idle', t('Idle')],
+  ['off', t('Off')], ['standby', t('Standby')], ['unavailable', t('Offline')], ['unknown', t('Unknown')],
 ]);
 const SWATCHES = ['#ff5a4f', '#ff9a3c', '#ffd84a', '#5fe08a', '#42d6e8', '#4f8dff', '#8b5cff', '#ff5fc4'];
 
@@ -44,6 +48,11 @@ function shortLeft(seconds) {
 
 function lightStatus(cfg, s) {
   if (cfg.type === 'bike') return s.on ? t('Charging') : t('Not charging'); // house3d: its charger's plug
+  if (cfg.type === 'camera') {
+    const raw = cfg.link?.id?.startsWith('camera.') ? entityState(cfg.link.id)?.state : null;
+    if (raw && CAMERA_STATE.has(raw)) return CAMERA_STATE.get(raw);
+    return s.on ? t('On') : t('Off');
+  }
   if (cfg.type === 'curtain') {
     const p = Number.isFinite(s.position) ? Math.round(s.position * 100) : (s.on ? 100 : 0);
     return p <= 0 ? t('Closed') : p >= 100 ? t('Open') : percent(p / 100);
@@ -292,7 +301,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
   function lightTile(cfg) {
     const dimmable = cfg.capabilities.includes('brightness');
     // house3d: an auto-off timer also gives a plain device a sheet (timer sources arrive later)
-    const hasSheet = () => cfg.type === 'curtain' || cfg.capabilities.length > 0 || isMedia(cfg) || timerSources.has(cfg.id);
+    const hasSheet = () => cfg.type === 'curtain' || cfg.type === 'camera' || cfg.capabilities.length > 0 || isMedia(cfg) || timerSources.has(cfg.id);
     const sub = h('div.tile-sub');
     // A phone has no room for the button: touching and holding the tile opens the sheet there.
     const more = !isPhone
@@ -345,12 +354,19 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       clearTimeout(gesture.hold);
       gesture = null;
       el.classList.remove('pressed', 'dragging');
-      if (tapped) toggleLight(cfg.id);
+      if (tapped) {
+        if (cfg.type === 'camera') openSheet({ kind: 'light', id: cfg.id });
+        else toggleLight(cfg.id);
+      }
     };
     el.addEventListener('pointerup', finish);
     el.addEventListener('pointercancel', finish);
     el.addEventListener('keydown', (ev) => {
-      if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); toggleLight(cfg.id); }
+      if (ev.key === ' ' || ev.key === 'Enter') {
+        ev.preventDefault();
+        if (cfg.type === 'camera') openSheet({ kind: 'light', id: cfg.id });
+        else toggleLight(cfg.id);
+      }
     });
 
     return {
@@ -484,11 +500,13 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     if (target.kind === 'light' && store.lightCfg.get(target.id)?.type === 'vacuum') return;
     if (target.kind === 'light' && store.lightCfg.get(target.id)?.type === 'car') { toast(carStatus(target.id)); return; }
     if (target.kind === 'group' && !groupsById.has(target.id)) return;
+    sheetView?.dispose?.();
     ui.sheet = target;
     if (target.kind === 'group') groupHooks?.show(groupsById.get(target.id), true);
     const lcfg = target.kind === 'light' ? store.lightCfg.get(target.id) : null;
     sheetView = target.kind === 'display' ? displaySheet() : target.kind === 'ac' ? acSheet(target.id) : target.kind === 'group' ? groupSheet(target.id)
       : lcfg?.type === 'curtain' ? curtainSheet(target.id)
+      : lcfg?.type === 'camera' ? cameraSheet(target.id)
       : isMedia(lcfg) ? mediaSheet(target.id) : lightSheet(target.id);
     // a media player's volume, track and source change without the store knowing: refresh while open
     clearInterval(sheetTimer);
@@ -507,6 +525,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
   function closeSheet() {
     if (!ui.sheet) return false;
     clearInterval(sheetTimer);
+    sheetView?.dispose?.();
     if (ui.sheet.kind === 'group') groupHooks?.show(groupsById.get(ui.sheet.id), false);
     ui.sheet = null;
     sheetView = null;
@@ -1148,6 +1167,154 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     };
   }
 
+  function cameraSheet(id) {
+    const cfg = store.lightCfg.get(id);
+    const s = () => state.lights[id];
+    const sub = h('div.sheet-sub');
+    const entity = cfg.link?.id?.startsWith('camera.') ? cfg.link.id : null;
+    const powerBtn = h('button.round.power', { 'aria-label': t('Power'), hidden: !cameraSupportsPower(entity), onclick: () => toggleLight(id) }, icon('power', 21, 2.2));
+    const statusEl = h('div.camera-overlay', t('Connecting stream…'));
+    const closeFsBtn = h('button.round.camera-fs-close', { 'aria-label': t('Close'), onclick: (e) => { e.stopPropagation(); setFullscreen(false); } }, icon('close', 18, 2.2));
+    const img = h('img.camera-feed', { alt: cfg.name, draggable: false });
+    const stage = h('div.camera-stage', img, statusEl, closeFsBtn);
+
+    let activeSrc = '';
+    let snapshotTimer = 0;
+    let fallbackMode = false;
+    let disposed = false;
+    let fullscreen = false;
+    let hasFrame = false;
+
+    const setFullscreen = (on) => {
+      fullscreen = on;
+      stage.classList.toggle('fullscreen', on);
+      fsBtn.replaceChildren(icon(on ? 'minimize' : 'maximize', 15), h('span', on ? t('Exit full screen') : t('Full screen')));
+    };
+
+    const stopStream = () => {
+      clearInterval(snapshotTimer);
+      snapshotTimer = 0;
+      activeSrc = '';
+      hasFrame = false;
+      img.classList.remove('ready');
+      img.removeAttribute('src');
+      img.src = '';
+    };
+
+    const showOverlay = (msg) => {
+      statusEl.textContent = msg;
+      statusEl.hidden = !msg;
+    };
+
+    const startSnapshotFallback = () => {
+      clearInterval(snapshotTimer);
+      const tick = () => {
+        if (disposed || document.hidden) return;
+        const snap = cameraSnapshotURL(cfg);
+        if (!snap) { showOverlay(t('Camera stream unavailable')); return; }
+        img.src = snap;
+      };
+      tick();
+      snapshotTimer = setInterval(tick, 1500);
+    };
+
+    const connect = (force = false) => {
+      if (disposed || document.hidden) return;
+      const l = s();
+      if (!entity) {
+        stopStream();
+        showOverlay(t('No camera entity linked'));
+        return;
+      }
+      if (!l.on && cameraSupportsPower(entity)) {
+        stopStream();
+        showOverlay(t('Camera is off'));
+        return;
+      }
+      const url = cameraStreamURL(cfg);
+      if (!url) {
+        stopStream();
+        const raw = entityState(entity)?.state;
+        showOverlay(['off', 'standby'].includes(raw) ? t('Camera is off') : t('Camera is offline'));
+        return;
+      }
+      if (!force && activeSrc === url) return;
+      clearInterval(snapshotTimer);
+      snapshotTimer = 0;
+      fallbackMode = false;
+      activeSrc = url;
+      hasFrame = false;
+      img.classList.remove('ready');
+      showOverlay(t('Connecting stream…'));
+      const bust = force ? `${url.includes('?') ? '&' : '?'}_r=${Date.now()}` : '';
+      img.src = url + bust;
+    };
+
+    img.addEventListener('load', () => {
+      if (disposed || !img.getAttribute('src')) return;
+      hasFrame = true;
+      img.classList.add('ready');
+      showOverlay('');
+    });
+
+    img.addEventListener('error', () => {
+      if (disposed || !img.getAttribute('src')) return;
+      if (!fallbackMode && cameraSnapshotURL(cfg)) {
+        fallbackMode = true;
+        showOverlay(t('Stream interrupted — switching to snapshots…'));
+        startSnapshotFallback();
+      } else {
+        img.classList.remove('ready');
+        showOverlay(t('Unable to load camera stream'));
+      }
+    });
+
+    stage.addEventListener('click', () => {
+      if (fullscreen) setFullscreen(false);
+      else if (hasFrame) setFullscreen(true);
+    });
+
+    const onVisibility = () => {
+      if (disposed) return;
+      if (document.hidden) { stopStream(); showOverlay(t('Stream paused')); }
+      else connect(true);
+    };
+    const onKey = (e) => { if (e.key === 'Escape' && fullscreen) { e.stopPropagation(); setFullscreen(false); } };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('keydown', onKey, true);
+
+    const refreshBtn = h('button.pill', { onclick: () => { haptic('light'); connect(true); } }, icon('auto', 15), h('span', t('Refresh')));
+    const fsBtn = h('button.pill', { onclick: () => { haptic('light'); if (hasFrame || fullscreen) setFullscreen(!fullscreen); } }, icon('maximize', 15), h('span', t('Full screen')));
+
+    const nodes = [
+      sheetHead(cfg.name, sub, powerBtn),
+      stage,
+      h('div.camera-actions', refreshBtn, fsBtn),
+    ];
+
+    connect(false);
+
+    return {
+      nodes,
+      live: true,
+      update() {
+        const l = s();
+        const canPower = cameraSupportsPower(entity);
+        powerBtn.hidden = !canPower;
+        powerBtn.classList.toggle('on', l.on);
+        sub.replaceChildren(roomName.get(cfg.room), ' · ', h('b', lightStatus(cfg, l)));
+        connect(false);
+      },
+      dispose() {
+        disposed = true;
+        setFullscreen(false);
+        document.removeEventListener('visibilitychange', onVisibility);
+        window.removeEventListener('keydown', onKey, true);
+        stopStream();
+      },
+    };
+  }
+
   function curtainSheet(id) {
     const cfg = store.lightCfg.get(id);
     const s = () => state.lights[id];
@@ -1335,6 +1502,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     const sum = new THREE.Color(0, 0, 0);
     let weight = 0;
     for (const cfg of config.lights) {
+      if (cfg.type === 'camera' || cfg.type === 'curtain') continue;
       const s = state.lights[cfg.id];
       if (!s.on) continue;
       const w = cfg.capabilities.includes('brightness') ? s.brightness : 1;

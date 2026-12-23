@@ -138,7 +138,9 @@ export function lightAbilities(s) {
 export function lightReading(s) {
   if (offline(s)) return null;
   const a = s.attributes || {};
-  if (s.entity_id?.startsWith('media_player.')) return { on: !['off', 'standby'].includes(s.state) }; // on, idle, playing…
+  if (s.entity_id?.startsWith('media_player.') || s.entity_id?.startsWith('camera.')) {
+    return { on: !['off', 'standby'].includes(s.state) }; // on, idle, playing, streaming, recording…
+  }
   if (s.entity_id?.startsWith('cover.')) {
     const out = { on: ['open', 'opening'].includes(s.state) };
     if (Number.isFinite(a.current_position)) {
@@ -236,7 +238,7 @@ export function callsFor(entity, patch, current, stateObj, states = null) {
   const target = { entity_id: entity };
   const call = (service, data = {}, d = domain) => [d, service, { ...target, ...data }];
 
-  if (domain === 'switch' || domain === 'fan' || domain === 'input_boolean' || domain === 'media_player') {
+  if (domain === 'switch' || domain === 'fan' || domain === 'input_boolean' || domain === 'media_player' || domain === 'camera') {
     if (typeof patch.on !== 'boolean') return [];
     return [call(patch.on ? 'turn_on' : 'turn_off')];
   }
@@ -399,6 +401,8 @@ export function listDevices({ domains } = {}) {
       out.push({ ...d, kind: 'light', capabilities: [], detail: `media player · ${a.device_class || 'on/off'}` });
     } else if (domain === 'cover') {
       out.push({ ...d, kind: 'light', capabilities: [], detail: `cover · ${a.device_class || 'curtain'}` });
+    } else if (domain === 'camera') {
+      out.push({ ...d, kind: 'light', capabilities: [], detail: 'camera · mjpeg' });
     } else if (domain === 'climate') {
       out.push({ ...d, kind: 'ac', min: a.min_temp, max: a.max_temp, detail: `climate · ${(a.hvac_modes || []).join(', ')}` });
     } else if (domain === 'sensor' && (a.device_class === 'temperature' || ['°C', '°F'].includes(a.unit_of_measurement))) {
@@ -552,6 +556,40 @@ export function tvPictureSource(entity) {
   return null;
 }
 
+function cameraProxyURL(entity, kind) {
+  const state = entityState(entity);
+  if (offline(state) || ['off', 'standby'].includes(state.state)) return null;
+  const a = state.attributes || {};
+  let token = typeof a.access_token === 'string' && a.access_token ? a.access_token : '';
+  if (!token && typeof a.entity_picture === 'string') {
+    try { token = new URL(a.entity_picture, location.origin).searchParams.get('token') || ''; } catch { /* ignore */ }
+  }
+  if (!token) return null;
+  const base = standaloneInfo()?.url || location.origin;
+  const path = kind === 'stream' ? 'camera_proxy_stream' : 'camera_proxy';
+  return `${base.replace(/\/$/, '')}/api/${path}/${encodeURIComponent(entity)}?token=${encodeURIComponent(token)}`;
+}
+
+/** Whether a Home Assistant camera.* entity advertises CameraEntityFeature.ON_OFF (bit 0 = 1). */
+export function cameraSupportsPower(entity) {
+  if (!entity?.startsWith('camera.')) return false;
+  const sf = entityState(entity)?.attributes?.supported_features;
+  return Number.isFinite(sf) && (sf & 1) !== 0;
+}
+
+/** MJPEG stream URL for a linked Home Assistant camera.* entity. */
+export function cameraStreamURL(cfg) {
+  if (cfg?.link?.id?.startsWith('camera.')) return cameraProxyURL(cfg.link.id, 'stream');
+  return null;
+}
+
+/** Single-frame snapshot fallback URL for a linked HA camera.* entity. */
+export function cameraSnapshotURL(cfg) {
+  if (!cfg?.link?.id?.startsWith('camera.')) return null;
+  const url = cameraProxyURL(cfg.link.id, 'snapshot');
+  return url ? `${url}&_t=${Date.now()}` : null;
+}
+
 export async function loadTVPicture(source, signal) {
   const url = new URL(source);
   const origin = standaloneInfo()?.url || location.origin;
@@ -585,9 +623,9 @@ export async function serviceCall(domain, service, data = {}, entity = null) {
   await hass.callService(domain, service, data, entity ? { entity_id: entity } : undefined);
 }
 
-/** Live state of every presence sensor in the plan: cb(id, { present, moving, distance (m), inBed }). */
+/** Live state of every presence sensor (or camera with presence bindings) in the plan: cb(id, { present, moving, distance (m), inBed }). */
 export function watchPresence(config, cb, { interval = 500 } = {}) {
-  const items = config.lights.filter((l) => l.type === 'presence' && (l.presence || l.inBed));
+  const items = config.lights.filter((l) => (l.type === 'presence' || l.type === 'camera') && (l.presence || l.inBed));
   if (!items.length) return () => {};
   const last = new Map();
   const on = (s) => s?.state === 'on';

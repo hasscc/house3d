@@ -31,7 +31,7 @@ const ADD_LABELS = {
   room: t('Add a room'), light: t('Add a lamp'), switch: t('Add a switch'), outlet: t('Add an outlet'),
   device: t('Add a device'), ac: t('Add an air conditioner'), door: t('Add a door'), window: t('Add a window'),
   stairs: t('Add stairs'), furniture: t('Add furniture'), opening: t('Add a door or window'), scene: t('Add a scene'),
-  curtain: t('Add a curtain'),
+  curtain: t('Add a curtain'), camera: t('Add a camera'),
 };
 // Display names only: option values and the names stored in plans stay unchanged.
 const FIXTURE_LABELS = {
@@ -40,7 +40,7 @@ const FIXTURE_LABELS = {
   ceilingFan: t('Ceiling fan'), fan: t('Fan'), tv: t('TV'), soundbar: t('Soundbar'), speaker: t('Speaker'),
   appliance: t('Appliance'), washer: t('Washing machine'), dryer: t('Dryer'), fridge: t('Fridge'),
   presence: t('Presence sensor'), bike: t('Bike'), car: t('Car'), vacuum: t('Robot vacuum'), floorFan: t('Floor fan'),
-  curtain: t('Curtain'),
+  curtain: t('Curtain'), camera: t('Camera'),
 };
 const CAR_STYLE_LABELS = {
   'li-one': t('Li (SUV)'),
@@ -98,8 +98,8 @@ const closeEditor = () => {
   location.href = u.toString();
 };
 // house3d: plan symbols for wall plates and devices (lucide icons drawn into the SVG plan).
-const GLYPH_TYPES = ['switch', 'outlet', 'ceilingFan', 'fan', 'tv', 'speaker', 'appliance', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'vacuum', 'floorFan'];
-const FACING_TYPES = ['speaker', 'tv', 'fan', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'vacuum', 'floorFan', 'curtain'];
+const GLYPH_TYPES = ['switch', 'outlet', 'ceilingFan', 'fan', 'tv', 'speaker', 'appliance', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'vacuum', 'floorFan', 'camera'];
+const FACING_TYPES = ['speaker', 'tv', 'fan', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'vacuum', 'floorFan', 'curtain', 'camera'];
 // footprint [width, depth] of devices drawn as boxes on the plan (matches three/lights.js)
 const BOX_TYPES = {
   fridge: () => [0.7, 0.68], washer: () => [0.6, 0.6], dryer: () => [0.6, 0.6], bike: () => [0.62, 1.86], floorFan: () => [0.38, 0.22],
@@ -607,6 +607,7 @@ export async function bootEditor(root) {
       ['outlet', 'outlet', FIXTURE_LABELS.outlet, () => add('light', { type: 'outlet' })],
       ['device', 'appliance', t('Device'), () => add('light', { type: 'ceilingFan' })],
       ['curtain', 'curtain', FIXTURE_LABELS.curtain, () => add('light', { type: 'curtain' })],
+      ['camera', 'camera', FIXTURE_LABELS.camera, () => add('light', { type: 'camera' })],
       ['ac', 'ac', t('Air conditioner'), () => add('ac')],
       ['door', 'opening', OPENING_LABELS.door, () => add('opening', { type: 'door' })],
       ['window', 'window', OPENING_LABELS.window, () => add('opening', { type: 'window' })],
@@ -803,7 +804,7 @@ export async function bootEditor(root) {
     } else if (kind === 'light') {
       if (!room) return toast(t('Add a room first'), true);
       const fixture = type || 'ceiling';
-      const names = { switch: 'Wall switch', outlet: 'Outlet', ceilingFan: 'Ceiling fan', bike: 'Bike', car: 'Car', vacuum: 'Robot vacuum', floorFan: 'Floor fan', curtain: 'Curtain' };
+      const names = { switch: 'Wall switch', outlet: 'Outlet', ceilingFan: 'Ceiling fan', bike: 'Bike', car: 'Car', vacuum: 'Robot vacuum', floorFan: 'Floor fan', curtain: 'Curtain', camera: 'Camera' };
       const base = fixture === 'switch' || fixture === 'outlet' ? fixture : fixture === 'ceiling' ? 'light' : 'device';
       // A plate starts on the room's north wall (it snaps to the nearest wall when moved).
       const pos = fixture === 'switch' || fixture === 'outlet' ? [center[0], room.rect[1]] : freeSpot(room, center);
@@ -1853,6 +1854,8 @@ export async function bootEditor(root) {
       head(item.name || item.id, t('id: {id}', { id: item.id }));
       item.capabilities ||= [];
       const readOnly = item.type === 'car' || item.type === 'vacuum';
+      const hidePoweredBy = readOnly || item.type === 'camera' || item.type === 'presence' || item.type === 'curtain';
+      const hideDeviceLink = readOnly || item.type === 'camera' || item.type === 'presence';
       const cap = (name) => ({
         get: () => item.capabilities.includes(name),
         set: (on) => { item.capabilities = item.capabilities.filter((c) => c !== name); if (on) item.capabilities.push(name); },
@@ -1887,6 +1890,14 @@ export async function bootEditor(root) {
           }),
         ) : null),
       item.type === 'presence' ? presenceSection(item) : null,
+      item.type === 'camera' ? section(FIXTURE_LABELS.camera,
+        bind(t('Camera entity'), entityPicker([['homeassistant', listDevices({ domains: ['camera'] })]], item.link?.service === 'homeassistant' ? item.link.id : '', t('Not linked')), {
+          get: () => (item.link?.service === 'homeassistant' ? item.link.id : ''),
+          set: (v) => { if (v) item.link = { service: 'homeassistant', id: v }; else delete item.link; },
+          event: 'change',
+        }),
+        h('p.note', t('Opening the camera shows its live MJPEG stream from Home Assistant.'))) : null,
+      item.type === 'camera' ? presenceSection(item) : null,
       item.type === 'car' ? section(t('Vehicle size'),
         bind(t('Vehicle style'), choice(labeled(Object.keys(CAR_STYLES), CAR_STYLE_LABELS)), {
           get: () => (item.model && Object.hasOwn(CAR_STYLES, item.model) ? item.model : DEFAULT_CAR_STYLE),
@@ -1931,7 +1942,7 @@ export async function bootEditor(root) {
           h('div.fields', readout, h('button.btn', { onclick: () => { snapshot(); delete item.led; kelvin.value = 3000; show(); touch({ inspector: false }); } }, t('Default 3000 K'))),
           h('p.note', t('This lamp cannot change colour itself, so pick what its bulb looks like: the 3D view and its tile glow in this colour.')));
       })() : null,
-      readOnly ? null : section(t('Powered by'),
+      hidePoweredBy ? null : section(t('Powered by'),
         bind(t('Switch or outlet'), choice([['', t('— none / its own —')],
           ...doc.lights.filter((l) => l.id !== item.id && l.poweredBy !== item.id)
             .sort((a, b) => (['switch', 'outlet'].includes(b.type) ? 1 : 0) - (['switch', 'outlet'].includes(a.type) ? 1 : 0))
@@ -1943,16 +1954,16 @@ export async function bootEditor(root) {
         h('p.note', ['switch', 'outlet'].includes(item.type)
           ? t('A wall plate. Link it to its Home Assistant switch below to switch it from the dashboard; unlinked, it is a plain switch that only shows which devices it powers. It snaps to the nearest wall of its room.')
           : t('Optional. A device with no smart chip of its own (a plain lamp, a fan, a washer, a fridge) can sit behind a smart plug or a switch either way: link it straight to the plug under “Real device” (its tile and a tap switch the plug), or add an Outlet / Switch item and pick it here (a tap then highlights it). With neither, it is only drawn.'))),
-      ['switch', 'outlet', 'ceilingFan', 'fan', 'tv', 'soundbar', 'speaker', 'appliance', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'vacuum', 'floorFan', 'curtain'].includes(item.type) ? null : section(t('What it can do'),
+      ['switch', 'outlet', 'ceilingFan', 'fan', 'tv', 'soundbar', 'speaker', 'appliance', 'washer', 'dryer', 'fridge', 'presence', 'bike', 'car', 'vacuum', 'floorFan', 'curtain', 'camera'].includes(item.type) ? null : section(t('What it can do'),
         h('div.checks',
           bind(t('Dimming'), h('input', { type: 'checkbox' }), { ...cap('brightness'), event: 'change' }),
           bind(t('Colour temperature'), h('input', { type: 'checkbox' }), { ...cap('temp'), event: 'change' }),
           bind(t('Colour'), h('input', { type: 'checkbox' }), { ...cap('color'), event: 'change' })),
         h('p.note', t('Leave all three off for a lamp on a plain smart plug: it is then a simple on/off switch.'))),
-      readOnly ? null : links.deviceSection(item, 'light', linkHooks),
+      hideDeviceLink ? null : links.deviceSection(item, 'light', linkHooks),
       readOnly ? null : remoteSection(item),
       readOnly ? null : followSection(item),
-      readOnly ? null : confirmSection(item));
+      (readOnly || item.type === 'presence') ? null : confirmSection(item));
     } else if (kind === 'ac') {
       const cabinet = item.type === 'cabinet';
       head(item.name || item.id, t('id: {id}', { id: item.id }));

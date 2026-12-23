@@ -156,6 +156,7 @@ async function boot() {
           const cfg = store.lightCfg.get(target.id);
           if (cfg.type === 'car') { panel.showCarStatus(cfg.id); return; }
           if (cfg.type === 'vacuum') { openVacuumURL(cfg.url); return; }
+          if (cfg.type === 'camera') { panel.openSheet({ kind: 'light', id: cfg.id }); return; }
           // house3d: a dumb device shows which wall plate powers it, instead of switching.
           if (cfg.dumb) {
             const src = cfg.poweredBy && store.lightCfg.get(cfg.poweredBy);

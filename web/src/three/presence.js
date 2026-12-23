@@ -37,7 +37,7 @@ export function createPresence(config, levelGroup) {
   const noHuman = new Set(config.rooms.filter((r) => r.showHuman === false).map((r) => r.id));
   const inRoom = (parts, x, z) => parts.find((r) => x >= r.x && x <= r.x + r.w && z >= r.z && z <= r.z + r.d);
 
-  for (const cfg of config.lights.filter((l) => l.type === 'presence')) {
+  for (const cfg of config.lights.filter((l) => l.type === 'presence' || (l.type === 'camera' && (l.presence || l.inBed)))) {
     const f = figure();
     levelGroup(cfg.level)?.add(f.g);
     figures.set(cfg.id, { cfg, ...f, state: null, level: 0, goal: 0, clock: 0, target: new THREE.Vector3(), lying: false });

@@ -1130,7 +1130,8 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
     // house3d: a presence sensor's live state { present, moving, distance (m), inBed }
     setPresence(id, s) {
       presence.set(id, s);
-      lights.get(id)?.apply({ on: Boolean(s?.present || s?.inBed), brightness: 1, temp: 6500, color: '#7fd4ff' });
+      const unit = lights.get(id);
+      if (unit?.cfg.type === 'presence') unit.apply({ on: Boolean(s?.present || s?.inBed), brightness: 1, temp: 6500, color: '#7fd4ff' });
       wake(3);
     },
 
