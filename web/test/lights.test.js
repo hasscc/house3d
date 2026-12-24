@@ -251,6 +251,33 @@ test('normalize skips unknown device types and broken items instead of failing t
   }, { strict: true }), /unknown type "hologram"/);
 });
 
+test('invalid poweredBy is cleared before deciding whether a device is dumb', () => {
+  const cfg = normalize({
+    wallHeight: 2.6,
+    rooms: [{ id: 'r', rect: [0, 0, 4, 4] }],
+    lights: [
+      { id: 'r.lamp', room: 'r', type: 'ceiling', pos: [2, 2], poweredBy: 'missing' },
+      { id: 'r.tv', room: 'r', type: 'tv', pos: [2, 1], poweredBy: 'r.tv' },
+    ],
+  });
+  assert.equal(cfg.lights[0].poweredBy, null);
+  assert.equal(cfg.lights[0].dumb, false);
+  assert.equal(cfg.lights[1].poweredBy, null);
+  assert.equal(cfg.lights[1].dumb, true);
+});
+
+test('lenient normalize tolerates malformed furniture when snapping devices onto surfaces', () => {
+  const cfg = normalize({
+    wallHeight: 2.6,
+    rooms: [{ id: 'r', rect: [0, 0, 4, 4] }],
+    furniture: [null, 7, { type: 'desk', pos: [2, 2] }],
+    lights: [{ id: 'r.tv', room: 'r', type: 'tv', pos: [2, 2] }],
+  });
+  assert.equal(cfg.furniture.length, 1);
+  assert.equal(cfg.lights[0].surface?.type, 'desk');
+  assert.ok(cfg.warnings.length >= 2);
+});
+
 test('camera fixtures support camera.* entity calls, reading, and ON_OFF feature detection', () => {
   assert.deepEqual(lightReading({ entity_id: 'camera.front', state: 'idle', attributes: {} }), { on: true });
   assert.deepEqual(lightReading({ entity_id: 'camera.front', state: 'recording', attributes: {} }), { on: true });

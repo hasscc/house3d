@@ -603,7 +603,7 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
       const r = config.rooms.find((x) => x.id === f.id);
       box = new THREE.Box3(new THREE.Vector3(r.x, y, r.z), new THREE.Vector3(r.x + r.w, y + H * 0.75, r.z + r.d));
       fill = 0.84;
-    } else if (f?.kind === 'ac') {
+    } else if (f?.kind === 'ac' && acs.has(f.id)) {
       const unit = acs.get(f.id);
       const p = unit.group.getWorldPosition(new THREE.Vector3());
       const out = new THREE.Vector3(0, 0, 1).applyQuaternion(unit.group.quaternion);
@@ -712,9 +712,10 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
       // house3d: the first real reading of a curtain is a position, not an opening move.
       const snap = Boolean(unit?.pose && change.remote && !remoteSeen);
       if (change.remote) remoteSeen = true;
-      unit.apply(store.state.lights[change.id], snap ? { instant: true } : undefined);
+      if (unit) unit.apply(store.state.lights[change.id], snap ? { instant: true } : undefined);
     } else if (change.type === 'ac') {
-      acs.get(change.id).apply(store.state.acs[change.id]);
+      const unit = acs.get(change.id);
+      if (unit) unit.apply(store.state.acs[change.id]);
     } else {
       const snapPose = Boolean(change.remote && !remoteSeen);
       if (change.remote) remoteSeen = true;
@@ -927,7 +928,7 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
     }
     const t = pick(ev);
     if (!t) { onPick(null); return; }
-    if (t.kind === 'light') lights.get(t.id).bump();
+    if (t.kind === 'light') lights.get(t.id)?.bump();
     onPick(t);
     wake();
   };
@@ -1119,14 +1120,17 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
     },
 
     focus(next) {
+      // A broken AC may have been skipped when building the scene: fall back to the whole home.
+      const acUnit = next?.kind === 'ac' ? acs.get(next.id) : null;
+      if (next?.kind === 'ac' && !acUnit) next = null;
       const on = next && levelOf(next);
       if (on && on !== level.id) world.setLevel(on);
       rig.focus = next;
       rig.zoom = next ? 1 : home.zoom;
       if (next) rig.pan.set(0, 0, 0);
       else rig.pan.copy(home.pan);
-      rig.goal.az = nearestAz(next?.kind === 'ac' ? acView(acs.get(next.id).cfg) : home.az, rig.goal.az);
-      rig.goal.el = next?.kind === 'ac' ? 30 : home.el;
+      rig.goal.az = nearestAz(acUnit ? acView(acUnit.cfg) : home.az, rig.goal.az);
+      rig.goal.el = acUnit ? 30 : home.el;
       frameGoal();
       reportView();
       wake();

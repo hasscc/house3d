@@ -627,7 +627,7 @@ export async function bootEditor(root) {
   let valid = null;
   function validate() {
     try {
-      valid = normalize(structuredClone(doc));
+      valid = normalize(structuredClone(doc), { strict: true });
       const linked = [...doc.lights, ...doc.acs].filter(isLinked).length;
       status.className = 'status';
       const floors = levelList().length;
@@ -2255,7 +2255,7 @@ export async function bootEditor(root) {
   async function importPlan() {
     const load = (json) => {
       try {
-        normalize(structuredClone(json));
+        normalize(structuredClone(json), { strict: true });
       } catch (e) {
         toast(t('Not a valid plan: {error}', { error: e.message }), true);
         return;

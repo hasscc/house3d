@@ -46,7 +46,7 @@ export const RESTING = { presence: () => 0.025, soundbar: () => 0.035, tv: (l) =
 export function surfaceUnder([px, pz], furniture = [], level = null) {
   let best = null;
   for (const f of furniture) {
-    if (!(f.type in SURFACE_TOP) || !Array.isArray(f.pos) || (level && f.level && f.level !== level)) continue;
+    if (!f || typeof f !== 'object' || !(f.type in SURFACE_TOP) || !Array.isArray(f.pos) || (level && f.level && f.level !== level)) continue;
     const w = (f.width ?? SURFACE_W[f.type]) + 0.04;
     const d = SURFACE_SIZE[f.type] + 0.04;
     const t = ((f.rot || 0) * Math.PI) / 180;
@@ -307,7 +307,6 @@ export function normalize(raw, { gap = 0, strict = false } = {}) {
         rot: l.rot || 0,
         capabilities: l.capabilities || [], // plain smart plugs: on/off only
         level: roomLevel.get(l.room),
-        ...house3dKind(l),
       };
     });
     if (item) lights.push(item);
@@ -323,6 +322,7 @@ export function normalize(raw, { gap = 0, strict = false } = {}) {
       l.poweredBy = null;
     }
   }
+  for (const l of lights) Object.assign(l, house3dKind(l));
 
   // house3d: what a light entry really is (lamp, wall plate or dumb device), and where a plate sits.
   function house3dKind(l) {
