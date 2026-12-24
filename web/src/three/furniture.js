@@ -401,7 +401,13 @@ export function buildFurniture(items) {
       console.warn(`[plan] skipping furniture of unknown type "${item.type}"`);
       continue;
     }
-    const g = make(item);
+    let g;
+    try {
+      g = make(item);
+    } catch (err) {
+      console.warn(`[plan] skipping broken furniture "${item.type}":`, err);
+      continue;
+    }
     g.position.set(item.pos[0], item.y || 0, item.pos[1]);
     g.rotation.y = THREE.MathUtils.degToRad(item.rot || 0);
     const flat = g.userData.flat;

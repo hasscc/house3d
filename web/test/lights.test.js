@@ -197,12 +197,58 @@ test('car fixtures preserve valid model styles and default unknown ones to su7',
   assert.equal(cfg.lights[4].model, 'su7');
 });
 
-test('plan weather field accepts weather.* entity or empty, rejects invalid domains', () => {
+test('plan weather field accepts weather.* entity or empty, ignores invalid domains unless strict', () => {
   const base = { wallHeight: 2.6, rooms: [{ id: 'r', rect: [0, 0, 4, 4] }], acs: [], scenes: [], openings: [], furniture: [], lights: [] };
   assert.equal(normalize(base).weather, null);
   assert.equal(normalize({ ...base, weather: '' }).weather, null);
   assert.equal(normalize({ ...base, weather: 'weather.home' }).weather, 'weather.home');
-  assert.throws(() => normalize({ ...base, weather: 'sensor.temp' }));
+  assert.equal(normalize({ ...base, weather: 'sensor.temp' }).weather, null);
+  assert.throws(() => normalize({ ...base, weather: 'sensor.temp' }, { strict: true }));
+});
+
+test('normalize skips unknown device types and broken items instead of failing the whole plan', () => {
+  const cfg = normalize({
+    wallHeight: 2.6,
+    rooms: [
+      { id: 'r', rect: [0, 0, 4, 4] },
+      { id: 'bad_room', rect: [0, 0, 0, 4] },
+    ],
+    openings: [
+      { type: 'door', from: [0, 1], to: [0, 2] },
+      { type: 'door', from: [0, 1], to: [1, 2] }, // diagonal: invalid
+    ],
+    furniture: [
+      { type: 'sofa', pos: [2, 2] },
+      { type: 'sofa', pos: [1, 1], level: 'missing_floor' },
+    ],
+    lights: [
+      { id: 'r.main', room: 'r', type: 'ceiling', pos: [2, 2] },
+      { id: 'entry_outside.camera', room: 'r', type: 'camera', pos: [1, 1] },
+      { id: 'r.holo', room: 'r', type: 'hologram', pos: [1, 1] },
+      { id: 'r.orphan', room: 'missing', type: 'ceiling', pos: [2, 2] },
+      { id: 'r.tv', room: 'r', type: 'tv', pos: [2, 1], poweredBy: 'r.holo' },
+    ],
+    acs: [
+      { id: 'r.ac', room: 'r', pos: [2, 0], wall: 'north' },
+      { id: 'r.bad_ac', room: 'r', pos: [2, 0] }, // missing wall
+    ],
+    scenes: [
+      { id: 'cozy', name: 'Cozy' },
+      { name: 'Missing id' },
+    ],
+  });
+  assert.deepEqual(cfg.rooms.map((r) => r.id), ['r']);
+  assert.equal(cfg.openings.length, 1);
+  assert.equal(cfg.furniture.length, 1);
+  assert.deepEqual(cfg.lights.map((l) => l.id), ['r.main', 'entry_outside.camera', 'r.tv']);
+  assert.equal(cfg.lights[2].poweredBy, null);
+  assert.deepEqual(cfg.acs.map((a) => a.id), ['r.ac']);
+  assert.deepEqual(cfg.scenes.map((s) => s.id), ['cozy']);
+  assert.ok(cfg.warnings.length >= 6);
+  assert.throws(() => normalize({
+    rooms: [{ id: 'r', rect: [0, 0, 4, 4] }],
+    lights: [{ id: 'r.holo', room: 'r', type: 'hologram', pos: [1, 1] }],
+  }, { strict: true }), /unknown type "hologram"/);
 });
 
 test('camera fixtures support camera.* entity calls, reading, and ON_OFF feature detection', () => {

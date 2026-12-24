@@ -108,7 +108,13 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
   const lampShadows = [];
   const lampShadowLights = []; // house3d: the lights behind lampShadows (budgetLights reassigns them)
   for (const cfg of config.lights) {
-    const unit = new LightUnit(cfg, levelById.get(cfg.level).wallHeight);
+    let unit;
+    try {
+      unit = new LightUnit(cfg, levelById.get(cfg.level).wallHeight);
+    } catch (err) {
+      console.warn(`[plan] skipping broken light/device "${cfg.id}" (${cfg.type}):`, err);
+      continue;
+    }
     lights.set(cfg.id, unit);
     floors.get(cfg.level).group.add(unit.group);
     for (const l of unit.lights) {
@@ -170,7 +176,13 @@ export function createWorld(canvas, config, store, { onHover, onPick, onHold = n
 
   const acs = new Map();
   for (const cfg of config.acs) {
-    const unit = makeClimateUnit(cfg);
+    let unit;
+    try {
+      unit = makeClimateUnit(cfg);
+    } catch (err) {
+      console.warn(`[plan] skipping broken AC "${cfg.id}" (${cfg.type}):`, err);
+      continue;
+    }
     acs.set(cfg.id, unit);
     floors.get(cfg.level).group.add(unit.group);
   }

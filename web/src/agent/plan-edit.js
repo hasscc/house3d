@@ -317,7 +317,7 @@ export function applyOperations(raw, operations) {
 /** Throws when the plan cannot be drawn; returns gentle warnings otherwise. */
 export function check(plan) {
   try {
-    normalize(structuredClone(plan));
+    normalize(structuredClone(plan), { strict: true });
   } catch (error) {
     fail(error.message);
   }

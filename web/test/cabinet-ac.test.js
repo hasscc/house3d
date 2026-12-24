@@ -19,7 +19,8 @@ test('a cabinet AC needs no wall, stands on the floor, and retains its climate b
 });
 
 test('legacy climate fixtures still use wall placement and their existing default heights', () => {
-  assert.throws(() => normalize(plan({})), /needs "wall"/);
+  assert.throws(() => normalize(plan({}), { strict: true }), /needs "wall"/);
+  assert.equal(normalize(plan({})).acs.length, 0);
   const [wall] = normalize(plan({ wall: 'north' })).acs;
   assert.equal(wall.type, 'ac');
   assert.equal(wall.y, 2.2);

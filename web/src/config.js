@@ -161,28 +161,49 @@ function need(cond, msg) {
 const isPoint = (p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
 
 /** `gap` adds metres of air between two storeys (a display preference, not part of the plan). */
-export function normalize(raw, { gap = 0 } = {}) {
+export function normalize(raw, { gap = 0, strict = false } = {}) {
   need(raw && typeof raw === 'object', 'Plan must be a JSON object');
   need(Array.isArray(raw.rooms) && raw.rooms.length > 0, 'Plan needs at least one room in "rooms"');
 
+  const warnings = [];
+  const warn = (msg) => {
+    if (strict) throw new ConfigError(msg);
+    warnings.push(msg);
+    console.warn(`[plan] ${msg}`);
+  };
+  const tryItem = (fn) => {
+    try {
+      return fn();
+    } catch (err) {
+      if (strict || !(err instanceof ConfigError)) throw err;
+      warnings.push(err.message);
+      console.warn(`[plan] skipping item: ${err.message}`);
+      return null;
+    }
+  };
+
   const ids = new Set();
-  const unique = (id, what) => {
+  const checkUnique = (id, what) => {
     need(typeof id === 'string' && id, `${what} is missing an "id"`);
     need(!ids.has(id), `Duplicate id "${id}"`);
-    ids.add(id);
   };
 
   const wallHeight = raw.wallHeight ?? 2.6;
   const levelIds = new Set();
   let elevation = 0;
-  const levels = levelsOf(raw).map((l) => {
-    need(!levelIds.has(l.id), `Duplicate floor id "${l.id}"`);
-    levelIds.add(l.id);
-    const H = Number.isFinite(l.wallHeight) && l.wallHeight > 0 ? l.wallHeight : wallHeight;
-    const level = { id: l.id, name: l.name || l.id, wallHeight: H, elevation };
-    elevation += H + SLAB + gap;
-    return level;
-  });
+  const levels = [];
+  for (const l of levelsOf(raw)) {
+    const level = tryItem(() => {
+      need(!levelIds.has(l.id), `Duplicate floor id "${l.id}"`);
+      levelIds.add(l.id);
+      const H = Number.isFinite(l.wallHeight) && l.wallHeight > 0 ? l.wallHeight : wallHeight;
+      const out = { id: l.id, name: l.name || l.id, wallHeight: H, elevation };
+      elevation += H + SLAB + gap;
+      return out;
+    });
+    if (level) levels.push(level);
+  }
+  need(levels.length > 0, 'Plan needs at least one valid floor');
   const ground = levels[0].id;
   const levelOf = (item, what) => {
     if (item.level == null) return ground;
@@ -195,22 +216,36 @@ export function normalize(raw, { gap = 0 } = {}) {
   // is drawn between the two, and lights use the main room's id. `rooms` has one entry per
   // main room (its bounding box); `roomParts` has every rectangle with its main room's id.
   const roomParts = [];
-  const rawRooms = raw.rooms.map((r) => {
-    unique(r.id, 'A room');
-    need(Array.isArray(r.rect) && r.rect.length === 4 && r.rect.every(Number.isFinite),
-      `Room "${r.id}" needs "rect": [x, z, width, depth]`);
-    const [x, z, w, d] = r.rect;
-    need(w > 0 && d > 0, `Room "${r.id}" has an empty rect`);
-    return { id: r.id, partOf: r.partOf || null, name: r.name || r.id, x, z, w, d,
-      floor: r.floor || 'oak', level: levelOf(r, `Room "${r.id}"`), hidden: r.hidden === true, active: r.active !== false,
-      showHuman: r.showHuman !== false, outdoor: r.outdoor === true };
-  });
+  const rawRooms = [];
+  for (const r of raw.rooms) {
+    const item = tryItem(() => {
+      need(r && typeof r === 'object', 'Room entry must be an object');
+      checkUnique(r.id, 'A room');
+      need(Array.isArray(r.rect) && r.rect.length === 4 && r.rect.every(Number.isFinite),
+        `Room "${r.id}" needs "rect": [x, z, width, depth]`);
+      const [x, z, w, d] = r.rect;
+      need(w > 0 && d > 0, `Room "${r.id}" has an empty rect`);
+      const level = levelOf(r, `Room "${r.id}"`);
+      ids.add(r.id);
+      return { id: r.id, partOf: r.partOf || null, name: r.name || r.id, x, z, w, d,
+        floor: r.floor || 'oak', level, hidden: r.hidden === true, active: r.active !== false,
+        showHuman: r.showHuman !== false, outdoor: r.outdoor === true };
+    });
+    if (item) rawRooms.push(item);
+  }
   const mains = new Map(rawRooms.filter((r) => !r.partOf).map((r) => [r.id, r]));
+  const validRawRooms = [];
   for (const r of rawRooms) {
-    const main = r.partOf ? mains.get(r.partOf) : r;
-    need(main, `Room "${r.id}" is part of unknown room "${r.partOf}"`);
-    roomParts.push({ id: main.id, part: r.id, name: main.name, x: r.x, z: r.z, w: r.w, d: r.d,
-      floor: r.partOf ? main.floor : r.floor, level: main.level, active: main.active, outdoor: main.outdoor });
+    const part = tryItem(() => {
+      const main = r.partOf ? mains.get(r.partOf) : r;
+      need(main, `Room "${r.id}" is part of unknown room "${r.partOf}"`);
+      return { id: main.id, part: r.id, name: main.name, x: r.x, z: r.z, w: r.w, d: r.d,
+        floor: r.partOf ? main.floor : r.floor, level: main.level, active: main.active, outdoor: main.outdoor };
+    });
+    if (part) {
+      validRawRooms.push(r);
+      roomParts.push(part);
+    }
   }
   const rooms = [...mains.values()].map((m) => {
     const ps = roomParts.filter((p) => p.id === m.id);
@@ -221,55 +256,72 @@ export function normalize(raw, { gap = 0 } = {}) {
     return { id: m.id, name: m.name, x: minX, z: minZ, w: maxX - minX, d: maxZ - minZ, floor: m.floor, level: m.level, hidden: m.hidden,
       active: m.active, showHuman: m.showHuman };
   });
+  need(rooms.length > 0, 'Plan needs at least one valid room in "rooms"');
   const roomIds = new Set(rooms.map((r) => r.id));
-  const mainOf = new Map(rawRooms.map((r) => [r.id, r.partOf || r.id])); // a part's lamps belong to its main room
+  const mainOf = new Map(validRawRooms.map((r) => [r.id, r.partOf || r.id])); // a part's lamps belong to its main room
   const roomLevel = new Map(rooms.map((r) => [r.id, r.level]));
 
-  const openings = (raw.openings || []).map((o, i) => {
-    need(isPoint(o.from) && isPoint(o.to), `Opening #${i + 1} needs "from" and "to" points`);
-    need(o.from[0] === o.to[0] || o.from[1] === o.to[1], `Opening #${i + 1} must be axis-aligned`);
-    return { type: o.type || 'door', from: o.from, to: o.to, sill: o.sill ?? 0.85, head: o.head ?? 2.1, level: levelOf(o, `Opening #${i + 1}`) };
-  });
+  const openings = [];
+  for (const [i, o] of (raw.openings || []).entries()) {
+    const item = tryItem(() => {
+      need(o && typeof o === 'object', `Opening #${i + 1} must be an object`);
+      need(isPoint(o.from) && isPoint(o.to), `Opening #${i + 1} needs "from" and "to" points`);
+      need(o.from[0] === o.to[0] || o.from[1] === o.to[1], `Opening #${i + 1} must be axis-aligned`);
+      return { type: o.type || 'door', from: o.from, to: o.to, sill: o.sill ?? 0.85, head: o.head ?? 2.1, level: levelOf(o, `Opening #${i + 1}`) };
+    });
+    if (item) openings.push(item);
+  }
 
-  const lights = (raw.lights || []).map((l0) => {
-    const l = { ...l0, room: mainOf.get(l0.room) ?? l0.room };
-    unique(l.id, 'A light');
-    need(roomIds.has(l.room), `Light "${l.id}" refers to unknown room "${l.room}"`);
-    need(LIGHT_TYPES.includes(l.type), `Light "${l.id}" has unknown type "${l.type}" (use ${LIGHT_TYPES.join(', ')})`);
-    need(isPoint(l.pos), `Light "${l.id}" needs "pos": [x, z]`);
-    if (l.type === 'car') for (const key of ['plugConnected', 'charging', 'powered']) {
-      const domain = key === 'powered' ? '(?:binary_sensor|lock)' : 'binary_sensor';
-      need(l[key] == null || (typeof l[key] === 'string' && new RegExp(`^${domain}\\.[a-z0-9_]+$`).test(l[key])),
-        `Car "${l.id}": ${key} must be a ${key === 'powered' ? 'binary_sensor or lock' : 'binary_sensor'} entity`);
-    }
-    if (l.type === 'car' && l.scale != null) {
-      need(Number.isFinite(l.scale) && l.scale >= 0.25 && l.scale <= 2, `Car "${l.id}": scale must be between 0.25 and 2`);
-    }
-    if (l.type === 'vacuum') {
-      need(l.vacuumEntity == null || (typeof l.vacuumEntity === 'string' && /^vacuum\.[a-z0-9_]+$/.test(l.vacuumEntity)), `Vacuum "${l.id}": expected a vacuum entity`);
-      need(l.url == null || vacuumURL(l.url), `Vacuum "${l.id}": expected a web or app link`);
-      for (const key of ['xAttribute', 'yAttribute', 'mapAttribute', 'mapId']) {
-        need(l[key] == null || (typeof l[key] === 'string' && l[key].trim()), `Vacuum "${l.id}": ${key} must be non-empty text`);
+  const lights = [];
+  for (const l0 of (raw.lights || [])) {
+    const item = tryItem(() => {
+      need(l0 && typeof l0 === 'object', 'A light entry must be an object');
+      const l = { ...l0, room: mainOf.get(l0.room) ?? l0.room };
+      checkUnique(l.id, 'A light');
+      need(roomIds.has(l.room), `Light "${l.id}" refers to unknown room "${l.room}"`);
+      need(LIGHT_TYPES.includes(l.type), `Light "${l.id}" has unknown type "${l.type}" (use ${LIGHT_TYPES.join(', ')})`);
+      need(isPoint(l.pos), `Light "${l.id}" needs "pos": [x, z]`);
+      if (l.type === 'car') for (const key of ['plugConnected', 'charging', 'powered']) {
+        const domain = key === 'powered' ? '(?:binary_sensor|lock)' : 'binary_sensor';
+        need(l[key] == null || (typeof l[key] === 'string' && new RegExp(`^${domain}\\.[a-z0-9_]+$`).test(l[key])),
+          `Car "${l.id}": ${key} must be a ${key === 'powered' ? 'binary_sensor or lock' : 'binary_sensor'} entity`);
       }
-      need(Boolean(l.mapAttribute) === Boolean(l.mapId), `Vacuum "${l.id}": map attribute and expected map ID must be set together`);
-      need(l.coordinateScale == null || (Number.isFinite(l.coordinateScale) && l.coordinateScale > 0), `Vacuum "${l.id}": coordinate scale must be positive`);
-      need(l.coordinateRotation == null || Number.isFinite(l.coordinateRotation), `Vacuum "${l.id}": coordinate rotation must be finite`);
-      need(l.invertY == null || typeof l.invertY === 'boolean', `Vacuum "${l.id}": invertY must be a boolean`);
-    }
-    return {
-      ...l,
-      name: l.name || l.id,
-      rot: l.rot || 0,
-      capabilities: l.capabilities || [], // plain smart plugs: on/off only
-      level: roomLevel.get(l.room),
-      ...house3dKind(l),
-    };
-  });
+      if (l.type === 'car' && l.scale != null) {
+        need(Number.isFinite(l.scale) && l.scale >= 0.25 && l.scale <= 2, `Car "${l.id}": scale must be between 0.25 and 2`);
+      }
+      if (l.type === 'vacuum') {
+        need(l.vacuumEntity == null || (typeof l.vacuumEntity === 'string' && /^vacuum\.[a-z0-9_]+$/.test(l.vacuumEntity)), `Vacuum "${l.id}": expected a vacuum entity`);
+        need(l.url == null || vacuumURL(l.url), `Vacuum "${l.id}": expected a web or app link`);
+        for (const key of ['xAttribute', 'yAttribute', 'mapAttribute', 'mapId']) {
+          need(l[key] == null || (typeof l[key] === 'string' && l[key].trim()), `Vacuum "${l.id}": ${key} must be non-empty text`);
+        }
+        need(Boolean(l.mapAttribute) === Boolean(l.mapId), `Vacuum "${l.id}": map attribute and expected map ID must be set together`);
+        need(l.coordinateScale == null || (Number.isFinite(l.coordinateScale) && l.coordinateScale > 0), `Vacuum "${l.id}": coordinate scale must be positive`);
+        need(l.coordinateRotation == null || Number.isFinite(l.coordinateRotation), `Vacuum "${l.id}": coordinate rotation must be finite`);
+        need(l.invertY == null || typeof l.invertY === 'boolean', `Vacuum "${l.id}": invertY must be a boolean`);
+      }
+      ids.add(l.id);
+      return {
+        ...l,
+        name: l.name || l.id,
+        rot: l.rot || 0,
+        capabilities: l.capabilities || [], // plain smart plugs: on/off only
+        level: roomLevel.get(l.room),
+        ...house3dKind(l),
+      };
+    });
+    if (item) lights.push(item);
+  }
   // Dumb devices must name a real plate or lamp as their power source.
   const lightIds = new Set(lights.map((l) => l.id));
   for (const l of lights) {
-    need(!l.poweredBy || lightIds.has(l.poweredBy), `"${l.id}" is powered by unknown "${l.poweredBy}"`);
-    need(l.poweredBy !== l.id, `"${l.id}" cannot power itself`);
+    if (l.poweredBy === l.id) {
+      warn(`"${l.id}" cannot power itself`);
+      l.poweredBy = null;
+    } else if (l.poweredBy && !lightIds.has(l.poweredBy)) {
+      warn(`"${l.id}" is powered by unknown "${l.poweredBy}"`);
+      l.poweredBy = null;
+    }
   }
 
   // house3d: what a light entry really is (lamp, wall plate or dumb device), and where a plate sits.
@@ -310,28 +362,43 @@ export function normalize(raw, { gap = 0 } = {}) {
     return out;
   }
 
-  const acs = (raw.acs || []).map((a0) => {
-    const a = { ...a0, room: mainOf.get(a0.room) ?? a0.room };
-    unique(a.id, 'An AC');
-    need(roomIds.has(a.room), `AC "${a.id}" refers to unknown room "${a.room}"`);
-    need(isPoint(a.pos), `AC "${a.id}" needs "pos": [x, z]`);
-    const type = a.type === 'cabinet' || a.type === 'thermostat' ? a.type : 'ac';
-    if (type !== 'cabinet') need(WALLS.includes(a.wall), `AC "${a.id}" needs "wall": one of ${WALLS.join(', ')}`);
-    const placement = type === 'cabinet' ? { y: 0, rot: Number.isFinite(a.rot) ? a.rot : 0 } : { y: a.y ?? (type === 'thermostat' ? 1.5 : 2.2) };
-    return { ...a, ...placement, name: a.name || a.id, type, min: a.min ?? 16, max: a.max ?? 30, level: roomLevel.get(a.room) };
-  });
+  const acs = [];
+  for (const a0 of (raw.acs || [])) {
+    const item = tryItem(() => {
+      need(a0 && typeof a0 === 'object', 'An AC entry must be an object');
+      const a = { ...a0, room: mainOf.get(a0.room) ?? a0.room };
+      checkUnique(a.id, 'An AC');
+      need(roomIds.has(a.room), `AC "${a.id}" refers to unknown room "${a.room}"`);
+      need(isPoint(a.pos), `AC "${a.id}" needs "pos": [x, z]`);
+      const type = a.type === 'cabinet' || a.type === 'thermostat' ? a.type : 'ac';
+      if (type !== 'cabinet') need(WALLS.includes(a.wall), `AC "${a.id}" needs "wall": one of ${WALLS.join(', ')}`);
+      const placement = type === 'cabinet' ? { y: 0, rot: Number.isFinite(a.rot) ? a.rot : 0 } : { y: a.y ?? (type === 'thermostat' ? 1.5 : 2.2) };
+      ids.add(a.id);
+      return { ...a, ...placement, name: a.name || a.id, type, min: a.min ?? 16, max: a.max ?? 30, level: roomLevel.get(a.room) };
+    });
+    if (item) acs.push(item);
+  }
 
-  const scenes = (raw.scenes || []).map((s) => {
-    need(typeof s.id === 'string' && s.id, 'A scene is missing an "id"');
-    return { id: s.id, name: s.name || s.id, icon: s.icon || 'sun', lights: s.lights || {}, acs: s.acs || {}, toggle: s.toggle === true };
-  });
+  const scenes = [];
+  for (const s of (raw.scenes || [])) {
+    const item = tryItem(() => {
+      need(s && typeof s === 'object' && typeof s.id === 'string' && s.id, 'A scene is missing an "id"');
+      return { id: s.id, name: s.name || s.id, icon: s.icon || 'sun', lights: s.lights || {}, acs: s.acs || {}, toggle: s.toggle === true };
+    });
+    if (item) scenes.push(item);
+  }
 
-  const furniture = (raw.furniture || []).map((f, i) => {
-    const level = levelOf(f, `Furniture #${i + 1}`);
-    // Stairs climb to the floor above unless told otherwise.
-    const H = levels.find((l) => l.id === level).wallHeight;
-    return f.type === 'stairs' && f.height == null ? { ...f, level, height: H + SLAB + gap } : { ...f, level };
-  });
+  const furniture = [];
+  for (const [i, f] of (raw.furniture || []).entries()) {
+    const item = tryItem(() => {
+      need(f && typeof f === 'object', `Furniture #${i + 1} must be an object`);
+      const level = levelOf(f, `Furniture #${i + 1}`);
+      // Stairs climb to the floor above unless told otherwise.
+      const H = levels.find((l) => l.id === level).wallHeight;
+      return f.type === 'stairs' && f.height == null ? { ...f, level, height: H + SLAB + gap } : { ...f, level };
+    });
+    if (item) furniture.push(item);
+  }
 
   const box = (rs) => ({
     minX: Math.min(...rs.map((r) => r.x)),
@@ -346,8 +413,11 @@ export function normalize(raw, { gap = 0 } = {}) {
     l.bounds = own.length ? box(own) : all;
   }
 
-  const weather = raw.weather == null || raw.weather === '' ? null : String(raw.weather).trim();
-  need(weather == null || /^weather\.[a-z0-9_]+$/.test(weather), 'Plan "weather" must be a weather.* entity');
+  let weather = raw.weather == null || raw.weather === '' ? null : String(raw.weather).trim();
+  if (weather != null && !/^weather\.[a-z0-9_]+$/.test(weather)) {
+    warn('Plan "weather" must be a weather.* entity');
+    weather = null;
+  }
 
   return {
     name: raw.name || 'Home',
@@ -366,5 +436,6 @@ export function normalize(raw, { gap = 0 } = {}) {
     acs,
     scenes,
     bounds: all,
+    warnings,
   };
 }
