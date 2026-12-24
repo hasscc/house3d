@@ -174,6 +174,10 @@ export function buildHouse(config, level = config.levels[0]) {
   const wallBody = gray ? mat(P.wall, { rough: 0.90, metal: 0.02, raw: true }) : mat('#e7e3db', { rough: 0.95 });
   const wallCap = gray ? mat(P.wallCap, { rough: 0.78, metal: 0.02, raw: true }) : mat('#262b3a', { rough: 0.8 });
   const wallMats = [wallBody, wallBody, wallCap, wallBody, wallBody, wallBody];
+  const interiorBody = gray ? mat(P.wall, { rough: 0.90, metal: 0.02, opacity: 0.8, raw: true }) : null;
+  const interiorCap = gray ? mat(P.wallCap, { rough: 0.78, metal: 0.02, opacity: 0.8, raw: true }) : null;
+  const interiorMats = gray ? [interiorBody, interiorBody, interiorCap, interiorBody, interiorBody, interiorBody] : null;
+  const noopRaycast = () => {};
   const blocker = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   const glass = gray
     ? new THREE.MeshStandardMaterial({
@@ -253,6 +257,15 @@ export function buildHouse(config, level = config.levels[0]) {
       continue;
     }
     if (type === 'window') continue; // a window in an interior wall is just a gap
+
+    if (!exterior && gray) {
+      // Gray theme: keep original wall colour & cap, only make interior walls translucent.
+      const m = piece(s, a, b, 0, height, t, interiorMats, parent);
+      m.castShadow = false;
+      m.raycast = noopRaycast;
+      piece(s, a, b, 0, H, 0.04, blocker).receiveShadow = false;
+      continue;
+    }
 
     piece(s, a, b, 0, height, t, wallMats, parent);
     // Interior walls are drawn cut low, but lamps should still be contained by the
