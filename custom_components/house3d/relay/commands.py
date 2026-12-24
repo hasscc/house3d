@@ -17,16 +17,18 @@ except ImportError:  # pragma: no cover - unit tests without HA installed
 
 from ..media import (
     DEFAULT_MAX_WIDTH,
+    FEATURE_CAMERA_SNAPSHOT,
     FEATURE_MEDIA_PICTURE,
     MAX_WIDTH,
     MIN_WIDTH,
+    async_fetch_camera_snapshot,
     async_fetch_media_picture,
 )
 
 _LOGGER = logging.getLogger(__name__)
 
 ALLOWED_DOMAINS = frozenset(
-    {"light", "switch", "fan", "climate", "media_player", "vacuum", "scene", "cover"}
+    {"light", "switch", "fan", "climate", "media_player", "vacuum", "scene", "cover", "camera"}
 )
 FORBIDDEN_SELECTOR_KEYS = frozenset({"area_id", "device_id", "floor_id", "label_id"})
 READONLY_EXTRA_ENTITIES = frozenset({"sun.sun"})
@@ -228,6 +230,8 @@ SERVICE_SCHEMAS: dict[str, dict[str, Callable[[Any], bool]]] = {
     "cover.set_cover_position": {
         "position": lambda v: _check_int(v, 0, 100),
     },
+    "camera.turn_on": {},
+    "camera.turn_off": {},
 }
 
 
@@ -408,6 +412,7 @@ class RelayCommandDispatcher:
         self._attach_unsub = attach_unsubscriber
         self._get_stream_features = get_stream_features
         self._media_requests: dict[int, list[float]] = {}
+        self._camera_requests: dict[int, list[float]] = {}
         self.audit = ContextAuditMap()
 
     def _result(self, stream_id: int, msg_id: Any, result: Any) -> None:
@@ -488,6 +493,10 @@ class RelayCommandDispatcher:
             await self._handle_media_picture(stream_id, binding_id, msg_id, msg)
             return
 
+        if msg_type == "house3d/camera/snapshot":
+            await self._handle_camera_snapshot(stream_id, binding_id, msg_id, msg)
+            return
+
         if msg_type == "subscribe_events":
             event_type = msg.get("event_type")
             if event_type != "state_changed":
@@ -506,6 +515,26 @@ class RelayCommandDispatcher:
             return
 
         self._error(stream_id, msg_id, "unknown_command", f"Command '{msg_type}' is not supported")
+
+    def _consume_rate_limit(
+        self,
+        bucket: dict[int, list[float]],
+        stream_id: int,
+        *,
+        window: float = 5.0,
+        limit: int = 10,
+    ) -> bool:
+        """Sliding-window per-stream rate limit with automatic cleanup on stream close."""
+        now = time.monotonic()
+        if stream_id not in bucket:
+            self._attach_unsub(stream_id, lambda sid=stream_id: bucket.pop(sid, None))
+        recent = [ts for ts in bucket.get(stream_id, []) if now - ts < window]
+        if len(recent) >= limit:
+            bucket[stream_id] = recent
+            return False
+        recent.append(now)
+        bucket[stream_id] = recent
+        return True
 
     async def _handle_media_picture(
         self, stream_id: int, binding_id: str, msg_id: Any, msg: dict[str, Any]
@@ -544,14 +573,9 @@ class RelayCommandDispatcher:
             self._error(stream_id, msg_id, "invalid_params", "Invalid max_width parameter")
             return
 
-        now = time.monotonic()
-        recent = [ts for ts in self._media_requests.get(stream_id, []) if now - ts < 5.0]
-        if len(recent) >= 10:
-            self._media_requests[stream_id] = recent
+        if not self._consume_rate_limit(self._media_requests, stream_id):
             self._error(stream_id, msg_id, "rate_limited", "Too many media picture requests")
             return
-        recent.append(now)
-        self._media_requests[stream_id] = recent
 
         try:
             result = await async_fetch_media_picture(
@@ -563,6 +587,53 @@ class RelayCommandDispatcher:
         except Exception as err:
             _LOGGER.debug("Relay media picture fetch failed for %s: %s", entity_id, err)
             self._error(stream_id, msg_id, "fetch_failed", "Failed to fetch media picture")
+            return
+
+        self._result(stream_id, msg_id, result)
+
+    async def _handle_camera_snapshot(
+        self, stream_id: int, binding_id: str, msg_id: Any, msg: dict[str, Any]
+    ) -> None:
+        features = (
+            self._get_stream_features(stream_id)
+            if self._get_stream_features is not None
+            else frozenset()
+        )
+        if FEATURE_CAMERA_SNAPSHOT not in features:
+            self._error(
+                stream_id,
+                msg_id,
+                "subscription_required",
+                "Camera snapshots over relay require an active subscription",
+            )
+            return
+
+        entity_id = msg.get("entity_id")
+        if not isinstance(entity_id, str) or not entity_id.startswith("camera."):
+            self._error(stream_id, msg_id, "invalid_entity", "entity_id must be a camera")
+            return
+
+        allowed = self._get_plan_entities(binding_id)
+        if entity_id not in allowed:
+            self._error(stream_id, msg_id, "forbidden", "Requested entity is not authorized")
+            return
+
+        raw_width = msg.get("max_width", DEFAULT_MAX_WIDTH)
+        if not _check_int(raw_width, MIN_WIDTH, MAX_WIDTH):
+            self._error(stream_id, msg_id, "invalid_params", "Invalid max_width parameter")
+            return
+
+        if not self._consume_rate_limit(self._camera_requests, stream_id):
+            self._error(stream_id, msg_id, "rate_limited", "Too many camera snapshot requests")
+            return
+
+        try:
+            result = await async_fetch_camera_snapshot(
+                self._hass, entity_id, max_width=raw_width
+            )
+        except Exception as err:
+            _LOGGER.debug("Relay camera snapshot fetch failed for %s: %s", entity_id, err)
+            self._error(stream_id, msg_id, "fetch_failed", "Failed to fetch camera snapshot")
             return
 
         self._result(stream_id, msg_id, result)

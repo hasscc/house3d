@@ -1,8 +1,7 @@
 """Shared media picture fetching, resizing, caching and WS registration for House 3D.
 
-Designed as a reusable media pipeline: today it serves TV/media_player cover art
-(`house3d/media/picture`), and future camera snapshot / MJPEG frame features can
-share the same resizing, caching and size-guard helpers.
+Serves TV/media_player cover art (`house3d/media/picture`) and camera snapshots
+(`house3d/camera/snapshot`) with shared resizing and size-guard helpers.
 """
 
 from __future__ import annotations
@@ -23,11 +22,13 @@ from urllib.parse import urljoin, urlparse
 _LOGGER = logging.getLogger(__name__)
 
 FEATURE_MEDIA_PICTURE = "media_picture"
+FEATURE_CAMERA_SNAPSHOT = "camera_snapshot"
 
 DEFAULT_MAX_WIDTH = 320
 MIN_WIDTH = 64
 MAX_WIDTH = 512
 DEFAULT_JPEG_QUALITY = 72
+DEFAULT_CAMERA_JPEG_QUALITY = 60
 MAX_SOURCE_BYTES = 5 * 1024 * 1024  # 5 MiB raw download cap
 FETCH_TIMEOUT_SECONDS = 5.0
 MAX_REDIRECTS = 3
@@ -35,8 +36,10 @@ CACHE_MAX_ITEMS = 16
 CACHE_TTL_SECONDS = 300.0
 
 _INACTIVE_MEDIA_STATES = frozenset({"off", "standby", "unavailable", "unknown"})
+_CAMERA_INACTIVE_STATES = _INACTIVE_MEDIA_STATES
 _MEDIA_WS_REGISTERED_KEY = "house3d_media_ws_registered"
 _INFLIGHT: dict[tuple[Any, ...], asyncio.Task[dict[str, Any]]] = {}
+_CAMERA_INFLIGHT: dict[tuple[Any, ...], asyncio.Task[dict[str, Any]]] = {}
 
 
 @dataclass
@@ -396,8 +399,155 @@ async def async_fetch_media_picture(
     return result
 
 
+def _resolve_camera_component(hass: Any) -> Any:
+    """Locate the camera EntityComponent across HA versions."""
+    data = getattr(hass, "data", None)
+    if not isinstance(data, dict):
+        return None
+    try:
+        from homeassistant.components.camera import DATA_COMPONENT
+
+        comp = data.get(DATA_COMPONENT)
+        if comp is not None and hasattr(comp, "get_entity"):
+            return comp
+    except ImportError:
+        pass
+    comp = data.get("camera")
+    if comp is not None and hasattr(comp, "get_entity"):
+        return comp
+    components = data.get("entity_components")
+    if isinstance(components, dict):
+        comp = components.get("camera")
+        if comp is not None and hasattr(comp, "get_entity"):
+            return comp
+    return None
+
+
+async def _fetch_via_camera_helper(hass: Any, entity_id: str) -> tuple[bool, bytes | None]:
+    """Use Home Assistant's camera.async_get_image() in process when available.
+
+    Returns (helper_available, bytes). When the helper is available, a failure is
+    final so a slow/unavailable camera is not fetched twice.
+    """
+    try:
+        from homeassistant.components.camera import async_get_image
+    except ImportError:
+        return False, None
+    try:
+        image = await async_get_image(
+            hass, entity_id, timeout=FETCH_TIMEOUT_SECONDS
+        )
+    except Exception as err:
+        _LOGGER.debug("camera.async_get_image failed for %s: %s", entity_id, err)
+        return True, None
+    content = getattr(image, "content", None)
+    if not isinstance(content, (bytes, bytearray)) or not content:
+        return True, None
+    if len(content) > MAX_SOURCE_BYTES:
+        return True, None
+    return True, bytes(content)
+
+
+async def _fetch_via_camera_entity(hass: Any, entity_id: str) -> bytes | None:
+    """Fallback: call the camera entity's async_camera_image() in process."""
+    comp = _resolve_camera_component(hass)
+    if comp is None:
+        return None
+    entity = comp.get_entity(entity_id)
+    if entity is None or not hasattr(entity, "async_camera_image"):
+        return None
+    try:
+        data = await asyncio.wait_for(
+            entity.async_camera_image(),
+            timeout=FETCH_TIMEOUT_SECONDS,
+        )
+    except Exception as err:
+        _LOGGER.debug("camera.async_camera_image failed for %s: %s", entity_id, err)
+        return None
+    if isinstance(data, (bytes, bytearray)) and 0 < len(data) <= MAX_SOURCE_BYTES:
+        return bytes(data)
+    return None
+
+
+async def async_fetch_camera_snapshot(
+    hass: Any,
+    entity_id: str,
+    *,
+    max_width: int = DEFAULT_MAX_WIDTH,
+    quality: int = DEFAULT_CAMERA_JPEG_QUALITY,
+) -> dict[str, Any]:
+    """Fetch, resize and base64-encode one live snapshot from a camera entity.
+
+    Camera frames are inherently time-varying, so this deliberately bypasses the
+    media picture LRU cache and only coalesces concurrent requests.
+    """
+    if not isinstance(entity_id, str) or not entity_id.startswith("camera."):
+        raise ValueError("entity_id must be a camera entity")
+
+    width_cap = max(MIN_WIDTH, min(MAX_WIDTH, int(max_width)))
+    state = hass.states.get(entity_id)
+    if state is None or str(getattr(state, "state", "")) in _CAMERA_INACTIVE_STATES:
+        return {"available": False}
+
+    async def _load() -> dict[str, Any]:
+        handled, raw_bytes = await _fetch_via_camera_helper(hass, entity_id)
+        if not handled:
+            raw_bytes = await _fetch_via_camera_entity(hass, entity_id)
+        if not raw_bytes:
+            return {"available": False}
+
+        if hasattr(hass, "async_add_executor_job"):
+            encoded, mime, width, height = await hass.async_add_executor_job(
+                lambda: resize_image_to_jpeg(
+                    raw_bytes, max_width=width_cap, quality=quality
+                )
+            )
+        else:
+            encoded, mime, width, height = resize_image_to_jpeg(
+                raw_bytes, max_width=width_cap, quality=quality
+            )
+
+        return {
+            "available": True,
+            "mime": mime,
+            "data": base64.b64encode(encoded).decode("ascii"),
+            "width": width,
+            "height": height,
+        }
+
+    cache_key = (entity_id, width_cap, quality)
+    task = _CAMERA_INFLIGHT.get(cache_key)
+    if task is None:
+        task = asyncio.create_task(_load())
+        _CAMERA_INFLIGHT[cache_key] = task
+
+        def _cleanup(t: asyncio.Task[dict[str, Any]]) -> None:
+            if _CAMERA_INFLIGHT.get(cache_key) is t:
+                _CAMERA_INFLIGHT.pop(cache_key, None)
+            if not t.cancelled():
+                t.exception()  # mark retrieved even if every waiter went away
+
+        task.add_done_callback(_cleanup)
+    return await asyncio.shield(task)
+
+
+def _can_read_entity(connection: Any, entity_id: str) -> bool:
+    """Check whether the HA WebSocket user is allowed to read the target entity."""
+    user = getattr(connection, "user", None)
+    if user is None:
+        return True
+    permissions = getattr(user, "permissions", None)
+    if permissions is None or not hasattr(permissions, "check_entity"):
+        return True
+    try:
+        from homeassistant.auth.permissions.const import POLICY_READ
+    except ImportError:
+        POLICY_READ = "read"
+    return bool(permissions.check_entity(entity_id, POLICY_READ))
+
+
 def async_register_media_ws_commands(hass: Any) -> None:
-    """Register direct-LAN HA WebSocket commands for media pictures (no subscription gate)."""
+    """Register direct-LAN HA WebSocket commands for media pictures and camera snapshots."""
     if hass.data.get(_MEDIA_WS_REGISTERED_KEY):
         return
 
@@ -426,6 +576,11 @@ def async_register_media_ws_commands(hass: Any) -> None:
                 msg["id"], "invalid_entity", "Only media_player entities are supported"
             )
             return
+        if not _can_read_entity(connection, entity_id):
+            connection.send_error(
+                msg["id"], "unauthorized", "User is not authorized to read this entity"
+            )
+            return
         try:
             result = await async_fetch_media_picture(
                 hass_inner,
@@ -439,5 +594,44 @@ def async_register_media_ws_commands(hass: Any) -> None:
             return
         connection.send_result(msg["id"], result)
 
+    @websocket_api.websocket_command(
+        {
+            vol.Required("type"): "house3d/camera/snapshot",
+            vol.Required("entity_id"): str,
+            vol.Optional("max_width", default=DEFAULT_MAX_WIDTH): vol.All(
+                int, vol.Range(min=MIN_WIDTH, max=MAX_WIDTH)
+            ),
+        }
+    )
+    @websocket_api.async_response
+    async def ws_camera_snapshot(
+        hass_inner: Any,
+        connection: websocket_api.ActiveConnection,
+        msg: dict[str, Any],
+    ) -> None:
+        entity_id = msg["entity_id"]
+        if not entity_id.startswith("camera."):
+            connection.send_error(
+                msg["id"], "invalid_entity", "Only camera entities are supported"
+            )
+            return
+        if not _can_read_entity(connection, entity_id):
+            connection.send_error(
+                msg["id"], "unauthorized", "User is not authorized to view this camera"
+            )
+            return
+        try:
+            result = await async_fetch_camera_snapshot(
+                hass_inner,
+                entity_id,
+                max_width=msg.get("max_width", DEFAULT_MAX_WIDTH),
+            )
+        except Exception as err:
+            _LOGGER.debug("Direct camera snapshot fetch failed for %s: %s", entity_id, err)
+            connection.send_error(msg["id"], "fetch_failed", "Failed to fetch camera snapshot")
+            return
+        connection.send_result(msg["id"], result)
+
     websocket_api.async_register_command(hass, ws_media_picture)
+    websocket_api.async_register_command(hass, ws_camera_snapshot)
     hass.data[_MEDIA_WS_REGISTERED_KEY] = True

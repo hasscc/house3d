@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
+from ..media import FEATURE_CAMERA_SNAPSHOT, FEATURE_MEDIA_PICTURE
 from .e2ee import E2EEError, E2EESession, HANDSHAKE_TIMEOUT_SECONDS, SessionState
 from .protocol import (
     DEFAULT_CHUNK_SIZE,
@@ -360,7 +361,7 @@ class TunnelMultiplexer:
         raw_plan = body.get("plan")
         plan = raw_plan[:32] if isinstance(raw_plan, str) and raw_plan else "free"
         raw_features = body.get("features")
-        known_features = {"media_picture"}
+        known_features = {FEATURE_MEDIA_PICTURE, FEATURE_CAMERA_SNAPSHOT}
         features = (
             frozenset(f for f in raw_features[:16] if isinstance(f, str) and f in known_features)
             if isinstance(raw_features, list)
