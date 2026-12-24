@@ -63,6 +63,12 @@ def extract_plan_entities(plan: dict[str, Any] | None) -> list[str]:
             eid = _extract_ha_id(light.get("link"))
             if eid:
                 found.add(eid)
+            for key in ("presence", "moving", "distance", "inBed"):
+                raw_eid = light.get(key)
+                if isinstance(raw_eid, str):
+                    cleaned = raw_eid.strip()
+                    if cleaned.startswith(("binary_sensor.", "sensor.")) and len(cleaned.split(".", 1)[1]) > 0:
+                        found.add(cleaned)
 
     for ac in plan.get("acs") or ():
         if isinstance(ac, dict):

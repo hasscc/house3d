@@ -83,6 +83,14 @@ class TestPlanStoreHelpers(unittest.TestCase):
                 {"id": "l3", "link": {"service": "hue", "id": "light.ignored"}},
                 {"id": "l4", "link": {"service": "homeassistant", "id": "light.living"}},
                 {"id": "l5", "link": {"service": "homeassistant", "id": "bad_no_dot"}},
+                {
+                    "id": "cam1",
+                    "type": "camera",
+                    "link": {"service": "homeassistant", "id": "camera.entry"},
+                    "presence": "binary_sensor.entry_presence",
+                    "distance": "sensor.entry_distance",
+                    "inBed": "switch.not_a_sensor",
+                },
             ],
             "acs": [
                 {
@@ -98,10 +106,13 @@ class TestPlanStoreHelpers(unittest.TestCase):
         self.assertEqual(
             extract_plan_entities(plan),
             [
+                "binary_sensor.entry_presence",
+                "camera.entry",
                 "climate.master",
                 "light.living",
                 "media_player.tv",
                 "scene.movie",
+                "sensor.entry_distance",
                 "sensor.master_temp",
             ],
         )
