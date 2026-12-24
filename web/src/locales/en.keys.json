@@ -151,7 +151,7 @@
   },
   {
     "key": "{mode} {temp}°",
-    "at": "web/src/ui/panel.js:1483",
+    "at": "web/src/ui/panel.js:1482",
     "placeholders": [
       "mode",
       "temp"
@@ -291,7 +291,7 @@
   },
   {
     "key": "{n} of {total} on",
-    "at": "web/src/ui/panel.js:1555",
+    "at": "web/src/ui/panel.js:1554",
     "plural": true,
     "one": "{n} of {total} on",
     "placeholders": [
@@ -346,7 +346,7 @@
   },
   {
     "key": "{n}/{total} on · hold for controls",
-    "at": "web/src/ui/panel.js:1479",
+    "at": "web/src/ui/panel.js:1478",
     "placeholders": [
       "n",
       "total"
@@ -461,7 +461,7 @@
   },
   {
     "key": "{name}: {n} devices · tap to switch, press and hold for brightness and colour",
-    "at": "web/src/ui/panel.js:1619",
+    "at": "web/src/ui/panel.js:1618",
     "plural": true,
     "one": "{name}: {n} device · tap to switch, press and hold for brightness and colour",
     "placeholders": [
@@ -501,14 +501,14 @@
   },
   {
     "key": "{room} · drag across a light tile to dim it, or click the lamp in the 3D view to toggle.",
-    "at": "web/src/ui/panel.js:1434",
+    "at": "web/src/ui/panel.js:1433",
     "placeholders": [
       "room"
     ]
   },
   {
     "key": "{room} · drag across a light tile to dim it, or tap the lamp in the 3D view to toggle.",
-    "at": "web/src/ui/panel.js:1433",
+    "at": "web/src/ui/panel.js:1432",
     "placeholders": [
       "room"
     ]
@@ -560,7 +560,7 @@
   },
   {
     "key": "**{n} of {total}** lights on",
-    "at": "web/src/ui/panel.js:1526",
+    "at": "web/src/ui/panel.js:1525",
     "plural": true,
     "one": "**{n} of {total}** lights on",
     "placeholders": [
@@ -571,7 +571,7 @@
   },
   {
     "key": "**No** lights on",
-    "at": "web/src/ui/panel.js:1527",
+    "at": "web/src/ui/panel.js:1526",
     "note": "Keep the ** markers around the part drawn in bold."
   },
   {
@@ -645,7 +645,7 @@
   },
   {
     "key": "AC {temp}°",
-    "at": "web/src/ui/panel.js:1533",
+    "at": "web/src/ui/panel.js:1532",
     "placeholders": [
       "temp"
     ]
@@ -1017,7 +1017,7 @@
   },
   {
     "key": "Brighter",
-    "at": "web/src/ui/panel.js:1397"
+    "at": "web/src/ui/panel.js:1396"
   },
   {
     "key": "Brightness",
@@ -1053,15 +1053,15 @@
   },
   {
     "key": "Camera is off",
-    "at": "web/src/ui/panel.js:1231"
+    "at": "web/src/ui/panel.js:1230"
   },
   {
     "key": "Camera is offline",
-    "at": "web/src/ui/panel.js:1238"
+    "at": "web/src/ui/panel.js:1237"
   },
   {
     "key": "Camera stream unavailable",
-    "at": "web/src/ui/panel.js:1214"
+    "at": "web/src/ui/panel.js:1213"
   },
   {
     "key": "Cancel",
@@ -1137,7 +1137,7 @@
   },
   {
     "key": "Close more",
-    "at": "web/src/ui/panel.js:1357"
+    "at": "web/src/ui/panel.js:1356"
   },
   {
     "key": "Closed",
@@ -1157,7 +1157,7 @@
   },
   {
     "key": "Colour {hex}",
-    "at": "web/src/ui/panel.js:1428",
+    "at": "web/src/ui/panel.js:1427",
     "placeholders": [
       "hex"
     ]
@@ -1394,7 +1394,7 @@
   },
   {
     "key": "Dimmer",
-    "at": "web/src/ui/panel.js:1395"
+    "at": "web/src/ui/panel.js:1394"
   },
   {
     "key": "Dimming",
@@ -1737,7 +1737,7 @@
   },
   {
     "key": "Follow the TV picture",
-    "at": "web/src/ui/panel.js:1417"
+    "at": "web/src/ui/panel.js:1416"
   },
   {
     "key": "For a lock entity, unlocked turns on the vehicle lights; locked turns them off. This does not control the lock.",
@@ -1986,7 +1986,7 @@
   },
   {
     "key": "its colour comes from the top of the TV screen",
-    "at": "web/src/ui/panel.js:1417"
+    "at": "web/src/ui/panel.js:1416"
   },
   {
     "key": "Its lamps, air conditioners and thermometers appear here. Link them like any other device.",
@@ -2289,7 +2289,7 @@
   },
   {
     "key": "No camera entity linked",
-    "at": "web/src/ui/panel.js:1226"
+    "at": "web/src/ui/panel.js:1225"
   },
   {
     "key": "No devices in this room yet",
@@ -2493,7 +2493,7 @@
   },
   {
     "key": "Open more",
-    "at": "web/src/ui/panel.js:1359"
+    "at": "web/src/ui/panel.js:1358"
   },
   {
     "key": "Open passage",
@@ -2703,7 +2703,7 @@
   },
   {
     "key": "Refresh",
-    "at": "web/src/ui/panel.js:1286"
+    "at": "web/src/ui/panel.js:1285"
   },
   {
     "key": "Refresh dashboard (load updates)",
@@ -3150,7 +3150,7 @@
   },
   {
     "key": "Stop",
-    "at": "web/src/ui/panel.js:1348"
+    "at": "web/src/ui/panel.js:1347"
   },
   {
     "key": "Stored on this device only. Refresh reloads Home Assistant and House 3D, so a new version shows without clearing the app cache.",
@@ -3158,11 +3158,11 @@
   },
   {
     "key": "Stream interrupted — switching to snapshots…",
-    "at": "web/src/ui/panel.js:1264"
+    "at": "web/src/ui/panel.js:1263"
   },
   {
     "key": "Stream paused",
-    "at": "web/src/ui/panel.js:1279"
+    "at": "web/src/ui/panel.js:1278"
   },
   {
     "key": "Streaming",
@@ -3476,7 +3476,7 @@
   },
   {
     "key": "Unable to load camera stream",
-    "at": "web/src/ui/panel.js:1268"
+    "at": "web/src/ui/panel.js:1267"
   },
   {
     "key": "Under “Long-lived access tokens”, create a token and paste it here.",
@@ -3676,7 +3676,7 @@
   },
   {
     "key": "White",
-    "at": "web/src/ui/panel.js:1453"
+    "at": "web/src/ui/panel.js:1452"
   },
   {
     "key": "White temperature",

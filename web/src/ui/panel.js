@@ -1198,7 +1198,6 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       hasFrame = false;
       img.classList.remove('ready');
       img.removeAttribute('src');
-      img.src = '';
     };
 
     const showOverlay = (msg) => {
