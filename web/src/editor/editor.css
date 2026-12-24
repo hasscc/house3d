@@ -112,6 +112,7 @@ html.mode-editor, html.mode-editor body { user-select: none; }
 .p-open.sel { stroke-width: 0.3; filter: drop-shadow(0 0 0.12px #fff); }
 
 .p-ac rect, .p-ac .cabinet-ac { fill: #5db2ff; stroke: #0a0e1a; stroke-width: 0.04; cursor: move; }
+.p-ac .hit { cursor: move; }
 .p-ac .flow { stroke: #5db2ff; stroke-width: 0.04; stroke-linecap: round; opacity: 0.6; fill: none; pointer-events: none; }
 .p-ac.sel rect, .p-ac.sel .cabinet-ac { stroke: #fff; stroke-width: 0.07; }
 
@@ -430,7 +431,7 @@ html.ha-below-header .editor.phone { --safe-top: 0px; }
 }
 .p-issue.show { display: block; }
 
-.editor.phone .hit { fill: transparent; stroke: none; }
+.hit, .editor.phone .hit { fill: transparent; stroke: none; }
 .editor.phone .p-hit { stroke: transparent; stroke-width: 0.6; }
 .editor.phone .p-room rect, .editor.phone .p-furn rect, .editor.phone .p-light, .editor.phone .p-ac, .editor.phone .p-ac rect, .editor.phone .p-ac .cabinet-ac, .editor.phone .p-open { cursor: default; }
 .editor.phone .p-room:hover rect { filter: none; }
