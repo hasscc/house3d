@@ -149,7 +149,7 @@ class TestPhase3Glue(unittest.TestCase):
         self.assertEqual(plans["studio"]["path"], "house3d_studio")
         self.assertEqual(
             build_panel_iframe_url("studio", "v123"),
-            "/house3d_static/index.html?plan=studio&v=v123",
+            "/house3d-app/index.html?plan=studio&v=v123",
         )
 
 

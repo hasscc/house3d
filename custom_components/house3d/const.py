@@ -5,7 +5,7 @@ DOMAIN = "house3d"
 MIN_HA_VERSION = "2026.12.2"
 RELAY_URL = "https://ha-relay.anan.pro"
 
-STATIC_URL_PATH = "/house3d_static"
+STATIC_URL_PATH = "/house3d-app"
 STATIC_ASSETS_URL_PATH = f"{STATIC_URL_PATH}/assets"
 
 DEFAULT_PANEL_PATH = "house3d"
