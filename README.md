@@ -46,6 +46,19 @@ wget -O - https://get.hacs.vip | DOMAIN=house3d REPO_PATH=hasscc/house3d bash -
 
 ---
 
+## 用 AI 生成户型
+
+把户型图、手绘草图或现场尺寸草图上传给支持图片的 AI，并附上以下提示词，即可生成可直接导入 **3D智家** 的 JSON 户型：
+
+```text
+根据我提供的户型图和以下指南，生成一份可以直接导入3D智家的 json 文件。
+https://github.com/hasscc/house3d/raw/refs/heads/main/docs/plan-guide.md
+```
+
+生成后，在 **3D智家的 Web 端**（Home Assistant 侧边栏面板）右上角进入编辑器，点击 **导入…** 选择该 JSON，检查无误后点击 **保存并应用**。字段说明见 [docs/plan-format.md](docs/plan-format.md)，面向生成的完整绘制指南见 [docs/plan-guide.md](docs/plan-guide.md)。
+
+---
+
 ## 多户型与远程访问
 
 - **多户型独立入口**：在 **3D智家** 集成页面点击 **添加户型**，可新增多个户型子条目，每个户型均可独立配置侧边栏标题、图标、路径与显示开关，互不干扰。

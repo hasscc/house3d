@@ -1,6 +1,6 @@
-# House 3D 户型绘制指南
+# 3D智家户型绘制指南
 
-本指南用于：用户上传**户型图、手绘草图或现场尺寸草图**时，AI Agent 根据图片信息生成一份可直接导入 House 3D 的 `plan.json`。
+本指南用于：用户上传**户型图、手绘草图或现场尺寸草图**时，AI Agent 根据图片信息生成一份可直接导入 3D智家 的 `plan.json`。
 
 配套字段参考：[plan-format.md](plan-format.md)。完整示例：[`web/public/plans/demo.json`](../web/public/plans/demo.json)。
 
@@ -8,7 +8,7 @@
 
 - 输出一个合法的 JSON 对象：JSON 本身不要注释、不要尾逗号、不要额外说明字段；比例估算或未确定项可以放在 JSON 代码块之后的 1–3 句文字里
 - 字段名严格使用英文、区分大小写；字符串使用 UTF-8（中文房间名可以直接保留）
-- 不要编造 Home Assistant 实体 ID：用户没有提供实体时，省略 `link` / `sensor` / `tuya`，所有设备按模拟设备处理
+- 不要编造 Home Assistant 实体 ID：用户没有提供实体时，省略 `link` / `sensor` / `tuya`，所有设备按模拟设备处理；如果用户提供了 HA 地址和令牌或 SSH 访问方式，可以主动提示自动读取并绑定真实实体 ID（见第 7 节）
 - 不要输出未知字段；拿不准的尺寸、比例和假设，在 JSON 之外的回复里简短说明
 - 输出前必须自检：
   1. 所有 `type` 都在白名单内
@@ -209,6 +209,27 @@
   - 温控器：`type: "thermostat"`，挂墙（`wall` 为 `north`/`south`/`east`/`west`），`y` 默认 1.5
   - 可选 `min`/`max` 温度范围（默认 16/30）
 
+### 自动读取并绑定 HA 实体（可选）
+
+如果用户提供了 **Home Assistant 地址 + 长期访问令牌**，或者提供了 **SSH** 登录方式，可以主动提示用户：“我可以连接你的 Home Assistant，读取现有实体并把户型里的设备自动绑定到对应实体 ID”，然后按实际查询结果填写绑定字段；最终仍由用户确认。
+
+- **有 HA 地址和令牌**
+  - REST：`GET http://<HA地址>:8123/api/states`，请求头 `Authorization: Bearer <令牌>`
+  - 或 WebSocket：`ws://<HA地址>:8123/api/websocket` 认证后发送 `get_states`
+- **只有 SSH**
+  - 登录 HA OS / Supervised 主机或 SSH 加载项后，通常可以直接使用环境变量 `$SUPERVISOR_TOKEN` 调用 Home Assistant API 和 WebSocket（注意不要把令牌打印到日志或写入文件）
+  - REST：`curl -H "Authorization: Bearer $SUPERVISOR_TOKEN" http://supervisor/core/api/states`
+  - WebSocket：连接 `ws://supervisor/core/websocket`，发送 `{"type":"auth","access_token":"<SUPERVISOR_TOKEN>"}` 认证，再发送 `{"id":1,"type":"get_states"}`
+  - 除非用户明确要求，否则不要直接修改或解析 `.storage` 文件
+- **匹配与填写**
+  1. 按域筛选：`light.*`、`switch.*`、`fan.*`、`climate.*`、`media_player.*`、`cover.*`、`camera.*`、`vacuum.*`、`binary_sensor.*`、`sensor.*`、`weather.*`、`scene.*`，结合 `friendly_name`、区域/设备名和图片里的房间、设备位置判断对应关系
+  2. 灯具、设备、媒体设备、窗帘、摄像头：`link: { "service": "homeassistant", "id": "<entity_id>" }`
+  3. 空调：`link` 填 `climate.*`；如需室温参考，`sensor` 填 `{ "service": "homeassistant", "id": "sensor.xxx" }`
+  4. 人体存在 / 摄像头：`presence`、`moving`、`inBed` 填 `binary_sensor.*`，`distance` 填 `sensor.*`
+  5. 扫地机：`vacuumEntity` 填 `vacuum.*`；车辆：`plugConnected`、`charging`、`powered` 填对应 `binary_sensor.*`（`powered` 也支持 `lock.*`）；天气：顶层 `weather` 填 `weather.*`
+  6. 无法确定匹配的设备不要猜：保留未绑定，并在 JSON 之外列出候选实体让用户确认
+- 只使用实际查询到的实体 ID，仍然禁止编造不存在的实体
+
 ## 8. 多层户型
 
 如果图片有多层平面图，每层拆成一个房间组：
@@ -281,7 +302,7 @@
 3. **切矩形**：把每个房间拆成轴对齐矩形；L 型用 `partOf`
 4. **画门/窗/通道**：检查每个房间是否可达，至少一个对外门
 5. **放家具**：先放床/沙发/餐桌/厨房/衣柜等大件，再放地毯/床头柜/植物；确保不压墙、不重叠、朝向正确
-6. **放灯/设备/空调**：按房间中心和墙面布置；没有实体信息时省略 `link`
+6. **放灯/设备/空调**：按房间中心和墙面布置；没有实体信息时省略 `link`；用户提供 HA 地址/令牌或 SSH 时，读取实体列表并自动绑定匹配的实体 ID
 7. **补场景**（可选）：只引用存在的灯/空调 id
 8. **自检**：检查 id 唯一、引用合法、坐标不越界、所有 type 在白名单、`strict normalize` 通过
 9. **输出 JSON**，并在 JSON 外 1–3 句说明比例估算假设和未确定项
@@ -301,9 +322,9 @@
 
 ## 13. 如何部署 / 导入 plan
 
-House 3D 的计划最终保存在 Home Assistant 的 `.storage/house3d.plan`（通过集成 WS 命令 `house3d/plan/save`，只有管理员可以保存；旧版本/无集成时会回退到隐藏面板 `house3d-data` 的 `house3d_plan`）。把 Agent 生成的 JSON 导入线上有几种方式：
+3D智家 的计划最终保存在 Home Assistant 的 `.storage/house3d.plan`（通过集成 WS 命令 `house3d/plan/save`，只有管理员可以保存；旧版本/无集成时会回退到隐藏面板 `house3d-data` 的 `house3d_plan`）。把 Agent 生成的 JSON 导入线上有几种方式：
 
-### 方式 A：通过 House 3D 编辑器（推荐，人工确认）
+### 方式 A：通过 3D智家 编辑器（推荐，人工确认）
 
 1. 打开 Home Assistant 侧边栏的 **3D智家** 面板（默认路径 `http://<HA地址>/house3d`；多个计划的面板默认路径为 `/house3d_<plan_id>`，也可以在集成选项里自定义）
 2. 点击页面右上角的设置图标，进入编辑界面（`?mode=editor`）
@@ -311,7 +332,7 @@ House 3D 的计划最终保存在 Home Assistant 的 `.storage/house3d.plan`（�
    - 编辑器会用 `normalize(..., { strict: true })` 校验；有错会提示具体原因
    - 导入后不会立刻覆盖线上，先预览检查
 4. 检查房间、门窗、家具布局，确认后点击 **保存并应用**（英文界面为 **Save & apply**）
-   - 保存到 HA 的 House 3D 计划存储，并立即在 3D 面板生效
+   - 保存到 HA 的 3D智家 计划存储，并立即在 3D 面板生效
    - 如果要覆盖已有计划，当前保存会覆盖当前 `plan_id`（默认 `default`），旧版本会保留在存储的 `prev` 中
 
 ### 方式 B：通过 WebSocket 直接保存（适合自动化/脚本）
