@@ -222,6 +222,7 @@ class WeChatBindingSubentryFlow(ConfigSubentryFlow):
         self._label: str = ""
         self._intent_id: str | None = None
         self._pay_url: str = ""
+        self._pay_qr_image: str = ""
 
     def _get_runtime(self) -> Any:
         entry = self._get_entry()
@@ -447,6 +448,10 @@ class WeChatBindingSubentryFlow(ConfigSubentryFlow):
             else:
                 self._intent_id = intent_id
                 self._pay_url = pay_url
+                pay_qr_uri = await self.hass.async_add_executor_job(
+                    render_qr_data_uri, pay_url
+                )
+                self._pay_qr_image = f"![QR]({pay_qr_uri})"
                 return await self.async_step_renew_pay()
 
         return self.async_show_form(
@@ -488,7 +493,7 @@ class WeChatBindingSubentryFlow(ConfigSubentryFlow):
         return self.async_show_form(
             step_id="renew_pay",
             data_schema=vol.Schema({}),
-            description_placeholders={"pay_url": self._pay_url},
+            description_placeholders={"pay_url": self._pay_url, "qr_image": self._pay_qr_image},
             errors=errors,
         )
 

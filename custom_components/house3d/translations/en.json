@@ -90,7 +90,7 @@
         },
         "renew_pay": {
           "title": "Complete payment",
-          "description": "Open the payment link to complete renewal:\n\n{pay_url}\n\nAfter paying, click Submit to verify payment status."
+          "description": "Open the payment link or scan the QR code below to complete renewal:\n\n{pay_url}\n\n{qr_image}\n\nAfter paying, click Submit to verify payment status."
         },
         "renew_order_no": {
           "title": "Verify with order number",

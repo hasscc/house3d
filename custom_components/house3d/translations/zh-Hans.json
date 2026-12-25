@@ -90,7 +90,7 @@
         },
         "renew_pay": {
           "title": "完成支付",
-          "description": "请打开以下链接完成续费：\n\n{pay_url}\n\n支付完成后点击「提交」实时查单。"
+          "description": "请打开以下链接或扫描下方二维码完成续费：\n\n{pay_url}\n\n{qr_image}\n\n支付完成后点击「提交」实时查单。"
         },
         "renew_order_no": {
           "title": "输入订单号查单",
