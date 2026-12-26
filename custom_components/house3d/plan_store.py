@@ -52,6 +52,19 @@ def _extract_ha_id(link: Any) -> str | None:
     return entity_id
 
 
+def _add_plan_entity(found: set[str], raw: Any, domains: tuple[str, ...] | None = None) -> None:
+    """Add one entity-like plan field when its domain is allowed."""
+    if not isinstance(raw, str):
+        return
+    cleaned = raw.strip()
+    domain, sep, obj = cleaned.partition(".")
+    if not sep or not domain or not obj:
+        return
+    if domains is not None and domain not in domains:
+        return
+    found.add(cleaned)
+
+
 def extract_plan_entities(plan: dict[str, Any] | None) -> list[str]:
     """Return sorted, deduplicated Home Assistant entity IDs referenced by one plan."""
     if not isinstance(plan, dict):
@@ -64,11 +77,19 @@ def extract_plan_entities(plan: dict[str, Any] | None) -> list[str]:
             if eid:
                 found.add(eid)
             for key in ("presence", "moving", "distance", "inBed"):
-                raw_eid = light.get(key)
-                if isinstance(raw_eid, str):
-                    cleaned = raw_eid.strip()
-                    if cleaned.startswith(("binary_sensor.", "sensor.")) and len(cleaned.split(".", 1)[1]) > 0:
-                        found.add(cleaned)
+                _add_plan_entity(found, light.get(key), ("binary_sensor", "sensor"))
+            _add_plan_entity(found, light.get("vacuumEntity"), ("vacuum",))
+            # Car charger sensors: cable / charging are binary sensors, power accepts a lock too.
+            _add_plan_entity(found, light.get("plugConnected"), ("binary_sensor",))
+            _add_plan_entity(found, light.get("charging"), ("binary_sensor",))
+            _add_plan_entity(found, light.get("powered"), ("binary_sensor", "lock"))
+            _add_plan_entity(found, light.get("follow"), ("input_boolean",))
+            _add_plan_entity(found, light.get("remote"), ("remote",))
+            _add_plan_entity(found, light.get("volumeScript"), ("script",))
+            colour = light.get("tvColour")
+            if isinstance(colour, dict):
+                for key in ("interval", "band", "target", "fade"):
+                    _add_plan_entity(found, colour.get(key), ("input_number", "input_select"))
 
     for ac in plan.get("acs") or ():
         if isinstance(ac, dict):

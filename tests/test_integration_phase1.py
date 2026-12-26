@@ -91,6 +91,32 @@ class TestPlanStoreHelpers(unittest.TestCase):
                     "distance": "sensor.entry_distance",
                     "inBed": "switch.not_a_sensor",
                 },
+                {
+                    "id": "vac1",
+                    "type": "vacuum",
+                    "vacuumEntity": "vacuum.robot_cleaner",
+                },
+                {
+                    "id": "car1",
+                    "type": "car",
+                    "plugConnected": "binary_sensor.car_plug",
+                    "charging": "binary_sensor.car_charging",
+                    "powered": "lock.car_power",
+                },
+                {
+                    "id": "tv1",
+                    "type": "tv",
+                    "follow": "input_boolean.tv_follows",
+                    "remote": "remote.tv",
+                    "volumeScript": "script.tv_volume",
+                    "tvColour": {
+                        "interval": "input_number.tv_interval",
+                        "band": "input_number.tv_band",
+                        "light": "living.tv_backlight",
+                        "target": "input_select.tv_target",
+                        "fade": "input_number.tv_fade",
+                    },
+                },
             ],
             "acs": [
                 {
@@ -106,14 +132,25 @@ class TestPlanStoreHelpers(unittest.TestCase):
         self.assertEqual(
             extract_plan_entities(plan),
             [
+                "binary_sensor.car_charging",
+                "binary_sensor.car_plug",
                 "binary_sensor.entry_presence",
                 "camera.entry",
                 "climate.master",
+                "input_boolean.tv_follows",
+                "input_number.tv_band",
+                "input_number.tv_fade",
+                "input_number.tv_interval",
+                "input_select.tv_target",
                 "light.living",
+                "lock.car_power",
                 "media_player.tv",
+                "remote.tv",
                 "scene.movie",
+                "script.tv_volume",
                 "sensor.entry_distance",
                 "sensor.master_temp",
+                "vacuum.robot_cleaner",
             ],
         )
         self.assertEqual(extract_plan_entities(None), [])
