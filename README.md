@@ -66,7 +66,7 @@ https://github.com/hasscc/house3d/raw/refs/heads/main/docs/plan-guide.md
   - 未添加任何微信绑定时，集成完全处于本地模式，不建立任何外部连接；
   - 在集成页面点击 **添加微信绑定**，使用微信小程序扫码即可启用远程访问；
   - 全程强制 **端到端加密（E2EE）**，加密密钥仅保存在你的 Home Assistant 与手机本地，中继服务器无法解密任何设备数据；
-  - 在对应微信子条目的 **管理绑定** 菜单中，支持添加同账号其他手机、按绑定勾选可见户型（权限隔离）、升级订阅 / 续费以及重置加密密钥；删除子条目即可立即断开并撤销授权。
+  - 在对应微信子条目的 **管理绑定** 菜单中，支持添加同账号其他手机、按绑定勾选可见户型（权限隔离）、升级订阅 / 续期以及重置加密密钥；删除子条目即可立即断开并撤销授权。
 
 <p align="center">
   <img height="320" src="docs/media/weixin-miniprogram.jpg" alt="house3d weixin miniprogram" />

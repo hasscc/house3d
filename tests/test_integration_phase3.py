@@ -113,10 +113,22 @@ class TestPhase3Glue(unittest.TestCase):
         self.assertIn("self.async_update_and_abort", flow_src)
 
         en = json.loads((comp / "translations" / "en.json").read_text(encoding="utf-8"))
+        zh = json.loads((comp / "translations" / "zh-Hans.json").read_text(encoding="utf-8"))
         for sub_type in (SUBENTRY_TYPE_WECHAT, SUBENTRY_TYPE_PLAN):
             init_keys = set(en["config_subentries"][sub_type]["initiate_flow"].keys())
             # Official HA subentry API only supports 'user' and 'reconfigure'
             self.assertEqual(init_keys, {"user", "reconfigure"})
+
+        for trans in (en, zh):
+            wb = trans["config_subentries"][SUBENTRY_TYPE_WECHAT]
+            post_bind = wb["step"]["post_bind"]
+            self.assertEqual(
+                set(post_bind["menu_options"].keys()),
+                {"post_bind_upgrade", "post_bind_done"},
+            )
+            self.assertIn("{label}", post_bind["description"])
+            self.assertIn("binding_created", wb["abort"])
+            self.assertIn("binding_created_checkout_failed", wb["abort"])
 
     def test_collect_plan_subentries_and_panel_url(self) -> None:
         from custom_components.house3d.frontend import build_panel_iframe_url, collect_plan_subentries
@@ -151,7 +163,6 @@ class TestPhase3Glue(unittest.TestCase):
             build_panel_iframe_url("studio", "v123"),
             "/house3d-app/index.html?plan=studio&v=v123",
         )
-
 
     def test_dynamic_wechat_subentry_registers_sensors(self) -> None:
         import asyncio
@@ -210,8 +221,6 @@ class TestPhase3Glue(unittest.TestCase):
             self.assertEqual(len(added[1][0]), 4)
 
         asyncio.run(_run())
-
-    unittest.main()
 
 
 if __name__ == "__main__":

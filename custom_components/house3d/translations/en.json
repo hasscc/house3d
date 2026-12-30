@@ -4,7 +4,10 @@
     "step": {
       "user": {
         "title": "Set up House 3D",
-        "description": "Install the House 3D web interface with a default floor plan. You can add more floor plans and WeChat bindings as subentries afterwards. Remote relay activates automatically once a WeChat binding is added."
+        "description": "Install the House 3D web interface with a default floor plan. Keep the option below checked to bind the WeChat mini program right after setup for end-to-end encrypted remote access, or uncheck it to stay local-only and add bindings later.",
+        "data": {
+          "bind_wechat": "Bind WeChat mini program right after setup"
+        }
       }
     },
     "abort": {
@@ -68,6 +71,14 @@
           "title": "Scan QR code in mini program",
           "description": "Binding label: **{label}**\n\n{qr_image}\n\nOpen the House 3D WeChat mini program and scan this code within 5 minutes. Do not forward screenshots. Click Submit after scanning."
         },
+        "post_bind": {
+          "title": "WeChat binding added",
+          "description": "**{label}** is now bound. The Free plan includes 100 MB/month relay traffic and 1 Home Assistant instance; upgrade to Yearly for more:\n\n**Yearly subscription benefits**\n- Relay traffic: **5 GB/month** (**60 GB/year**), up from 100 MB/month\n- Bindings: up to **5 Home Assistant instances**, up from 1\n- Exclusive features: remote **live camera view** and **TV screen sync**\n\nNote: Subscriptions are tied to this WeChat account and shared across all devices and Home Assistant instances bound to the same account.\n\nYou can also upgrade anytime under Manage binding → Upgrade / Renew subscription.",
+          "menu_options": {
+            "post_bind_upgrade": "⭐ Upgrade to Yearly subscription now",
+            "post_bind_done": "✅ Skip for now, finish"
+          }
+        },
         "reconfigure": {
           "title": "Manage WeChat binding",
           "menu_options": {
@@ -90,7 +101,7 @@
         },
         "renew": {
           "title": "Upgrade / Renew subscription",
-          "description": "Current plan: **{plan}**\nUsed this month: **{used_mb} MB**\nExpires: **{expiry}**\n\nClick Submit to generate a payment link."
+          "description": "Current plan: **{plan}**\nUsed this month: **{used_mb} MB**\nExpires: **{expiry}**\n\n**Yearly subscription benefits**\n- Relay traffic: **5 GB/month** (**60 GB/year**), up from 100 MB/month\n- Bindings: up to **5 Home Assistant instances**, up from 1\n- Exclusive features: remote **live camera view** and **TV screen sync**\n\nNote: Subscriptions are tied to this WeChat account and shared across all devices and Home Assistant instances bound to the same account.\n\nClick Submit to generate a payment link."
         },
         "renew_pay": {
           "title": "Complete payment",
@@ -118,8 +129,10 @@
         "rotation_failed": "Key rotation failed. Please check the tunnel connection or repair notices."
       },
       "abort": {
-        "relay_not_enabled": "Remote relay access is not enabled. Enable it in House 3D options first.",
+        "relay_not_enabled": "Remote relay is not ready yet. Please try again later.",
         "already_bound": "This binding has already been added.",
+        "binding_created": "WeChat binding added. You can upgrade anytime under Manage binding → Upgrade / Renew subscription.",
+        "binding_created_checkout_failed": "WeChat binding added, but the payment link could not be generated right now. Please try again later under Manage binding → Upgrade / Renew subscription.",
         "device_attached": "Device pairing code finished.",
         "renew_success": "Subscription renewed successfully.",
         "relay_request_failed": "Could not reach the relay service."
@@ -128,18 +141,10 @@
   },
   "entity": {
     "sensor": {
-      "binding_status": {
-        "name": "Status"
-      },
-      "binding_plan": {
-        "name": "Plan"
-      },
-      "binding_usage_mb": {
-        "name": "Monthly usage"
-      },
-      "binding_expires_at": {
-        "name": "Expires"
-      }
+      "binding_status": { "name": "Status" },
+      "binding_plan": { "name": "Plan" },
+      "binding_usage_mb": { "name": "Monthly usage" },
+      "binding_expires_at": { "name": "Expires" }
     }
   },
   "issues": {

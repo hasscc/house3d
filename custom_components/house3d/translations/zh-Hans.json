@@ -4,7 +4,10 @@
     "step": {
       "user": {
         "title": "配置 3D智家",
-        "description": "安装 3D智家 界面并自动创建默认户型。后续可在集成页以子条目方式添加更多户型或微信绑定；没有任何微信绑定时不会启用远程中继。"
+        "description": "安装 3D智家 界面并自动创建默认户型。勾选下方选项可在安装完成后立即扫码绑定微信小程序（开启端到端加密远程访问）；不勾选则保持纯本地模式，后续随时可在集成页添加。",
+        "data": {
+          "bind_wechat": "安装完成后立即绑定微信小程序"
+        }
       }
     },
     "abort": {
@@ -68,11 +71,19 @@
           "title": "请在小程序内扫码",
           "description": "绑定标签：**{label}**\n\n{qr_image}\n\n请打开 3D智家 微信小程序并在 5 分钟内扫描此二维码（请勿截图转发）。扫码完成后点击「提交」。"
         },
+        "post_bind": {
+          "title": "微信绑定成功",
+          "description": "**{label}** 已成功绑定。免费版含 100 MB/月远程流量、支持 1 台 HA；升级年卡可享以下权益：\n\n**年卡订阅权益**\n- 远程流量：由 100 MB/月 提升至 **5 GB/月**（全年 **60 GB**）\n- 绑定数量：由 1 台 HA 提升至最多 **5 台 HA**\n- 专属功能：解锁远程 **摄像头实时画面** 与 **电视画面同步**\n\n提示：订阅权益与当前微信账号绑定，同一微信账号下的多台设备与已绑定的 HA 共享此订阅。\n\n你也可以稍后随时在「管理绑定 → 升级订阅 / 续期」中升级。",
+          "menu_options": {
+            "post_bind_upgrade": "⭐ 立即升级年卡订阅",
+            "post_bind_done": "✅ 暂不升级，完成"
+          }
+        },
         "reconfigure": {
           "title": "管理微信绑定",
           "menu_options": {
             "attach_device": "添加一台设备（同一微信）",
-            "renew": "升级订阅 / 续费",
+            "renew": "升级订阅 / 续期",
             "select_plans": "可见户型",
             "rotate_key": "重置密钥"
           }
@@ -89,8 +100,8 @@
           "description": "由于采用端到端加密，密钥仅保存在设备本地，更换设备或重装小程序需要重新扫码。\n\n请使用同一微信号的另一台手机扫描此二维码（**{label}**）：\n\n{qr_image}\n\n扫码完成后点击「提交」。"
         },
         "renew": {
-          "title": "升级订阅 / 续费",
-          "description": "当前套餐：**{plan}**\n本月已用：**{used_mb} MB**\n到期日：**{expiry}**\n\n点击「提交」生成支付链接。"
+          "title": "升级订阅 / 续期",
+          "description": "当前套餐：**{plan}**\n本月已用：**{used_mb} MB**\n到期日：**{expiry}**\n\n**年卡订阅权益**\n- 远程流量：由 100 MB/月 提升至 **5 GB/月**（全年 **60 GB**）\n- 绑定数量：由 1 台 HA 提升至最多 **5 台 HA**\n- 专属功能：解锁远程 **摄像头实时画面** 与 **电视画面同步**\n\n提示：订阅权益与当前微信账号绑定，同一微信账号下的多台设备与已绑定的 HA 共享此订阅。\n\n点击「提交」生成支付链接。"
         },
         "renew_pay": {
           "title": "完成支付",
@@ -120,6 +131,8 @@
       "abort": {
         "relay_not_enabled": "远程中继未就绪，请稍后重试。",
         "already_bound": "该绑定已添加完成。",
+        "binding_created": "微信绑定已添加完成，后续随时可在「管理绑定 → 升级订阅 / 续期」中升级。",
+        "binding_created_checkout_failed": "微信绑定已添加完成，但暂时无法生成支付链接，请稍后在「管理绑定 → 升级订阅 / 续期」中重试。",
         "device_attached": "设备配对码已结束。",
         "renew_success": "续费成功。",
         "relay_request_failed": "无法连接中继服务。"
@@ -128,18 +141,10 @@
   },
   "entity": {
     "sensor": {
-      "binding_status": {
-        "name": "状态"
-      },
-      "binding_plan": {
-        "name": "套餐"
-      },
-      "binding_usage_mb": {
-        "name": "本月已用流量"
-      },
-      "binding_expires_at": {
-        "name": "到期日"
-      }
+      "binding_status": { "name": "状态" },
+      "binding_plan": { "name": "套餐" },
+      "binding_usage_mb": { "name": "本月已用流量" },
+      "binding_expires_at": { "name": "到期日" }
     }
   },
   "issues": {

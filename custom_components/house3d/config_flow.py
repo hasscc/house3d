@@ -9,14 +9,18 @@ from typing import Any
 
 import voluptuous as vol
 from homeassistant.config_entries import (
+    SOURCE_USER,
     ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
+    ConfigSubentry,
     ConfigSubentryData,
     ConfigSubentryFlow,
+    FlowType,
     SubentryFlowResult,
 )
 from homeassistant.core import callback
+from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import selector
 
 from .const import (
@@ -121,11 +125,16 @@ class House3DConfigFlow(ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
 
+    def __init__(self) -> None:
+        super().__init__()
+        self._bind_wechat: bool = False
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         await self.async_set_unique_id(DOMAIN)
         self._abort_if_unique_id_configured()
 
         if user_input is not None:
+            self._bind_wechat = bool(user_input.get("bind_wechat", True))
             default_plan_subentry = ConfigSubentryData(
                 data={
                     CONF_PLAN_ID: DEFAULT_PLAN_ID,
@@ -146,8 +155,37 @@ class House3DConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="user",
-            data_schema=vol.Schema({}),
+            data_schema=vol.Schema(
+                {
+                    vol.Optional("bind_wechat", default=True): bool,
+                }
+            ),
         )
+
+    async def async_on_create_entry(self, result: ConfigFlowResult) -> ConfigFlowResult:
+        """Optionally chain directly into the WeChat binding subentry flow after setup."""
+        if not self._bind_wechat:
+            return result
+        entry = result.get("result")
+        entry_id = getattr(entry, "entry_id", None)
+        if not entry_id:
+            return result
+        try:
+            subflow = await self.hass.config_entries.subentries.async_init(
+                (entry_id, SUBENTRY_TYPE_WECHAT),
+                context={"source": SOURCE_USER},
+            )
+        except Exception as err:
+            _LOGGER.warning("Could not launch WeChat binding flow after setup: %s", err)
+            return result
+
+        flow_id = subflow.get("flow_id")
+        if flow_id and subflow.get("type") not in (
+            FlowResultType.ABORT,
+            FlowResultType.CREATE_ENTRY,
+        ):
+            result["next_flow"] = (FlowType.CONFIG_SUBENTRIES_FLOW, flow_id)
+        return result
 
     @classmethod
     @callback
@@ -271,6 +309,7 @@ class WeChatBindingSubentryFlow(ConfigSubentryFlow):
         self._pairing_id: str | None = None
         self._qr_data_uri: str = ""
         self._label: str = ""
+        self._created_binding_id: str | None = None
         self._intent_id: str | None = None
         self._pay_url: str = ""
         self._pay_qr_image: str = ""
@@ -338,22 +377,49 @@ class WeChatBindingSubentryFlow(ConfigSubentryFlow):
             else:
                 if claimed is None:
                     errors["base"] = "pairing_pending"
-                elif claimed.get("already_created"):
-                    return self.async_abort(reason="already_bound")
                 else:
                     bid = claimed["binding_id"]
                     label = claimed["label"]
-                    await runtime.async_notify_new_binding(label, bid)
-                    return self.async_create_entry(
-                        title=label,
-                        data={
-                            CONF_BINDING_ID: bid,
-                            CONF_BINDING_LABEL: label,
-                            CONF_PSK: claimed["psk"],
-                            CONF_KEY_VER: int(claimed["key_ver"]),
-                        },
-                        unique_id=bid,
+                    entry = self._get_entry()
+                    existing = any(
+                        getattr(sub, "subentry_type", None) == SUBENTRY_TYPE_WECHAT
+                        and (
+                            getattr(sub, "unique_id", None) == bid
+                            or (getattr(sub, "data", None) or {}).get(CONF_BINDING_ID) == bid
+                        )
+                        for sub in (getattr(entry, "subentries", None) or {}).values()
                     )
+                    if not claimed.get("already_created") and not existing:
+                        subentry = ConfigSubentry(
+                            data={
+                                CONF_BINDING_ID: bid,
+                                CONF_BINDING_LABEL: label,
+                                CONF_PSK: claimed["psk"],
+                                CONF_KEY_VER: int(claimed["key_ver"]),
+                            },
+                            subentry_type=SUBENTRY_TYPE_WECHAT,
+                            title=label,
+                            unique_id=bid,
+                        )
+                        self.hass.config_entries.async_add_subentry(entry, subentry)
+                        await runtime.async_notify_new_binding(label, bid)
+                    self._created_binding_id = bid
+                    self._label = label
+                    status = runtime.status_by_binding.get(bid) or {}
+                    raw_plan = claimed.get("plan") or status.get("plan")
+                    if not raw_plan:
+                        coord = self._get_coordinator()
+                        if coord is not None:
+                            try:
+                                await coord.async_request_refresh()
+                            except Exception as err:
+                                _LOGGER.debug("Post-bind status refresh skipped: %s", err)
+                            status = runtime.status_by_binding.get(bid) or {}
+                            raw_plan = status.get("plan")
+                    plan = str(raw_plan or "").strip().lower()
+                    if plan != "free":
+                        return self.async_abort(reason="binding_created")
+                    return await self.async_step_post_bind()
 
         return self.async_show_form(
             step_id="scan_qr",
@@ -364,6 +430,46 @@ class WeChatBindingSubentryFlow(ConfigSubentryFlow):
             },
             errors=errors,
         )
+
+    async def async_step_post_bind(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Show subscription benefits and optional upgrade entry right after binding."""
+        return self.async_show_menu(
+            step_id="post_bind",
+            menu_options=["post_bind_upgrade", "post_bind_done"],
+            description_placeholders={"label": self._label},
+        )
+
+    async def async_step_post_bind_done(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        return self.async_abort(reason="binding_created")
+
+    async def async_step_post_bind_upgrade(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        runtime = self._get_runtime()
+        if runtime is None or not self._created_binding_id:
+            return self.async_abort(reason="binding_created")
+
+        try:
+            checkout = await runtime.api.create_checkout(self._created_binding_id)
+            intent_id = str(checkout.get("intent_id") or "")
+            pay_url = str(checkout.get("checkout_url") or checkout.get("pay_url") or "")
+            if not intent_id or not pay_url:
+                raise RelayAPIError(502, "invalid_checkout", "Missing checkout_url in response")
+        except (RelayAPIError, Exception) as err:
+            _LOGGER.warning("Failed to create checkout link after binding: %s", err)
+            return self.async_abort(reason="binding_created_checkout_failed")
+
+        self._intent_id = intent_id
+        self._pay_url = pay_url
+        pay_qr_uri = await self.hass.async_add_executor_job(
+            render_qr_data_uri, pay_url
+        )
+        self._pay_qr_image = f"![QR]({pay_qr_uri})"
+        return await self.async_step_renew_pay()
 
     # ---- Entry 2: Reconfigure menu (attach device / renew / select plans / rotate key) ----
 
