@@ -41,7 +41,7 @@ wget -O - https://get.hacs.vip | DOMAIN=house3d REPO_PATH=hasscc/house3d bash -
 ## 快速上手
 
 1. **添加集成**：安装并重启 HA 后，在 **设置 → 设备与服务 → 添加集成** 中搜索并添加 **3D智家**。
-2. **自动挂载侧边栏**：添加完成后会自动创建默认户型并在侧边栏挂出 **3D智家**（`/house3d`），无需手动复制静态文件或配置仪表盘。如果你此前通过旧版 `house3d-data` 保存过户型，集成会在首次启动时自动无损迁移。
+2. **自动挂载侧边栏**：添加完成后会自动创建默认户型并在侧边栏挂出 **3D智家**（`/house3d`），无需手动复制静态文件或配置仪表盘。
 3. **编辑户型与绑定设备**：打开侧边栏 **3D智家**，点击右上角设置按钮进入简体中文户型编辑器，绘制房间、楼层、门窗与家具，为灯具/空调/设备关联真实 HA 实体，点击 **保存并应用** 即可生效。
 
 ---
@@ -69,7 +69,8 @@ https://github.com/hasscc/house3d/raw/refs/heads/main/docs/plan-guide.md
   - 在对应微信子条目的 **管理绑定** 菜单中，支持添加同账号其他手机、按绑定勾选可见户型（权限隔离）、升级订阅 / 续费以及重置加密密钥；删除子条目即可立即断开并撤销授权。
 
 <p align="center">
-  <img src="docs/media/weixin-miniprogram.jpg" alt="house3d weixin miniprogram" width="320" />
+  <img height="320" src="docs/media/weixin-miniprogram.jpg" alt="house3d weixin miniprogram" />
+  <img height="320" src="https://github.com/user-attachments/assets/556eecaf-bbae-43bd-acbe-ed172472661c" alt="house3d-integrate" />
 </p>
 <p align="center">微信扫码打开 <strong>3D智家</strong> 微信小程序。</p>
 
