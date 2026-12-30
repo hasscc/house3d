@@ -68,6 +68,11 @@ https://github.com/hasscc/house3d/raw/refs/heads/main/docs/plan-guide.md
   - 全程强制 **端到端加密（E2EE）**，加密密钥仅保存在你的 Home Assistant 与手机本地，中继服务器无法解密任何设备数据；
   - 在对应微信子条目的 **管理绑定** 菜单中，支持添加同账号其他手机、按绑定勾选可见户型（权限隔离）、升级订阅 / 续费以及重置加密密钥；删除子条目即可立即断开并撤销授权。
 
+<p align="center">
+  <img src="docs/media/weixin-miniprogram.jpg" alt="house3d weixin miniprogram" width="320" />
+</p>
+<p align="center">微信扫码打开 <strong>3D智家</strong> 微信小程序。</p>
+
 ---
 
 ## 致谢
