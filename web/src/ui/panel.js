@@ -500,6 +500,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     if (target.kind === 'light' && store.lightCfg.get(target.id)?.type === 'vacuum') return;
     if (target.kind === 'light' && store.lightCfg.get(target.id)?.type === 'car') { toast(carStatus(target.id)); return; }
     if (target.kind === 'group' && !groupsById.has(target.id)) return;
+    cameraPopup?.onClose();
     sheetView?.dispose?.();
     ui.sheet = target;
     if (target.kind === 'group') groupHooks?.show(groupsById.get(target.id), true);
@@ -1167,14 +1168,14 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     };
   }
 
-  function cameraSheet(id) {
-    const cfg = store.lightCfg.get(id);
-    const s = () => state.lights[id];
-    const sub = h('div.sheet-sub');
+  // house3d: the live picture of a linked camera, shared by its detail sheet and the presence popup.
+  function createCameraFeed(cfg, { allowFullscreen = false, onFullscreenChange = null, onFrame = null } = {}) {
+    const s = () => state.lights[cfg.id];
     const entity = cfg.link?.id?.startsWith('camera.') ? cfg.link.id : null;
-    const powerBtn = h('button.round.power', { 'aria-label': t('Power'), hidden: !cameraSupportsPower(entity), onclick: () => toggleLight(id) }, icon('power', 21, 2.2));
     const statusEl = h('div.camera-overlay', t('Connecting stream…'));
-    const closeFsBtn = h('button.round.camera-fs-close', { 'aria-label': t('Close'), onclick: (e) => { e.stopPropagation(); setFullscreen(false); } }, icon('close', 18, 2.2));
+    const closeFsBtn = allowFullscreen
+      ? h('button.round.camera-fs-close', { 'aria-label': t('Close'), onclick: (e) => { e.stopPropagation(); setFullscreen(false); } }, icon('close', 18, 2.2))
+      : null;
     const img = h('img.camera-feed', { alt: cfg.name, draggable: false });
     const stage = h('div.camera-stage', img, statusEl, closeFsBtn);
 
@@ -1186,9 +1187,10 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     let hasFrame = false;
 
     const setFullscreen = (on) => {
+      if (!allowFullscreen) return;
       fullscreen = on;
       stage.classList.toggle('fullscreen', on);
-      fsBtn.replaceChildren(icon(on ? 'minimize' : 'maximize', 15), h('span', on ? t('Exit full screen') : t('Full screen')));
+      onFullscreenChange?.(on);
     };
 
     const stopStream = () => {
@@ -1254,6 +1256,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
       hasFrame = true;
       img.classList.add('ready');
       showOverlay('');
+      if (onFrame && img.naturalWidth && img.naturalHeight) onFrame(stage, img.naturalWidth / img.naturalHeight);
     });
 
     img.addEventListener('error', () => {
@@ -1269,6 +1272,7 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     });
 
     stage.addEventListener('click', () => {
+      if (!allowFullscreen) return;
       if (fullscreen) setFullscreen(false);
       else if (hasFrame) setFullscreen(true);
     });
@@ -1280,18 +1284,45 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     };
     const onKey = (e) => { if (e.key === 'Escape' && fullscreen) { e.stopPropagation(); setFullscreen(false); } };
     document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('keydown', onKey, true);
+    if (allowFullscreen) window.addEventListener('keydown', onKey, true);
 
-    const refreshBtn = h('button.pill', { onclick: () => { haptic('light'); connect(true); } }, icon('auto', 15), h('span', t('Refresh')));
-    const fsBtn = h('button.pill', { onclick: () => { haptic('light'); if (hasFrame || fullscreen) setFullscreen(!fullscreen); } }, icon('maximize', 15), h('span', t('Full screen')));
+    return {
+      stage,
+      entity,
+      connect,
+      setFullscreen,
+      get hasFrame() { return hasFrame; },
+      get fullscreen() { return fullscreen; },
+      dispose() {
+        disposed = true;
+        setFullscreen(false);
+        document.removeEventListener('visibilitychange', onVisibility);
+        if (allowFullscreen) window.removeEventListener('keydown', onKey, true);
+        stopStream();
+      },
+    };
+  }
+
+  function cameraSheet(id) {
+    const cfg = store.lightCfg.get(id);
+    const s = () => state.lights[id];
+    const sub = h('div.sheet-sub');
+    const fsBtn = h('button.pill', { onclick: () => { haptic('light'); if (feed.hasFrame || feed.fullscreen) feed.setFullscreen(!feed.fullscreen); } }, icon('maximize', 15), h('span', t('Full screen')));
+    const feed = createCameraFeed(cfg, {
+      allowFullscreen: true,
+      onFullscreenChange: (on) => fsBtn.replaceChildren(icon(on ? 'minimize' : 'maximize', 15), h('span', on ? t('Exit full screen') : t('Full screen'))),
+    });
+    const entity = feed.entity;
+    const powerBtn = h('button.round.power', { 'aria-label': t('Power'), hidden: !cameraSupportsPower(entity), onclick: () => toggleLight(id) }, icon('power', 21, 2.2));
+    const refreshBtn = h('button.pill', { onclick: () => { haptic('light'); feed.connect(true); } }, icon('auto', 15), h('span', t('Refresh')));
 
     const nodes = [
       sheetHead(cfg.name, sub, powerBtn),
-      stage,
+      feed.stage,
       h('div.camera-actions', refreshBtn, fsBtn),
     ];
 
-    connect(false);
+    feed.connect(false);
 
     return {
       nodes,
@@ -1302,16 +1333,45 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
         powerBtn.hidden = !canPower;
         powerBtn.classList.toggle('on', l.on);
         sub.replaceChildren(roomName.get(cfg.room), ' · ', h('b', lightStatus(cfg, l)));
-        connect(false);
+        feed.connect(false);
       },
       dispose() {
-        disposed = true;
-        setFullscreen(false);
-        document.removeEventListener('visibilitychange', onVisibility);
-        window.removeEventListener('keydown', onKey, true);
-        stopStream();
+        feed.dispose();
       },
     };
+  }
+
+  // Only the automatic preview has a deadline; manual viewing stays in the camera sheet.
+  let cameraPopup = null;
+
+  function hideCameraPopup(id) {
+    if (!cameraPopup || (id && cameraPopup.id !== id)) return;
+    cameraPopup.feed.dispose();
+    cameraPopup.el.close();
+    cameraPopup.el.remove();
+    cameraPopup = null;
+  }
+
+  function showCameraPopup(id, seconds, onClose, onFrame) {
+    const cfg = store.lightCfg.get(id);
+    const progress = h('i');
+    const feed = createCameraFeed(cfg, { onFrame: (stage, ratio) => {
+      stage.style.setProperty('--camera-ratio', ratio);
+      if (onFrame()) progress.style.animationDuration = `${seconds}s`;
+    } });
+    const close = () => { haptic('tick'); onClose(); };
+    const closeBtn = h('button.round.camera-popup-close', { 'aria-label': t('Close'), onclick: close }, icon('close', 16, 2));
+    const el = h('dialog.camera-popup', {
+      'aria-label': cfg.name,
+      onclick: (e) => { if (e.target === el) close(); },
+      oncancel: (e) => { e.preventDefault(); close(); },
+    }, h('div.camera-popup-card',
+      h('div.camera-popup-head', h('span.camera-popup-title', cfg.name), closeBtn),
+      feed.stage, h('div.camera-popup-bar', { 'aria-hidden': 'true' }, progress)));
+    document.body.append(el);
+    cameraPopup = { id, feed, el, onClose };
+    el.showModal();
+    feed.connect(false);
   }
 
   function curtainSheet(id) {
@@ -1562,7 +1622,9 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
 
   store.on(() => update());
   window.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape' && !closeSheet()) onMenu(null, 'escape');
+    if (ev.key !== 'Escape') return;
+    if (cameraPopup) { cameraPopup.onClose?.(); return; }
+    if (!closeSheet()) onMenu(null, 'escape');
   });
 
   layoutTiles();
@@ -1589,6 +1651,9 @@ export function createPanel(root, config, store, { onFocus, onMenu }) {
     showTooltip,
     openSheet,
     closeSheet,
+    showCameraPopup,
+    hideCameraPopup,
+    canOpenCameraPopup: () => !ui.sheet,
     selectRoom,
     toggleLight,
     get room() { return ui.room; },

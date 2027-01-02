@@ -3,7 +3,7 @@
 // real devices. On a phone the same pieces are laid out for a finger: the plan fills the
 // screen, the inspector is a sheet from the bottom, pinch zooms and drag pans.
 import './editor.css';
-import { normalize, loadRawConfig, LIGHT_KINDS, FLOOR_KINDS, isLinked, levelsOf, RESTING, surfaceUnder, hasFixedColour, ledState, CAR_STYLES, DEFAULT_CAR_STYLE, CABINET_AC_RADIUS } from '../config.js';
+import { normalize, loadRawConfig, LIGHT_KINDS, FLOOR_KINDS, isLinked, levelsOf, RESTING, surfaceUnder, hasFixedColour, ledState, CAR_STYLES, DEFAULT_CAR_STYLE, CABINET_AC_RADIUS, CAMERA_POPUP_MAX } from '../config.js';
 import { createWorld } from '../three/world.js';
 import { FURNITURE_TYPES, footprint } from '../three/furniture.js';
 import { h, clamp } from '../ui/dom.js';
@@ -1896,7 +1896,13 @@ export async function bootEditor(root) {
           set: (v) => { if (v) item.link = { service: 'homeassistant', id: v }; else delete item.link; },
           event: 'change',
         }),
-        h('p.note', t('Opening the camera shows its live MJPEG stream from Home Assistant.'))) : null,
+        bind(t('Popup duration, s'), Object.assign(number(1), { min: '0', placeholder: '0' }), {
+          ...optional(item, 'popup'),
+          parse: (v) => (v !== '' && Number.isFinite(Number(v)) && Number(v) > 0 ? Math.min(CAMERA_POPUP_MAX, Number(v)) : ''),
+          event: 'change',
+        }),
+        h('p.note', t('Opening the camera shows its live MJPEG stream from Home Assistant.')),
+        h('p.note', t('A duration above 0 opens the camera on movement, or on occupancy if no movement sensor is linked. The countdown starts when the picture appears.'))) : null,
       item.type === 'camera' ? presenceSection(item) : null,
       item.type === 'car' ? section(t('Vehicle size'),
         bind(t('Vehicle style'), choice(labeled(Object.keys(CAR_STYLES), CAR_STYLE_LABELS)), {

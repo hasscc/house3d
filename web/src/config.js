@@ -39,6 +39,8 @@ const SURFACE_SIZE = { coffeeTable: 0.58, tv: 0.4, tvStand: 0.4, nightstand: 0.4
   dresser: 0.45, vanity: 0.5, kitchen: 0.62, island: 0.86, fridge: 0.68, bookshelf: 0.32, wardrobe: 0.6 };
 const SURFACE_W = { nightstand: 0.46, fridge: 0.7, coffeeTable: 1.1, tv: 1.7, tvStand: 1.5, sideboard: 1.6, desk: 1.4,
   diningSet: 1.8, dresser: 1.3, vanity: 1, kitchen: 3, island: 2, bookshelf: 1, wardrobe: 1.6 };
+// A camera's popup duration is capped so a typo cannot leave it on screen for hours.
+export const CAMERA_POPUP_MAX = 3600;
 // Devices that rest on a surface, and how high their own "y" sits above it.
 export const RESTING = { presence: () => 0.025, soundbar: () => 0.035, tv: (l) => 0.03 + (l.length ?? 1.25) * 0.29, table: () => 0, appliance: () => 0, speaker: () => 0.1, floorFan: () => 0, camera: () => 0 };
 
@@ -353,6 +355,9 @@ export function normalize(raw, { gap = 0, strict = false } = {}) {
     }  // the fabric colour
     if (l.type === 'camera') {
       out.color = l.color || '#38d399';
+      // house3d: seconds its live picture pops up after a bound presence sensor sees someone (0 = off)
+      const popup = Number(l.popup);
+      out.popup = Number.isFinite(popup) && popup > 0 ? Math.min(CAMERA_POPUP_MAX, popup) : null;
     }
     // Standing on furniture: sit on its top (unless the plan says "ySnap": false).
     if (RESTING[l.type] && l.ySnap !== false) {

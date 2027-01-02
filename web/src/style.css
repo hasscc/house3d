@@ -1027,6 +1027,21 @@ html.ios .curtain-actions { margin-top: 24px; }
 .camera-actions { display: flex; gap: 10px; margin-top: 16px; }
 .camera-actions .pill { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 8px; }
 html.ios .camera-actions { margin-top: 20px; }
+.camera-popup { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; }
+.camera-popup[open] { display: grid; place-items: center; }
+.camera-popup::backdrop { background: rgba(4, 7, 14, 0.72); }
+.camera-popup-card { box-sizing: border-box; width: min(80vw, 1080px); padding: 14px; border-radius: 22px; background: #121826; border: 1px solid var(--line); box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.75); }
+@media (orientation: portrait) { .camera-popup-card { width: 100%; } }
+.camera-popup-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.camera-popup-title { flex: 1; min-width: 0; font-size: 14px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.camera-popup .camera-stage { margin-top: 0; cursor: default; aspect-ratio: var(--camera-ratio, 16 / 9); max-height: max(1px, calc(100dvh - 122px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); }
+.camera-popup .camera-feed { position: absolute; inset: 0; }
+.camera-popup-close { min-width: 44px; min-height: 44px; }
+.camera-popup-bar { height: 3px; margin-top: 12px; border-radius: 2px; overflow: hidden; background: var(--glass-hi); }
+.camera-popup-bar i { display: block; height: 100%; background: var(--accent); transform-origin: left; }
+.camera-popup-bar i[style] { animation: camera-popup-bar linear forwards; }
+@media (prefers-reduced-motion: reduce) { .camera-popup-bar i[style] { animation-timing-function: steps(1, end); } }
+@keyframes camera-popup-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
 /* house3d: header count. Never broken inside a part; stacked in portrait, the label under the number */
 .home-sub .hs-count { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }

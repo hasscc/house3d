@@ -10,6 +10,7 @@ import { icon } from './ui/icons.js';
 import { isNative, isPhone, post, incoming, haptic } from './bridge.js';
 import { publishWidgets, runWidgetAction } from './widgets.js';
 import { bindPlan, watch, resync, findGroups, setGroup, watchSun, watchWeather, watchPresence, watchCarCharging, watchVacuumPositions, restoreStandalone, tvPictureSource, loadTVPicture } from './ha.js';
+import { createCameraPopupController } from './camera-popup.js';
 import { ZONE_COLORS } from './three/zones.js';
 import { initKiosk, toggleKiosk } from './kiosk.js';
 import { layoutPin, applyUiPrefs, showGroups, floorGap } from './prefs.js';
@@ -194,7 +195,18 @@ async function boot() {
   syncFrameTopSafeArea();
 
   // house3d: people seen by presence sensors
-  watchPresence(config, (id, s) => world.setPresence(id, s));
+  const cameraDurations = new Map(config.lights.filter((l) => l.type === 'camera' && l.popup > 0).map((l) => [l.id, l.popup]));
+  const cameraPopups = createCameraPopupController({
+    show: (id, seconds, close, ready) => panel.showCameraPopup(id, seconds, close, ready),
+    hide: (id) => panel.hideCameraPopup(id),
+    canOpen: () => !document.hidden && panel.canOpenCameraPopup(),
+  });
+  if (cameraDurations.size) document.addEventListener('visibilitychange', () => cameraPopups.reset());
+  watchPresence(config, (id, s) => {
+    world.setPresence(id, s);
+    const seconds = cameraDurations.get(id);
+    if (seconds) cameraPopups.trigger(id, s.popupTrigger, seconds);
+  });
   watchCarCharging(config, (id, status) => {
     world.setCarCharging(id, status);
     panel.setCarStatus(id, status);

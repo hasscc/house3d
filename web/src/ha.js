@@ -623,29 +623,31 @@ export async function serviceCall(domain, service, data = {}, entity = null) {
   await hass.callService(domain, service, data, entity ? { entity_id: entity } : undefined);
 }
 
-/** Live state of every presence sensor (or camera with presence bindings) in the plan: cb(id, { present, moving, distance (m), inBed }). */
+/** Live presence state; popupTrigger is true, false, or null (missing/unavailable). */
 export function watchPresence(config, cb, { interval = 500 } = {}) {
-  const items = config.lights.filter((l) => (l.type === 'presence' || l.type === 'camera') && (l.presence || l.inBed));
+  const items = config.lights.filter((l) => (l.type === 'presence' || l.type === 'camera') && (l.presence || l.inBed || (l.type === 'camera' && l.popup > 0 && l.moving)));
   if (!items.length) return () => {};
   const last = new Map();
   const on = (s) => s?.state === 'on';
   const tick = () => {
     const st = getHass()?.states;
-    if (!st) return;
     for (const l of items) {
-      const dist = st[l.distance];
+      const dist = st?.[l.distance];
       let m = dist ? Number(dist.state) : NaN;
       const unit = dist?.attributes?.unit_of_measurement;
       if (unit === 'cm') m /= 100; else if (unit === 'mm') m /= 1000; else if (unit === 'ft') m *= 0.3048;
-      const s = { present: on(st[l.presence]), moving: on(st[l.moving]), distance: Number.isFinite(m) ? Math.round(m * 20) / 20 : null,
-        inBed: on(st[l.inBed]) };
+      const trigger = l.type === 'camera' && l.popup > 0 ? st?.[l.moving || l.presence]?.state : null;
+      const s = { present: on(st?.[l.presence]), moving: on(st?.[l.moving]), distance: Number.isFinite(m) ? Math.round(m * 20) / 20 : null,
+        inBed: on(st?.[l.inBed]), popupTrigger: trigger === 'on' ? true : trigger === 'off' ? false : null };
       const key = JSON.stringify(s);
       if (last.get(l.id) !== key) { last.set(l.id, key); cb(l.id, s); }
     }
   };
+  const rebase = () => { last.clear(); tick(); };
+  document.addEventListener('visibilitychange', rebase);
   tick();
   const t = setInterval(tick, interval);
-  return () => clearInterval(t);
+  return () => { clearInterval(t); document.removeEventListener('visibilitychange', rebase); };
 }
 
 /** Observe the car's state entities without exposing any commands. */

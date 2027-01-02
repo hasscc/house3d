@@ -1,4 +1,5 @@
 {
+  "A duration above 0 opens the camera on movement, or on occupancy if no movement sensor is linked. The countdown starts when the picture appears.": "时长大于 0 时，有移动就弹出画面；只绑定存在传感器时，有人就弹。显示首帧后开始倒计时。",
   "**No** lights on": "**0** 盏灯开启",
   "**{n} of {total}** lights on": "**{n}/{total}** 盏灯开启",
   "15 minutes less": "减少 15 分钟",
@@ -473,6 +474,7 @@
   "Powered by": "供电来源",
   "Premium gray": "高级灰",
   "Presence sensor": "人体存在传感器",
+  "Popup duration, s": "弹窗时长（秒）",
   "Press the round button on the bridge": "按下网桥上的圆形按钮",
   "Previous": "上一项",
   "Quality": "画质",

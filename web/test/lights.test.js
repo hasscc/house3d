@@ -6,7 +6,7 @@ globalThis.location = { search: '', origin: 'http://localhost', href: 'http://lo
 globalThis.innerWidth = 1200;
 globalThis.window = globalThis;
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
-globalThis.document = { documentElement: { classList: { add() {} } }, addEventListener() {} };
+globalThis.document = { documentElement: { classList: { add() {} } }, addEventListener() {}, removeEventListener() {} };
 
 const { createStore, lightDiff } = await import('../src/store.js');
 const { callsFor, lightReading, lightAbilities, cameraSupportsPower, watchPresence } = await import('../src/ha.js');
