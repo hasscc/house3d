@@ -35,6 +35,34 @@ def bytes_to_mb_floor(total_bytes: int | None) -> float:
     return math.floor(total_bytes * 100 / (1024 * 1024)) / 100
 
 
+def _sync_subentry_sensors(
+    entry: ConfigEntry,
+    coordinator: Any,
+    runtime: Any,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+    registered_subentries: set[str],
+) -> None:
+    """Register sensor entities for any newly added WeChat binding subentries."""
+    registered_subentries.intersection_update(entry.subentries.keys())
+    for subentry_id, subentry in entry.subentries.items():
+        if subentry_id in registered_subentries:
+            continue
+        if subentry.subentry_type != SUBENTRY_TYPE_WECHAT:
+            continue
+        binding_id = str(subentry.data.get(CONF_BINDING_ID, ""))
+        if not binding_id:
+            continue
+        label = str(subentry.data.get(CONF_BINDING_LABEL) or subentry.title)
+        entities = [
+            House3DBindingSensor(coordinator, runtime, binding_id, label, "status"),
+            House3DBindingSensor(coordinator, runtime, binding_id, label, "plan"),
+            House3DBindingSensor(coordinator, runtime, binding_id, label, "usage_mb"),
+            House3DBindingSensor(coordinator, runtime, binding_id, label, "expires_at"),
+        ]
+        async_add_entities(entities, config_subentry_id=subentry_id)
+        registered_subentries.add(subentry_id)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -49,20 +77,17 @@ async def async_setup_entry(
     if coordinator is None or runtime is None:
         return
 
-    for subentry_id, subentry in entry.subentries.items():
-        if subentry.subentry_type != SUBENTRY_TYPE_WECHAT:
-            continue
-        binding_id = str(subentry.data.get(CONF_BINDING_ID, ""))
-        if not binding_id:
-            continue
-        label = str(subentry.data.get(CONF_BINDING_LABEL) or subentry.title)
-        entities = [
-            House3DBindingSensor(coordinator, runtime, binding_id, label, "status"),
-            House3DBindingSensor(coordinator, runtime, binding_id, label, "plan"),
-            House3DBindingSensor(coordinator, runtime, binding_id, label, "usage_mb"),
-            House3DBindingSensor(coordinator, runtime, binding_id, label, "expires_at"),
-        ]
-        async_add_entities(entities, config_subentry_id=subentry_id)
+    registered_subentries: set[str] = set()
+    _sync_subentry_sensors(
+        entry, coordinator, runtime, async_add_entities, registered_subentries
+    )
+
+    async def _on_entry_updated(_hass: HomeAssistant, updated_entry: ConfigEntry) -> None:
+        _sync_subentry_sensors(
+            updated_entry, coordinator, runtime, async_add_entities, registered_subentries
+        )
+
+    entry.async_on_unload(entry.add_update_listener(_on_entry_updated))
 
 
 _NON_ALNUM_RE = re.compile(r"[^a-z0-9]+")

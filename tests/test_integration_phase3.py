@@ -153,5 +153,66 @@ class TestPhase3Glue(unittest.TestCase):
         )
 
 
+    def test_dynamic_wechat_subentry_registers_sensors(self) -> None:
+        import asyncio
+        from custom_components.house3d.sensor import async_setup_entry
+
+        listeners: list = []
+        unload_cbs: list = []
+        added: list[tuple[list, str | None]] = []
+
+        sub1 = types.SimpleNamespace(
+            subentry_type=SUBENTRY_TYPE_WECHAT,
+            title="Phone A",
+            data={CONF_BINDING_ID: "b1", CONF_BINDING_LABEL: "Phone A"},
+        )
+        sub2 = types.SimpleNamespace(
+            subentry_type=SUBENTRY_TYPE_WECHAT,
+            title="Phone B",
+            data={CONF_BINDING_ID: "b2", CONF_BINDING_LABEL: "Phone B"},
+        )
+
+        entry = types.SimpleNamespace(
+            entry_id="e1",
+            subentries={"s1": sub1},
+            add_update_listener=lambda fn: (listeners.append(fn), lambda: None)[1],
+            async_on_unload=lambda cb: unload_cbs.append(cb),
+        )
+        coordinator = types.SimpleNamespace(
+            data={}, async_add_listener=lambda *_a, **_kw: lambda: None
+        )
+        runtime = types.SimpleNamespace(
+            is_running=True,
+            state=types.SimpleNamespace(is_binding_frozen=lambda _bid: False, repairs={}),
+        )
+        hass = types.SimpleNamespace(
+            data={DOMAIN: {"e1": {"coordinator": coordinator, "relay_runtime": runtime}}}
+        )
+
+        def _add_entities(entities, config_subentry_id=None):
+            added.append((list(entities), config_subentry_id))
+
+        async def _run() -> None:
+            await async_setup_entry(hass, entry, _add_entities)
+            self.assertEqual(len(added), 1)
+            self.assertEqual(added[0][1], "s1")
+            self.assertEqual(len(added[0][0]), 4)
+
+            # Re-firing with no new subentries does not duplicate entities.
+            await listeners[0](hass, entry)
+            self.assertEqual(len(added), 1)
+
+            # Adding a new subentry dynamically registers its 4 sensor entities.
+            entry.subentries["s2"] = sub2
+            await listeners[0](hass, entry)
+            self.assertEqual(len(added), 2)
+            self.assertEqual(added[1][1], "s2")
+            self.assertEqual(len(added[1][0]), 4)
+
+        asyncio.run(_run())
+
+    unittest.main()
+
+
 if __name__ == "__main__":
     unittest.main()
