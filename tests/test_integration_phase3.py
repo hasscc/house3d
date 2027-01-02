@@ -23,6 +23,7 @@ from custom_components.house3d.const import (
     CONF_PLAN_ID,
     CONF_PSK,
     CONF_SHOW_IN_SIDEBAR,
+    DOMAIN,
     SUBENTRY_TYPE_PLAN,
     SUBENTRY_TYPE_WECHAT,
 )
@@ -166,61 +167,94 @@ class TestPhase3Glue(unittest.TestCase):
 
     def test_dynamic_wechat_subentry_registers_sensors(self) -> None:
         import asyncio
-        from custom_components.house3d.sensor import async_setup_entry
 
-        listeners: list = []
-        unload_cbs: list = []
-        added: list[tuple[list, str | None]] = []
+        class _SensorEntity:
+            pass
 
-        sub1 = types.SimpleNamespace(
-            subentry_type=SUBENTRY_TYPE_WECHAT,
-            title="Phone A",
-            data={CONF_BINDING_ID: "b1", CONF_BINDING_LABEL: "Phone A"},
-        )
-        sub2 = types.SimpleNamespace(
-            subentry_type=SUBENTRY_TYPE_WECHAT,
-            title="Phone B",
-            data={CONF_BINDING_ID: "b2", CONF_BINDING_LABEL: "Phone B"},
-        )
+        class _CoordinatorEntity:
+            def __init__(self, coordinator) -> None:
+                self.coordinator = coordinator
 
-        entry = types.SimpleNamespace(
-            entry_id="e1",
-            subentries={"s1": sub1},
-            add_update_listener=lambda fn: (listeners.append(fn), lambda: None)[1],
-            async_on_unload=lambda cb: unload_cbs.append(cb),
-        )
-        coordinator = types.SimpleNamespace(
-            data={}, async_add_listener=lambda *_a, **_kw: lambda: None
-        )
-        runtime = types.SimpleNamespace(
-            is_running=True,
-            state=types.SimpleNamespace(is_binding_frozen=lambda _bid: False, repairs={}),
-        )
-        hass = types.SimpleNamespace(
-            data={DOMAIN: {"e1": {"coordinator": coordinator, "relay_runtime": runtime}}}
-        )
+        class _DeviceInfo(dict):
+            def __init__(self, **kw) -> None:
+                super().__init__(**kw)
 
-        def _add_entities(entities, config_subentry_id=None):
-            added.append((list(entities), config_subentry_id))
+        ha_sensor = types.ModuleType("homeassistant.components.sensor")
+        ha_sensor.SensorEntity = _SensorEntity
+        ha_dr = types.ModuleType("homeassistant.helpers.device_registry")
+        ha_dr.DeviceInfo = _DeviceInfo
+        ha_uc = types.ModuleType("homeassistant.helpers.update_coordinator")
+        ha_uc.CoordinatorEntity = _CoordinatorEntity
 
-        async def _run() -> None:
-            await async_setup_entry(hass, entry, _add_entities)
-            self.assertEqual(len(added), 1)
-            self.assertEqual(added[0][1], "s1")
-            self.assertEqual(len(added[0][0]), 4)
+        stubs = {
+            "homeassistant.components.sensor": ha_sensor,
+            "homeassistant.helpers.device_registry": ha_dr,
+            "homeassistant.helpers.update_coordinator": ha_uc,
+        }
+        prev = {name: sys.modules.get(name) for name in stubs}
+        sys.modules.update(stubs)
+        try:
+            from custom_components.house3d.sensor import async_setup_entry
 
-            # Re-firing with no new subentries does not duplicate entities.
-            await listeners[0](hass, entry)
-            self.assertEqual(len(added), 1)
+            listeners: list = []
+            unload_cbs: list = []
+            added: list[tuple[list, str | None]] = []
 
-            # Adding a new subentry dynamically registers its 4 sensor entities.
-            entry.subentries["s2"] = sub2
-            await listeners[0](hass, entry)
-            self.assertEqual(len(added), 2)
-            self.assertEqual(added[1][1], "s2")
-            self.assertEqual(len(added[1][0]), 4)
+            sub1 = types.SimpleNamespace(
+                subentry_type=SUBENTRY_TYPE_WECHAT,
+                title="Phone A",
+                data={CONF_BINDING_ID: "b1", CONF_BINDING_LABEL: "Phone A"},
+            )
+            sub2 = types.SimpleNamespace(
+                subentry_type=SUBENTRY_TYPE_WECHAT,
+                title="Phone B",
+                data={CONF_BINDING_ID: "b2", CONF_BINDING_LABEL: "Phone B"},
+            )
 
-        asyncio.run(_run())
+            entry = types.SimpleNamespace(
+                entry_id="e1",
+                subentries={"s1": sub1},
+                add_update_listener=lambda fn: (listeners.append(fn), lambda: None)[1],
+                async_on_unload=lambda cb: unload_cbs.append(cb),
+            )
+            coordinator = types.SimpleNamespace(
+                data={}, async_add_listener=lambda *_a, **_kw: lambda: None
+            )
+            runtime = types.SimpleNamespace(
+                is_running=True,
+                state=types.SimpleNamespace(is_binding_frozen=lambda _bid: False, repairs={}),
+            )
+            hass = types.SimpleNamespace(
+                data={DOMAIN: {"e1": {"coordinator": coordinator, "relay_runtime": runtime}}}
+            )
+
+            def _add_entities(entities, config_subentry_id=None):
+                added.append((list(entities), config_subentry_id))
+
+            async def _run() -> None:
+                await async_setup_entry(hass, entry, _add_entities)
+                self.assertEqual(len(added), 1)
+                self.assertEqual(added[0][1], "s1")
+                self.assertEqual(len(added[0][0]), 4)
+
+                # Re-firing with no new subentries does not duplicate entities.
+                await listeners[0](hass, entry)
+                self.assertEqual(len(added), 1)
+
+                # Adding a new subentry dynamically registers its 4 sensor entities.
+                entry.subentries["s2"] = sub2
+                await listeners[0](hass, entry)
+                self.assertEqual(len(added), 2)
+                self.assertEqual(added[1][1], "s2")
+                self.assertEqual(len(added[1][0]), 4)
+
+            asyncio.run(_run())
+        finally:
+            for name, old in prev.items():
+                if old is None:
+                    sys.modules.pop(name, None)
+                else:
+                    sys.modules[name] = old
 
 
 if __name__ == "__main__":
