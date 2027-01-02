@@ -488,6 +488,109 @@ class TestSystemDefaultPanel(unittest.IsolatedAsyncioTestCase):
                 sys.modules["homeassistant.components.frontend.storage"] = prev_storage
                 fe_api.storage = prev_storage
 
+    def test_register_static_files_serves_dir_and_redirects_slash(self) -> None:
+        import asyncio
+        import sys
+        import types
+
+        from custom_components.house3d import frontend as fe_mod
+
+        class _HTTPFound(Exception):
+            def __init__(self, location: str) -> None:
+                super().__init__(location)
+                self.location = location
+
+        fake_aiohttp = types.ModuleType("aiohttp")
+        fake_aiohttp_web = types.SimpleNamespace(
+            HTTPFound=_HTTPFound,
+            FileResponse=lambda path, headers=None: {
+                "path": str(path),
+                "headers": headers or {},
+            },
+            Request=object,
+            StreamResponse=object,
+        )
+        fake_aiohttp.web = fake_aiohttp_web
+
+        http_mod = sys.modules["homeassistant.components.http"]
+        prev_view = getattr(http_mod, "HomeAssistantView", None)
+        prev_static = getattr(http_mod, "StaticPathConfig", None)
+
+        class _BaseView:
+            pass
+
+        http_mod.HomeAssistantView = _BaseView
+        http_mod.StaticPathConfig = lambda *a, **kw: (a, kw)
+        prev_static_fe = getattr(fe_mod, "StaticPathConfig", None)
+        fe_mod.StaticPathConfig = http_mod.StaticPathConfig
+        prev_aiohttp = sys.modules.get("aiohttp")
+        sys.modules["aiohttp"] = fake_aiohttp
+
+        registered_paths: list = []
+        registered_views: list = []
+
+        class _FakeHTTP:
+            async def async_register_static_paths(self, configs):
+                registered_paths.extend(configs)
+
+            def register_view(self, view):
+                registered_views.append(view)
+
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                fe_root = Path(tmp)
+                (fe_root / "index.html").write_text("<html></html>", encoding="utf-8")
+                (fe_root / "assets").mkdir()
+                hass = types.SimpleNamespace(data={}, http=_FakeHTTP())
+
+                async def _run() -> None:
+                    prev_dir = fe_mod.frontend_dir
+                    fe_mod.frontend_dir = lambda: fe_root
+                    try:
+                        ok = await fe_mod.async_register_static_files(hass)
+                    finally:
+                        fe_mod.frontend_dir = prev_dir
+                    self.assertTrue(ok)
+                    self.assertEqual(len(registered_paths), 2)
+                    self.assertEqual(len(registered_views), 1)
+                    view = registered_views[0]
+                    self.assertEqual(view.url, "/house3d-app")
+                    self.assertEqual(view.extra_urls, ["/house3d-app/"])
+                    self.assertFalse(view.requires_auth)
+
+                    with self.assertRaises(_HTTPFound) as ctx:
+                        await view.get(
+                            types.SimpleNamespace(
+                                path="/house3d-app", query_string="plan=studio&mode=editor"
+                            )
+                        )
+                    self.assertEqual(
+                        ctx.exception.location, "/house3d-app/?plan=studio&mode=editor"
+                    )
+
+                    resp = await view.get(
+                        types.SimpleNamespace(path="/house3d-app/", query_string="")
+                    )
+                    self.assertEqual(resp["path"], str(fe_root / "index.html"))
+                    self.assertEqual(resp["headers"].get("Cache-Control"), "no-store")
+
+                asyncio.run(_run())
+        finally:
+            if prev_static_fe is not None:
+                fe_mod.StaticPathConfig = prev_static_fe
+            if prev_static is None:
+                delattr(http_mod, "StaticPathConfig")
+            else:
+                http_mod.StaticPathConfig = prev_static
+            if prev_view is None:
+                delattr(http_mod, "HomeAssistantView")
+            else:
+                http_mod.HomeAssistantView = prev_view
+            if prev_aiohttp is None:
+                sys.modules.pop("aiohttp", None)
+            else:
+                sys.modules["aiohttp"] = prev_aiohttp
+
 
 if __name__ == "__main__":
     unittest.main()

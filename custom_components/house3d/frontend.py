@@ -132,6 +132,32 @@ async def async_register_static_files(hass: HomeAssistant) -> bool:
     )
 
     await hass.http.async_register_static_paths(configs)
+
+    from aiohttp import web
+    from homeassistant.components.http import HomeAssistantView
+
+    index_html = root / "index.html"
+
+    class House3DAppIndexView(HomeAssistantView):
+        """Serve frontend/index.html at /house3d-app/ and redirect /house3d-app."""
+
+        url = STATIC_URL_PATH
+        extra_urls = [f"{STATIC_URL_PATH}/"]
+        name = f"{DOMAIN}:app_index"
+        requires_auth = False
+
+        async def get(self, request: web.Request) -> web.StreamResponse:
+            if not request.path.endswith("/"):
+                target = f"{STATIC_URL_PATH}/"
+                if request.query_string:
+                    target = f"{target}?{request.query_string}"
+                raise web.HTTPFound(location=target)
+            return web.FileResponse(
+                index_html,
+                headers={"Cache-Control": "no-store"},
+            )
+
+    hass.http.register_view(House3DAppIndexView())
     hass.data[_STATIC_REGISTERED_KEY] = True
     return True
 
