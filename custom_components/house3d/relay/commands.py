@@ -24,6 +24,7 @@ from ..media import (
     async_fetch_camera_snapshot,
     async_fetch_media_picture,
 )
+from ..plan_store import get_ha_location_name
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -476,7 +477,11 @@ class RelayCommandDispatcher:
 
         if msg_type == "house3d/plan/list":
             plans = self._list_plans(binding_id) if self._list_plans is not None else []
-            self._result(stream_id, msg_id, {"plans": plans})
+            self._result(
+                stream_id,
+                msg_id,
+                {"plans": plans, "ha_name": get_ha_location_name(self._hass)},
+            )
             return
 
         if msg_type == "house3d/plan/get":

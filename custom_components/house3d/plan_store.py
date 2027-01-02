@@ -27,6 +27,16 @@ _WS_REGISTERED_KEY = f"{DOMAIN}_ws_registered"
 _PLAN_STORE_KEY = f"{DOMAIN}_plan_store"
 
 
+def get_ha_location_name(hass: Any) -> str | None:
+    """Return the configured Home Assistant location_name, or None when unavailable."""
+    raw = getattr(getattr(hass, "config", None), "location_name", None)
+    if isinstance(raw, str):
+        cleaned = raw.strip()
+        if cleaned:
+            return cleaned
+    return None
+
+
 def plan_version(plan: dict[str, Any] | None) -> str | None:
     """Return a deterministic content hash for a plan dict, or None when empty."""
     if not isinstance(plan, dict):
@@ -417,7 +427,13 @@ def async_register_ws_commands(hass: HomeAssistant) -> None:
         for entry in hass.config_entries.async_entries(DOMAIN):
             for pid, meta in collect_plan_subentries(entry).items():
                 titles[pid] = meta["title"]
-        connection.send_result(msg["id"], {"plans": store.list_plans(titles=titles)})
+        connection.send_result(
+            msg["id"],
+            {
+                "plans": store.list_plans(titles=titles),
+                "ha_name": get_ha_location_name(hass),
+            },
+        )
 
     @websocket_api.websocket_command(
         {

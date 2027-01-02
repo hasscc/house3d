@@ -7,6 +7,7 @@ import unittest
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -288,9 +289,15 @@ class TestRelayCommandDispatcher(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sent[-1][1]["result"]["house3d_plan"], {"name": "Home"})
 
         # house3d/plan/list and house3d/plan/get with per-binding authorization
+        hass.config = SimpleNamespace(location_name="  我的家  ")
         await disp.handle_message(1, "b1", {"id": 51, "type": "house3d/plan/list"})
         self.assertTrue(sent[-1][1]["success"])
         self.assertEqual(sent[-1][1]["result"]["plans"][0]["id"], "default")
+        self.assertEqual(sent[-1][1]["result"]["ha_name"], "我的家")
+
+        hass.config = SimpleNamespace(location_name="   ")
+        await disp.handle_message(1, "b1", {"id": 511, "type": "house3d/plan/list"})
+        self.assertIsNone(sent[-1][1]["result"]["ha_name"])
 
         await disp.handle_message(1, "b1", {"id": 52, "type": "house3d/plan/get", "plan_id": "studio"})
         self.assertFalse(sent[-1][1]["success"])
