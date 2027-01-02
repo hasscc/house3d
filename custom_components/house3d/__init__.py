@@ -71,6 +71,9 @@ def _ensure_default_plan_subentry(hass: HomeAssistant, entry: ConfigEntry) -> No
     hass.config_entries.async_add_subentry(entry, subentry)
 
 
+_UNLOADED_PANELS_KEY = f"{DOMAIN}_unloaded_panels"
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up House 3D from a config entry."""
     from homeassistant.const import Platform, __version__ as HA_VERSION
@@ -80,6 +83,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     from .frontend import async_register_static_files, async_sync_panels
     from .media import async_register_media_ws_commands
     from .plan_store import PlanStore, async_register_ws_commands, set_plan_store
+
+    unloaded_panels = hass.data.get(_UNLOADED_PANELS_KEY)
+    if isinstance(unloaded_panels, dict):
+        unloaded_panels.pop(entry.entry_id, None)
 
     current_version = HA_VERSION or getattr(hass.config, "version", "") or ""
     if not is_supported_ha_version(current_version, MIN_HA_VERSION):
@@ -165,6 +172,44 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if isinstance(entry_data, dict) and entry_data.get("relay_runtime") is not None:
         await entry_data["relay_runtime"].async_stop()
 
-    await async_unregister_panels(hass)
+    removed_panels = await async_unregister_panels(hass)
+    hass.data.setdefault(_UNLOADED_PANELS_KEY, {})[entry.entry_id] = removed_panels
     set_plan_store(hass, None)
     return unload_ok
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Clean up system default_panel if it pointed to a panel actually owned by this entry."""
+    from .frontend import (
+        async_get_system_default_panel,
+        async_set_system_default_panel,
+        collect_plan_subentries,
+        get_external_panel_paths,
+        get_owned_panel_paths,
+    )
+
+    unloaded_map = hass.data.get(_UNLOADED_PANELS_KEY)
+    unloaded = (
+        unloaded_map.pop(entry.entry_id, None)
+        if isinstance(unloaded_map, dict)
+        else None
+    )
+    active = get_owned_panel_paths(hass)
+    if unloaded is not None:
+        owned_paths = unloaded
+    elif active:
+        owned_paths = active
+    else:
+        # Across a HA restart of a disabled entry, in-memory ownership caches are empty;
+        # fall back to configured paths and still guard against live external panels below.
+        owned_paths = {meta["path"] for meta in collect_plan_subentries(entry).values()}
+    if not owned_paths:
+        return
+    current_default = await async_get_system_default_panel(hass)
+    if current_default in owned_paths and current_default not in get_external_panel_paths(
+        hass
+    ):
+        try:
+            await async_set_system_default_panel(hass, None)
+        except Exception as err:
+            _LOGGER.warning("Could not reset default_panel on integration removal: %s", err)

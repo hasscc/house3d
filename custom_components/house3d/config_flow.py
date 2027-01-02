@@ -29,6 +29,7 @@ from .const import (
     CONF_PLAN_ID,
     CONF_PLAN_IDS,
     CONF_PSK,
+    CONF_SET_AS_DEFAULT,
     CONF_SHOW_IN_SIDEBAR,
     DEFAULT_PANEL_ICON,
     DEFAULT_PANEL_PATH,
@@ -38,7 +39,13 @@ from .const import (
     SUBENTRY_TYPE_PLAN,
     SUBENTRY_TYPE_WECHAT,
 )
-from .frontend import collect_plan_subentries
+from .frontend import (
+    async_get_system_default_panel,
+    async_set_system_default_panel,
+    collect_plan_subentries,
+    get_external_panel_paths,
+    get_owned_panel_paths,
+)
 from .qrcode import render_qr_data_uri
 from .relay.api import RelayAPIError
 from .relay.e2ee import decode_psk
@@ -71,6 +78,10 @@ def _plan_form_schema(defaults: dict[str, Any]) -> vol.Schema:
                 CONF_PANEL_PATH,
                 default=str(defaults.get(CONF_PANEL_PATH, DEFAULT_PANEL_PATH)),
             ): str,
+            vol.Required(
+                CONF_SET_AS_DEFAULT,
+                default=bool(defaults.get(CONF_SET_AS_DEFAULT, False)),
+            ): bool,
         }
     )
 
@@ -79,7 +90,7 @@ def _validate_plan_input(
     user_input: dict[str, Any],
     *,
     used_paths: set[str],
-) -> tuple[dict[str, Any], dict[str, str]]:
+) -> tuple[dict[str, Any], dict[str, str], bool]:
     errors: dict[str, str] = {}
     title = str(user_input.get(CONF_PANEL_TITLE, "")).strip()
     if not title:
@@ -90,14 +101,19 @@ def _validate_plan_input(
     elif path in used_paths:
         errors[CONF_PANEL_PATH] = "duplicate_panel_path"
 
+    show_in_sidebar = bool(user_input.get(CONF_SHOW_IN_SIDEBAR, True))
+    set_as_default = bool(user_input.get(CONF_SET_AS_DEFAULT, False))
+    if set_as_default and not show_in_sidebar:
+        errors[CONF_SET_AS_DEFAULT] = "default_requires_sidebar"
+
     cleaned = {
         CONF_PANEL_TITLE: title or DEFAULT_PANEL_TITLE,
-        CONF_SHOW_IN_SIDEBAR: bool(user_input.get(CONF_SHOW_IN_SIDEBAR, True)),
+        CONF_SHOW_IN_SIDEBAR: show_in_sidebar,
         CONF_PANEL_ICON: str(user_input.get(CONF_PANEL_ICON, DEFAULT_PANEL_ICON)).strip()
         or DEFAULT_PANEL_ICON,
         CONF_PANEL_PATH: path,
     }
-    return cleaned, errors
+    return cleaned, errors, set_as_default
 
 
 class House3DConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -152,7 +168,9 @@ class FloorPlanSubentryFlow(ConfigSubentryFlow):
     ) -> SubentryFlowResult:
         entry = self._get_entry()
         existing = collect_plan_subentries(entry)
-        used_paths = {meta["path"] for meta in existing.values()}
+        used_paths = {meta["path"] for meta in existing.values()} | get_external_panel_paths(
+            self.hass
+        )
         next_idx = len(existing) + 1
 
         defaults: dict[str, Any] = {
@@ -160,19 +178,31 @@ class FloorPlanSubentryFlow(ConfigSubentryFlow):
             CONF_SHOW_IN_SIDEBAR: True,
             CONF_PANEL_ICON: DEFAULT_PANEL_ICON,
             CONF_PANEL_PATH: f"{DEFAULT_PANEL_PATH}_{next_idx}",
+            CONF_SET_AS_DEFAULT: False,
         }
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            cleaned, errors = _validate_plan_input(user_input, used_paths=used_paths)
-            defaults = cleaned
+            cleaned, errors, set_as_default = _validate_plan_input(
+                user_input, used_paths=used_paths
+            )
+            defaults = {**cleaned, CONF_SET_AS_DEFAULT: set_as_default}
             if not errors:
                 plan_id = f"plan_{secrets.token_hex(4)}"
-                return self.async_create_entry(
-                    title=cleaned[CONF_PANEL_TITLE],
-                    data={CONF_PLAN_ID: plan_id, **cleaned},
-                    unique_id=plan_id,
-                )
+                if set_as_default:
+                    try:
+                        await async_set_system_default_panel(
+                            self.hass, cleaned[CONF_PANEL_PATH]
+                        )
+                    except Exception as err:
+                        _LOGGER.warning("Failed to set default dashboard: %s", err)
+                        errors["base"] = "set_default_failed"
+                if not errors:
+                    return self.async_create_entry(
+                        title=cleaned[CONF_PANEL_TITLE],
+                        data={CONF_PLAN_ID: plan_id, **cleaned},
+                        unique_id=plan_id,
+                    )
 
         return self.async_show_form(
             step_id="user",
@@ -188,22 +218,43 @@ class FloorPlanSubentryFlow(ConfigSubentryFlow):
         plan_id = str(subentry.data.get(CONF_PLAN_ID, DEFAULT_PLAN_ID))
 
         existing = collect_plan_subentries(entry)
+        old_path = _normalize_path(str(subentry.data.get(CONF_PANEL_PATH, "")))
+        owns_old_path = bool(old_path and old_path in get_owned_panel_paths(self.hass))
         used_paths = {
             meta["path"] for pid, meta in existing.items() if pid != plan_id
+        } | get_external_panel_paths(
+            self.hass, own_paths={old_path} if owns_old_path else set()
+        )
+        current_default = await async_get_system_default_panel(self.hass)
+        defaults = {
+            **dict(subentry.data),
+            CONF_SET_AS_DEFAULT: bool(owns_old_path and current_default == old_path),
         }
-        defaults = dict(subentry.data)
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            cleaned, errors = _validate_plan_input(user_input, used_paths=used_paths)
-            defaults = {**defaults, **cleaned}
+            cleaned, errors, set_as_default = _validate_plan_input(
+                user_input, used_paths=used_paths
+            )
+            defaults = {**defaults, **cleaned, CONF_SET_AS_DEFAULT: set_as_default}
             if not errors:
-                return self.async_update_and_abort(
-                    entry,
-                    subentry,
-                    title=cleaned[CONF_PANEL_TITLE],
-                    data={CONF_PLAN_ID: plan_id, **cleaned},
-                )
+                try:
+                    if set_as_default:
+                        await async_set_system_default_panel(
+                            self.hass, cleaned[CONF_PANEL_PATH]
+                        )
+                    elif owns_old_path and current_default == old_path:
+                        await async_set_system_default_panel(self.hass, None)
+                except Exception as err:
+                    _LOGGER.warning("Failed to update default dashboard: %s", err)
+                    errors["base"] = "set_default_failed"
+                if not errors:
+                    return self.async_update_and_abort(
+                        entry,
+                        subentry,
+                        title=cleaned[CONF_PANEL_TITLE],
+                        data={CONF_PLAN_ID: plan_id, **cleaned},
+                    )
 
         return self.async_show_form(
             step_id="reconfigure",

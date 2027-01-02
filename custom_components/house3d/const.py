@@ -16,6 +16,7 @@ CONF_SHOW_IN_SIDEBAR = "show_in_sidebar"
 CONF_PANEL_TITLE = "panel_title"
 CONF_PANEL_ICON = "panel_icon"
 CONF_PANEL_PATH = "panel_path"
+CONF_SET_AS_DEFAULT = "set_as_default"
 
 PLAN_STORAGE_KEY = "house3d.plan"
 PLAN_STORAGE_VERSION = 2

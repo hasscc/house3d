@@ -245,5 +245,249 @@ class TestFrontendAndMetadata(unittest.TestCase):
         self.assertEqual(_keys(en), _keys(zh))
 
 
+class TestSystemDefaultPanel(unittest.IsolatedAsyncioTestCase):
+    async def test_get_set_and_clear_default_panel(self) -> None:
+        _load_frontend_read_build_version()
+        from custom_components.house3d import frontend as fe_mod
+
+        class _FakeStore:
+            def __init__(self) -> None:
+                self.data = {"core": {"theme": "dark"}}
+
+            async def async_set_item(self, key: str, value) -> None:
+                self.data[key] = value
+
+        fake_store = _FakeStore()
+        fake_storage = types.ModuleType("homeassistant.components.frontend.storage")
+
+        async def _fake_async_system_store(_hass):
+            return fake_store
+
+        fake_storage.async_system_store = _fake_async_system_store
+        prev_storage = sys.modules.get("homeassistant.components.frontend.storage")
+        sys.modules["homeassistant.components.frontend.storage"] = fake_storage
+        sys.modules["homeassistant.components.frontend"].storage = fake_storage
+        try:
+            self.assertIsNone(await fe_mod.async_get_system_default_panel(object()))
+
+            await fe_mod.async_set_system_default_panel(object(), "/house3d/")
+            self.assertEqual(fake_store.data["core"], {"theme": "dark", "default_panel": "house3d"})
+            self.assertEqual(await fe_mod.async_get_system_default_panel(object()), "house3d")
+
+            await fe_mod.async_set_system_default_panel(object(), None)
+            self.assertEqual(fake_store.data["core"], {"theme": "dark"})
+            self.assertIsNone(await fe_mod.async_get_system_default_panel(object()))
+        finally:
+            if prev_storage is None:
+                sys.modules.pop("homeassistant.components.frontend.storage", None)
+                if hasattr(sys.modules["homeassistant.components.frontend"], "storage"):
+                    delattr(sys.modules["homeassistant.components.frontend"], "storage")
+            else:
+                sys.modules["homeassistant.components.frontend.storage"] = prev_storage
+                sys.modules["homeassistant.components.frontend"].storage = prev_storage
+
+    async def test_sync_panels_resets_default_when_removed(self) -> None:
+        _load_frontend_read_build_version()
+        from custom_components.house3d import frontend as fe_mod
+
+        class _FakeStore:
+            def __init__(self, default_panel: str) -> None:
+                self.data = {"core": {"theme": "light", "default_panel": default_panel}}
+
+            async def async_set_item(self, key: str, value) -> None:
+                self.data[key] = value
+
+        class _FakeHass:
+            def __init__(self, active_paths: set[str]) -> None:
+                self.data = {"house3d_active_panel_paths": set(active_paths)}
+
+            async def async_add_executor_job(self, func, *args):
+                return func(*args)
+
+        class _FakeSub:
+            def __init__(self, plan_id: str, path: str, show: bool = True) -> None:
+                self.subentry_type = "floor_plan"
+                self.title = plan_id
+                self.data = {
+                    "plan_id": plan_id,
+                    "panel_title": plan_id,
+                    "panel_icon": "mdi:home",
+                    "panel_path": path,
+                    "show_in_sidebar": show,
+                }
+
+        class _FakeEntry:
+            def __init__(self, subs: dict, entry_id: str = "e1") -> None:
+                self.entry_id = entry_id
+                self.subentries = subs
+
+        removed: list[str] = []
+        registered: list[str] = []
+        fe_api = sys.modules["homeassistant.components.frontend"]
+        prev_remove = getattr(fe_api, "async_remove_panel", None)
+        prev_reg = getattr(fe_api, "async_register_built_in_panel", None)
+        fe_api.async_remove_panel = lambda _hass, path: removed.append(path)
+        fe_api.async_register_built_in_panel = (
+            lambda _hass, **kw: registered.append(kw["frontend_url_path"])
+        )
+
+        fake_storage = types.ModuleType("homeassistant.components.frontend.storage")
+        fake_store = _FakeStore("house3d")
+
+        async def _fake_async_system_store(_hass):
+            return fake_store
+
+        fake_storage.async_system_store = _fake_async_system_store
+        prev_storage = sys.modules.get("homeassistant.components.frontend.storage")
+        sys.modules["homeassistant.components.frontend.storage"] = fake_storage
+        fe_api.storage = fake_storage
+        try:
+            # Removing an unrelated panel keeps default_panel intact.
+            hass = _FakeHass({"house3d", "house3d_2"})
+            entry = _FakeEntry({"s1": _FakeSub("default", "house3d")})
+            await fe_mod.async_sync_panels(hass, entry)
+            self.assertEqual(removed, ["house3d_2"])
+            self.assertEqual(fake_store.data["core"].get("default_panel"), "house3d")
+
+            # Hiding the default panel removes it and clears default_panel.
+            removed.clear()
+            entry_hidden = _FakeEntry({"s1": _FakeSub("default", "house3d", show=False)})
+            await fe_mod.async_sync_panels(hass, entry_hidden)
+            self.assertEqual(removed, ["house3d"])
+            self.assertNotIn("default_panel", fake_store.data["core"])
+            self.assertEqual(fake_store.data["core"].get("theme"), "light")
+
+            # Removing the whole integration clears default_panel only if it belongs to this entry.
+            import custom_components.house3d as integration_mod
+
+            await fe_mod.async_sync_panels(hass, entry)
+            fake_store.data["core"]["default_panel"] = "house3d"
+            await integration_mod.async_remove_entry(hass, entry)
+            self.assertNotIn("default_panel", fake_store.data["core"])
+
+            fake_store.data["core"]["default_panel"] = "lovelace"
+            await integration_mod.async_remove_entry(hass, entry)
+            self.assertEqual(fake_store.data["core"].get("default_panel"), "lovelace")
+
+            # Syncing panels never overwrites an external panel (e.g. lovelace).
+            registered.clear()
+            fe_api.DATA_PANELS = "frontend_panels"
+            hass.data["frontend_panels"] = {"lovelace": object()}
+            entry_conflict = _FakeEntry(
+                {
+                    "s1": _FakeSub("default", "house3d"),
+                    "s2": _FakeSub("hijack", "lovelace"),
+                }
+            )
+            entry_conflict.entry_id = "e_conflict"
+            await fe_mod.async_sync_panels(hass, entry_conflict)
+            self.assertEqual(registered, ["house3d"])
+            self.assertNotIn("lovelace", hass.data[fe_mod._ACTIVE_PANEL_PATHS_KEY])
+
+            # Removing the integration after skipping a conflicting path keeps external default_panel intact.
+            fake_store.data["core"]["default_panel"] = "lovelace"
+            removed_panels = await fe_mod.async_unregister_panels(hass)
+            hass.data.setdefault(integration_mod._UNLOADED_PANELS_KEY, {})[
+                entry_conflict.entry_id
+            ] = removed_panels
+            await integration_mod.async_remove_entry(hass, entry_conflict)
+            self.assertEqual(fake_store.data["core"].get("default_panel"), "lovelace")
+
+            # Removing the integration clears default_panel when it pointed to an owned panel.
+            await fe_mod.async_sync_panels(hass, entry_conflict)
+            fake_store.data["core"]["default_panel"] = "house3d"
+            removed_panels = await fe_mod.async_unregister_panels(hass)
+            hass.data.setdefault(integration_mod._UNLOADED_PANELS_KEY, {})[
+                entry_conflict.entry_id
+            ] = removed_panels
+            await integration_mod.async_remove_entry(hass, entry_conflict)
+            self.assertNotIn("default_panel", fake_store.data["core"])
+
+            # Unload -> external panel reclaims the same path and becomes default -> remove preserves it.
+            await fe_mod.async_sync_panels(hass, entry_conflict)
+            removed_panels = await fe_mod.async_unregister_panels(hass)
+            hass.data.setdefault(integration_mod._UNLOADED_PANELS_KEY, {})[
+                entry_conflict.entry_id
+            ] = removed_panels
+            hass.data["frontend_panels"]["house3d"] = object()
+            fake_store.data["core"]["default_panel"] = "house3d"
+            await integration_mod.async_remove_entry(hass, entry_conflict)
+            self.assertEqual(fake_store.data["core"].get("default_panel"), "house3d")
+
+            # Disable -> restart HA (empty memory caches) -> remove clears dead default_panel.
+            hass.data.pop(fe_mod._ACTIVE_PANEL_PATHS_KEY, None)
+            hass.data.pop(integration_mod._UNLOADED_PANELS_KEY, None)
+            hass.data["frontend_panels"] = {"lovelace": object()}
+            fake_store.data["core"]["default_panel"] = "house3d"
+            await integration_mod.async_remove_entry(hass, entry_conflict)
+            self.assertNotIn("default_panel", fake_store.data["core"])
+
+            # Disable -> restart HA -> external panel owns same path -> remove preserves it.
+            hass.data["frontend_panels"] = {"lovelace": object(), "house3d": object()}
+            fake_store.data["core"]["default_panel"] = "house3d"
+            await integration_mod.async_remove_entry(hass, entry_conflict)
+            self.assertEqual(fake_store.data["core"].get("default_panel"), "house3d")
+
+            # Replaced at runtime -> subsequent sync skips overwrite and unload preserves external panel.
+            hass.data["frontend_panels"] = {"lovelace": object()}
+            hass.data.pop(fe_mod._ACTIVE_PANEL_PATHS_KEY, None)
+            hass.data.pop(integration_mod._UNLOADED_PANELS_KEY, None)
+
+            def _reg_with_obj(_hass, **kw):
+                path = kw["frontend_url_path"]
+                registered.append(path)
+                _hass.data["frontend_panels"][path] = object()
+
+            def _rm_from_reg(_hass, path):
+                removed.append(path)
+                _hass.data["frontend_panels"].pop(path, None)
+
+            fe_api.async_register_built_in_panel = _reg_with_obj
+            fe_api.async_remove_panel = _rm_from_reg
+            registered.clear()
+            removed.clear()
+
+            await fe_mod.async_sync_panels(hass, entry)
+            self.assertEqual(registered, ["house3d"])
+            self.assertIn("house3d", fe_mod.get_owned_panel_paths(hass))
+
+            # External panel replaces 'house3d' while House 3D is still running.
+            ext_panel = object()
+            hass.data["frontend_panels"]["house3d"] = ext_panel
+            self.assertNotIn("house3d", fe_mod.get_owned_panel_paths(hass))
+
+            registered.clear()
+            await fe_mod.async_sync_panels(hass, entry)
+            self.assertEqual(registered, [])
+            self.assertIs(hass.data["frontend_panels"]["house3d"], ext_panel)
+
+            fake_store.data["core"]["default_panel"] = "house3d"
+            removed_panels = await fe_mod.async_unregister_panels(hass)
+            self.assertEqual(removed, [])
+            self.assertEqual(removed_panels, set())
+            self.assertIs(hass.data["frontend_panels"]["house3d"], ext_panel)
+            hass.data.setdefault(integration_mod._UNLOADED_PANELS_KEY, {})[
+                entry.entry_id
+            ] = removed_panels
+            await integration_mod.async_remove_entry(hass, entry)
+            self.assertEqual(fake_store.data["core"].get("default_panel"), "house3d")
+        finally:
+            if prev_remove is None:
+                delattr(fe_api, "async_remove_panel")
+            else:
+                fe_api.async_remove_panel = prev_remove
+            if prev_reg is None:
+                delattr(fe_api, "async_register_built_in_panel")
+            else:
+                fe_api.async_register_built_in_panel = prev_reg
+            if prev_storage is None:
+                sys.modules.pop("homeassistant.components.frontend.storage", None)
+                if hasattr(fe_api, "storage"):
+                    delattr(fe_api, "storage")
+            else:
+                sys.modules["homeassistant.components.frontend.storage"] = prev_storage
+                fe_api.storage = prev_storage
+
+
 if __name__ == "__main__":
     unittest.main()

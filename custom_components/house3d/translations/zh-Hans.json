@@ -26,24 +26,28 @@
             "panel_title": "侧边栏标题",
             "show_in_sidebar": "在侧边栏显示",
             "panel_icon": "侧边栏图标",
-            "panel_path": "面板路径"
+            "panel_path": "面板路径",
+            "set_as_default": "设为默认仪表盘（系统默认首页）"
           }
         },
         "reconfigure": {
           "title": "配置户型",
-          "description": "修改该户型的侧边栏展示设置。",
+          "description": "修改该户型的侧边栏展示设置。开启「设为默认仪表盘」后，未在个人资料中单独设置默认仪表盘的用户打开 HA 将直接进入此户型。",
           "data": {
             "panel_title": "侧边栏标题",
             "show_in_sidebar": "在侧边栏显示",
             "panel_icon": "侧边栏图标",
-            "panel_path": "面板路径"
+            "panel_path": "面板路径",
+            "set_as_default": "设为默认仪表盘（系统默认首页）"
           }
         }
       },
       "error": {
         "title_required": "请输入户型标题。",
         "invalid_panel_path": "面板路径须以小写字母或数字开头，仅支持小写字母、数字、连字符或下划线。",
-        "duplicate_panel_path": "已有其他户型使用了相同的面板路径。"
+        "duplicate_panel_path": "该面板路径已被其他户型或 Home Assistant 面板占用。",
+        "default_requires_sidebar": "设为默认仪表盘前，请先开启「在侧边栏显示」。",
+        "set_default_failed": "更新默认仪表盘失败，请稍后重试。"
       }
     },
     "wechat_binding": {
@@ -124,10 +128,18 @@
   },
   "entity": {
     "sensor": {
-      "binding_status": { "name": "状态" },
-      "binding_plan": { "name": "套餐" },
-      "binding_usage_mb": { "name": "本月已用流量" },
-      "binding_expires_at": { "name": "到期日" }
+      "binding_status": {
+        "name": "状态"
+      },
+      "binding_plan": {
+        "name": "套餐"
+      },
+      "binding_usage_mb": {
+        "name": "本月已用流量"
+      },
+      "binding_expires_at": {
+        "name": "到期日"
+      }
     }
   },
   "issues": {

@@ -136,6 +136,89 @@ async def async_register_static_files(hass: HomeAssistant) -> bool:
     return True
 
 
+async def async_get_system_default_panel(hass: HomeAssistant) -> str | None:
+    """Return the system-wide default dashboard URL path from HA frontend storage."""
+    try:
+        from homeassistant.components.frontend import storage as frontend_storage
+
+        store = await frontend_storage.async_system_store(hass)
+        core = store.data.get("core")
+        if isinstance(core, dict):
+            value = core.get("default_panel")
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+    except Exception as err:
+        _LOGGER.debug("Could not read HA system default_panel: %s", err)
+    return None
+
+
+async def async_set_system_default_panel(
+    hass: HomeAssistant, panel_path: str | None
+) -> None:
+    """Set or clear the system-wide default dashboard URL path in HA frontend storage."""
+    from homeassistant.components.frontend import storage as frontend_storage
+
+    store = await frontend_storage.async_system_store(hass)
+    raw_core = store.data.get("core")
+    core = dict(raw_core) if isinstance(raw_core, dict) else {}
+    cleaned = panel_path.strip().strip("/") if isinstance(panel_path, str) else ""
+    if cleaned:
+        core["default_panel"] = cleaned
+    else:
+        core.pop("default_panel", None)
+    await store.async_set_item("core", core)
+
+
+def _get_frontend_panels(hass: Any) -> dict[str, Any]:
+    data_panels = getattr(frontend, "DATA_PANELS", "frontend_panels")
+    panels = hass.data.get(data_panels, {})
+    return panels if isinstance(panels, dict) else {}
+
+
+def _get_active_panel_map(hass: Any) -> dict[str, Any]:
+    active = hass.data.get(_ACTIVE_PANEL_PATHS_KEY)
+    if isinstance(active, dict):
+        return active
+    if isinstance(active, set):
+        upgraded = {str(p): None for p in active}
+        hass.data[_ACTIVE_PANEL_PATHS_KEY] = upgraded
+        return upgraded
+    upgraded = {}
+    hass.data[_ACTIVE_PANEL_PATHS_KEY] = upgraded
+    return upgraded
+
+
+def _is_panel_owned(panels: dict[str, Any], url_path: str, recorded_panel: Any) -> bool:
+    if recorded_panel is not None:
+        return panels.get(url_path) is recorded_panel
+    return url_path not in panels
+
+
+def get_owned_panel_paths(hass: Any) -> set[str]:
+    """Return panel paths currently registered and owned by House 3D."""
+    panels = _get_frontend_panels(hass)
+    active = _get_active_panel_map(hass)
+    return {
+        path
+        for path, recorded in active.items()
+        if _is_panel_owned(panels, path, recorded)
+    }
+
+
+def get_external_panel_paths(
+    hass: Any, *, own_paths: set[str] | None = None
+) -> set[str]:
+    """Return registered HA frontend panel paths not owned by this integration."""
+    panels = _get_frontend_panels(hass)
+    owned = get_owned_panel_paths(hass)
+    allowed = own_paths or set()
+    return {
+        str(path)
+        for path in panels
+        if path not in allowed and path not in owned
+    }
+
+
 async def async_sync_panels(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Register, update, or remove built-in iframe panels for every floor_plan subentry."""
     plans = collect_plan_subentries(entry)
@@ -144,17 +227,41 @@ async def async_sync_panels(hass: HomeAssistant, entry: ConfigEntry) -> None:
         if meta["show_in_sidebar"]:
             desired[meta["path"]] = meta
 
-    active_paths: set[str] = hass.data.setdefault(_ACTIVE_PANEL_PATHS_KEY, set())
+    panels = _get_frontend_panels(hass)
+    active = _get_active_panel_map(hass)
 
-    for stale_path in list(active_paths - set(desired)):
-        frontend.async_remove_panel(hass, stale_path)
-        active_paths.discard(stale_path)
+    removed_paths: set[str] = set()
+    for stale_path in list(active.keys() - set(desired)):
+        recorded = active.pop(stale_path, None)
+        if _is_panel_owned(panels, stale_path, recorded):
+            frontend.async_remove_panel(hass, stale_path)
+            removed_paths.add(stale_path)
+
+    if removed_paths:
+        current_default = await async_get_system_default_panel(hass)
+        if current_default in removed_paths:
+            try:
+                await async_set_system_default_panel(hass, None)
+            except Exception as err:
+                _LOGGER.warning("Could not reset default_panel after removal: %s", err)
 
     if not desired:
         return
 
     version = await hass.async_add_executor_job(read_build_version)
+    panels = _get_frontend_panels(hass)
     for url_path, meta in desired.items():
+        in_registry = url_path in panels
+        is_owned = url_path in active and _is_panel_owned(
+            panels, url_path, active.get(url_path)
+        )
+        if in_registry and not is_owned:
+            active.pop(url_path, None)
+            _LOGGER.warning(
+                "Skipping House 3D panel '%s': path is already owned by another panel",
+                url_path,
+            )
+            continue
         frontend.async_register_built_in_panel(
             hass,
             component_name="iframe",
@@ -163,13 +270,20 @@ async def async_sync_panels(hass: HomeAssistant, entry: ConfigEntry) -> None:
             frontend_url_path=url_path,
             config={"url": build_panel_iframe_url(meta["plan_id"], version)},
             require_admin=False,
-            update=True,
+            update=is_owned,
         )
-        active_paths.add(url_path)
+        active[url_path] = _get_frontend_panels(hass).get(url_path)
 
 
-async def async_unregister_panels(hass: HomeAssistant) -> None:
-    """Remove all registered House 3D sidebar panels."""
-    active_paths: set[str] = hass.data.pop(_ACTIVE_PANEL_PATHS_KEY, set())
-    for path in list(active_paths):
-        frontend.async_remove_panel(hass, path)
+async def async_unregister_panels(hass: HomeAssistant) -> set[str]:
+    """Remove all registered House 3D sidebar panels and return the removed paths."""
+    active = hass.data.pop(_ACTIVE_PANEL_PATHS_KEY, {})
+    if isinstance(active, set):
+        active = {str(p): None for p in active}
+    panels = _get_frontend_panels(hass)
+    removed: set[str] = set()
+    for path, recorded in list(active.items()):
+        if _is_panel_owned(panels, path, recorded):
+            frontend.async_remove_panel(hass, path)
+            removed.add(path)
+    return removed

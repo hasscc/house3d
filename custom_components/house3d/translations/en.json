@@ -26,24 +26,28 @@
             "panel_title": "Sidebar title",
             "show_in_sidebar": "Show in sidebar",
             "panel_icon": "Sidebar icon",
-            "panel_path": "Panel URL path"
+            "panel_path": "Panel URL path",
+            "set_as_default": "Set as default dashboard (system home)"
           }
         },
         "reconfigure": {
           "title": "Configure floor plan",
-          "description": "Update the sidebar entry for this floor plan.",
+          "description": "Update the sidebar entry for this floor plan. When enabled, users without a personal default dashboard will land here when opening Home Assistant.",
           "data": {
             "panel_title": "Sidebar title",
             "show_in_sidebar": "Show in sidebar",
             "panel_icon": "Sidebar icon",
-            "panel_path": "Panel URL path"
+            "panel_path": "Panel URL path",
+            "set_as_default": "Set as default dashboard (system home)"
           }
         }
       },
       "error": {
         "title_required": "Please enter a title.",
         "invalid_panel_path": "Panel URL path must start with a letter or digit and contain only lowercase letters, digits, hyphens, or underscores.",
-        "duplicate_panel_path": "Another floor plan already uses this panel URL path."
+        "duplicate_panel_path": "This panel URL path is already used by another floor plan or Home Assistant panel.",
+        "default_requires_sidebar": "Enable 'Show in sidebar' before setting this floor plan as the default dashboard.",
+        "set_default_failed": "Could not update the default dashboard. Please try again."
       }
     },
     "wechat_binding": {
@@ -124,10 +128,18 @@
   },
   "entity": {
     "sensor": {
-      "binding_status": { "name": "Status" },
-      "binding_plan": { "name": "Plan" },
-      "binding_usage_mb": { "name": "Monthly usage" },
-      "binding_expires_at": { "name": "Expires" }
+      "binding_status": {
+        "name": "Status"
+      },
+      "binding_plan": {
+        "name": "Plan"
+      },
+      "binding_usage_mb": {
+        "name": "Monthly usage"
+      },
+      "binding_expires_at": {
+        "name": "Expires"
+      }
     }
   },
   "issues": {
