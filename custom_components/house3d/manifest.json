@@ -1,12 +1,15 @@
 {
   "domain": "house3d",
   "name": "3D智家",
-  "codeowners": [],
+  "categories": ["local_services", "lighting", "climate"],
+  "codeowners": ["@al-one", "@hasscc"],
   "config_flow": true,
+  "connectivity": ["network", "cloud"],
   "dependencies": ["frontend", "http", "websocket_api"],
   "documentation": "https://github.com/hasscc/house3d",
   "integration_type": "service",
   "iot_class": "local_push",
+  "issue_tracker": "https://github.com/hasscc/house3d/issues",
   "requirements": ["awesomeversion>=24.2.0", "PyNaCl>=1.5.0", "segno>=1.6.1"],
   "single_config_entry": true,
   "version": "0.1.4"

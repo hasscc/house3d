@@ -1,0 +1,47 @@
+name: Validate House 3D Integration
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hacs/action@main
+        with:
+          category: integration
+
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Check localization keys
+        run: node tools/l10n/web-keys.mjs --check
+      - name: Run web tests
+        working-directory: web
+        run: |
+          npm ci
+          node --test test/*.test.js
+      - name: Run integration unit tests
+        run: |
+          python3 -m pip install --quiet -r requirements_test.txt
+          python3 -m unittest discover -s tests -p "test_*.py" -v
